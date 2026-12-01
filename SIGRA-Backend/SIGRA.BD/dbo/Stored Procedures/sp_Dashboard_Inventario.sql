@@ -103,8 +103,9 @@ BEGIN
     ORDER BY c.Nombre;
 
     -- 5) Radios alquilados con la batería vencida o a un mes de vencer (ciclo de 12 meses)
-    SELECT e.NumeroSerie, m.Marca + ' ' + m.Modelo AS Modelo, cl.Empresa, b.FechaCambio,
+    SELECT e.IdEquipo, e.NumeroSerie, m.Marca + ' ' + m.Modelo AS Modelo, cl.Empresa, b.FechaCambio,
            DATEADD(MONTH, 12, b.FechaCambio) AS FechaVencimiento,
+           DATEDIFF(DAY, @Hoy, DATEADD(MONTH, 12, b.FechaCambio)) AS DiasRestantes,
            CASE WHEN DATEADD(MONTH, 12, b.FechaCambio) <= @Hoy THEN 'Vencida' ELSE N'Próxima' END AS Estado
     FROM #Equipos q
     INNER JOIN Equipo e ON e.IdEquipo = q.IdEquipo

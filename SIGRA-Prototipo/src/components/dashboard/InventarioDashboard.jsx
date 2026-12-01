@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, BatteryWarning, CheckCircle2, Package, PackageCheck, RefreshCw, Truck, Wrench, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Package, PackageCheck, RefreshCw, Truck, Wrench, XCircle } from "lucide-react";
 import { Button, FieldLabel, Notice } from "../ui";
 import { COLORS, inputClass, inputStyle } from "../uiTheme";
 import { ApiError } from "../../services/apiClient";
 import { obtenerDashboardInventario } from "../../services/dashboardService";
 import { BarrasApiladas, Composicion, Evolucion, Indicador, Medidor, SinDatos, Tarjeta } from "../charts/Tablero";
 import { AVISO, ESTADO_EQUIPO } from "../charts/paleta";
+import BateriasPorCambiar from "./BateriasPorCambiar";
 
 const SIN_FILTROS = { idCategoria: "", idModelo: "", desde: "", hasta: "" };
 const SERIES_ESTADO = [
@@ -15,10 +16,9 @@ const SERIES_ESTADO = [
 ];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const mesCorto = (v) => `${MESES[Number(String(v).slice(5, 7)) - 1]} ${String(v).slice(2, 4)}`;
-const fecha = (v) => String(v).slice(0, 10).split("-").reverse().join("/");
 
 // Panel de indicadores del inventario (DAR-001, 002, 003, 004 y 008). Se actualiza solo cada minuto.
-export default function InventarioDashboard() {
+export default function InventarioDashboard({ puedeRegistrar = false, onNavegar }) {
     const [filtros, setFiltros] = useState(SIN_FILTROS);
     const [datos, setDatos] = useState(null);
     const [error, setError] = useState("");
@@ -121,7 +121,7 @@ export default function InventarioDashboard() {
                         </Tarjeta>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Tarjeta titulo="Equipos por categoría" subtitulo="Presione una barra para filtrar"
                             tabla={{ columnas: ["Categoría", "Alquilados", "Disponibles", "En taller"], filas: datos.porCategoria.map((c) => [c.categoria, c.alquilados, c.disponibles, c.enTaller]) }}>
                             {datos.porCategoria.length ? (
@@ -143,33 +143,9 @@ export default function InventarioDashboard() {
                             ) : <SinDatos mensaje="No hay mínimos configurados para estas categorías." />}
                         </Tarjeta>
 
-                        <Tarjeta titulo="Baterías por cambiar" subtitulo="Radios alquilados a un mes o menos de cumplir el ciclo de 12 meses"
-                            tabla={{ columnas: ["Serie", "Cliente", "Vence"], filas: datos.baterias.map((b) => [b.numeroSerie, b.empresa, fecha(b.fechaVencimiento)]) }}>
-                            {datos.baterias.length ? (
-                                <>
-                                    <p className="flex items-center gap-2 mb-3">
-                                        <BatteryWarning size={20} style={{ color: AVISO.atencion }} />
-                                        <span className="text-3xl leading-none" style={{ color: COLORS.charcoal, fontWeight: 700 }}>{datos.baterias.length}</span>
-                                        <span className="text-xs" style={{ color: COLORS.muted }}>{datos.baterias.filter((b) => b.estado === "Vencida").length} ya vencidas</span>
-                                    </p>
-                                    <ul className="space-y-2 max-h-56 overflow-auto">
-                                        {datos.baterias.map((b) => {
-                                            const vencida = b.estado === "Vencida";
-                                            return (
-                                                <li key={b.numeroSerie} className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ border: `1px solid ${COLORS.border}` }}>
-                                                    <span className="w-1 self-stretch rounded-full" style={{ backgroundColor: vencida ? AVISO.critico : AVISO.atencion }} />
-                                                    <span className="min-w-0 text-xs">
-                                                        <span className="block truncate" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{b.numeroSerie} · {b.empresa}</span>
-                                                        <span style={{ color: COLORS.muted }}>{vencida ? "Venció" : "Vence"} el {fecha(b.fechaVencimiento)}</span>
-                                                    </span>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                </>
-                            ) : <SinDatos mensaje="No hay radios con la batería próxima a vencer." />}
-                        </Tarjeta>
                     </div>
+
+                    <BateriasPorCambiar baterias={datos.baterias} puedeRegistrar={puedeRegistrar} onNavegar={onNavegar} />
                 </div>
             )}
         </div>

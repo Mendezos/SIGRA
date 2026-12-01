@@ -64,7 +64,7 @@ public class InformesFlujoPruebas
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => _flujo.GenerarAsync(new SolicitudInformeDto { Clave = "frecuencias-vencer" }, Admin));
 
-        Assert.Equal("No hay frecuencias próximas a vencer en los próximos 6 meses.", ex.Message);
+        Assert.Equal("No hay frecuencias próximas a vencer en el periodo seleccionado", ex.Message);
     }
 
     [Fact]

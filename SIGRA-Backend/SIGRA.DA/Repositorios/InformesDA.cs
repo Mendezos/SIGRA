@@ -48,62 +48,81 @@ public class InformesDA(IConexionFactory factory) : IInformesDA
             GROUP BY v.Tecnico ORDER BY Boletas DESC
             """,
         ["valorizacion"] = """
-            SELECT cat.Nombre AS [Categoría], m.Marca, m.Modelo, SUM(e.Cantidad) AS Unidades, SUM(e.Cantidad * e.CostoCompra) AS [Valor en colones]
+            SELECT CASE WHEN GROUPING(cat.Nombre) = 1 THEN 'TOTAL DEL INVENTARIO' ELSE cat.Nombre END AS [Categoría],
+                   CASE WHEN GROUPING(e.NumeroSerie) = 0 THEN e.NumeroSerie WHEN GROUPING(cat.Nombre) = 0 THEN 'Subtotal de la categoría' ELSE '' END AS Equipo,
+                   CASE WHEN GROUPING(e.NumeroSerie) = 0 THEN MAX(m.Marca + ' ' + m.Modelo) ELSE '' END AS Modelo,
+                   SUM(e.Cantidad) AS Unidades, SUM(e.Cantidad * e.CostoCompra) AS [Valor en colones]
             FROM Equipo e INNER JOIN ModeloEquipo m ON m.IdModelo = e.IdModelo INNER JOIN CategoriaEquipo cat ON cat.IdCategoria = m.IdCategoria
             WHERE e.Estado <> 'Dado de baja' AND ISNULL(e.Propietario, '') <> 'Cliente'
-            GROUP BY cat.Nombre, m.Marca, m.Modelo
-            ORDER BY cat.Nombre, m.Marca, m.Modelo
+            GROUP BY ROLLUP (cat.Nombre, e.NumeroSerie)
+            HAVING COUNT(*) > 0
+            ORDER BY GROUPING(cat.Nombre), cat.Nombre, GROUPING(e.NumeroSerie), e.NumeroSerie
             """,
         ["fallas"] = """
-            SELECT te.Marca, te.Modelo, te.Tipo, COUNT(*) AS [Ingresos al taller], COUNT(DISTINCT te.NumeroSerie) AS [Equipos distintos]
+            SELECT te.NumeroSerie AS [Número de serie], MAX(te.Marca) AS Marca, MAX(te.Modelo) AS Modelo,
+                   COUNT(DISTINCT v.IdTicket) AS [Veces en reparación], MAX(CONVERT(DATE, DATEADD(HOUR, -6, v.FechaRecepcion))) AS [Último ingreso]
             FROM TicketEquipo te INNER JOIN vw_TicketDetalle v ON v.IdTicket = te.IdTicket
             WHERE v.Activo = 1 AND v.EsReparacion = 1 AND CONVERT(DATE, DATEADD(HOUR, -6, v.FechaRecepcion)) BETWEEN @Desde AND @Hasta
-            GROUP BY te.Marca, te.Modelo, te.Tipo
-            ORDER BY [Ingresos al taller] DESC, te.Marca, te.Modelo
+            GROUP BY te.NumeroSerie
+            ORDER BY [Veces en reparación] DESC, te.NumeroSerie
             """,
         ["historial-equipo"] = """
             SELECT x.Fecha, x.Origen, x.Detalle FROM (
-                SELECT CONVERT(DATE, mv.Fecha) AS Fecha, 'Inventario' AS Origen,
+                SELECT CONVERT(DATE, mv.Fecha) AS Fecha, 'Cambio de estado' AS Origen,
                        CONCAT(mv.TipoMovimiento, ': ', mv.EstadoNuevo, CASE WHEN mv.Observacion IS NULL THEN '' ELSE ' - ' + mv.Observacion END) AS Detalle
                 FROM MovimientoInventario mv INNER JOIN Equipo e ON e.IdEquipo = mv.IdEquipo WHERE e.NumeroSerie = @Serie
                 UNION ALL
-                SELECT CONVERT(DATE, DATEADD(HOUR, -6, v.FechaRecepcion)), 'Taller',
+                SELECT ce.FechaAsignacion, 'Contrato', CONCAT('Asignado al contrato CT-', RIGHT('0000' + CAST(ce.IdContrato AS VARCHAR(10)), 4), ' de ', cl.Empresa)
+                FROM ContratoEquipo ce INNER JOIN Equipo e ON e.IdEquipo = ce.IdEquipo INNER JOIN Contrato c ON c.IdContrato = ce.IdContrato
+                INNER JOIN Cliente cl ON cl.IdCliente = c.IdCliente WHERE e.NumeroSerie = @Serie
+                UNION ALL
+                SELECT ce.FechaDevolucion, 'Contrato', CONCAT('Devuelto del contrato CT-', RIGHT('0000' + CAST(ce.IdContrato AS VARCHAR(10)), 4))
+                FROM ContratoEquipo ce INNER JOIN Equipo e ON e.IdEquipo = ce.IdEquipo WHERE e.NumeroSerie = @Serie AND ce.FechaDevolucion IS NOT NULL
+                UNION ALL
+                SELECT CONVERT(DATE, DATEADD(HOUR, -6, v.FechaRecepcion)), CASE WHEN v.EsReparacion = 1 THEN 'Reparación' ELSE 'Mantenimiento' END,
                        CONCAT('Boleta ', v.NumeroBoleta, ' - ', v.TipoServicio, ' (', v.Estado, '): ', te.Problema)
                 FROM TicketEquipo te INNER JOIN vw_TicketDetalle v ON v.IdTicket = te.IdTicket WHERE te.NumeroSerie = @Serie
                 UNION ALL
                 SELECT cb.FechaCambio, 'Batería', CONCAT('Cambio de batería ', ISNULL(cb.NumeroSerieBateria, ''))
                 FROM CambioBateria cb INNER JOIN Equipo e ON e.IdEquipo = cb.IdRadio WHERE e.NumeroSerie = @Serie
-            ) x ORDER BY x.Fecha DESC
+            ) x ORDER BY x.Fecha, x.Origen
             """,
         ["baterias"] = """
-            SELECT cb.FechaCambio AS [Fecha del cambio], e.NumeroSerie AS Radio, ISNULL(cb.NumeroSerieBateria, '') AS [Batería nueva], u.Nombre AS [Registrado por]
-            FROM CambioBateria cb INNER JOIN Equipo e ON e.IdEquipo = cb.IdRadio INNER JOIN Usuario u ON u.IdUsuario = cb.IdUsuario
-            WHERE cb.FechaCambio BETWEEN @Desde AND @Hasta
-            ORDER BY cb.FechaCambio, e.NumeroSerie
+            SELECT x.FechaCambio AS [Fecha del cambio], x.Radio, x.Anterior AS [Batería anterior], x.Nueva AS [Batería nueva], x.Usuario AS [Registrado por]
+            FROM (SELECT cb.IdCambioBateria, cb.FechaCambio, e.NumeroSerie AS Radio,
+                         ISNULL(LAG(cb.NumeroSerieBateria) OVER (PARTITION BY cb.IdRadio ORDER BY cb.FechaCambio, cb.IdCambioBateria), 'Sin registro') AS Anterior,
+                         ISNULL(cb.NumeroSerieBateria, 'Sin registro') AS Nueva, u.Nombre AS Usuario
+                  FROM CambioBateria cb INNER JOIN Equipo e ON e.IdEquipo = cb.IdRadio INNER JOIN Usuario u ON u.IdUsuario = cb.IdUsuario) x
+            WHERE x.FechaCambio BETWEEN @Desde AND @Hasta
+            ORDER BY x.FechaCambio, x.Radio, x.IdCambioBateria
             """,
         ["baterias-proximas"] = """
-            SELECT e.NumeroSerie AS Radio, cl.Empresa AS Cliente, b.FechaCambio AS [Último cambio], DATEADD(MONTH, 12, b.FechaCambio) AS Vence,
+            SELECT cl.Empresa AS Cliente, e.NumeroSerie AS [Número de serie], b.FechaCambio AS [Fecha de instalación],
+                   DATEDIFF(DAY, dbo.fn_HoyCR(), DATEADD(MONTH, 12, b.FechaCambio)) AS [Días restantes],
                    CASE WHEN DATEADD(MONTH, 12, b.FechaCambio) <= dbo.fn_HoyCR() THEN 'Vencida' ELSE 'Próxima a vencer' END AS Estado
             FROM ContratoEquipo ce
             INNER JOIN Equipo e ON e.IdEquipo = ce.IdEquipo
             INNER JOIN Contrato c ON c.IdContrato = ce.IdContrato
             INNER JOIN Cliente cl ON cl.IdCliente = c.IdCliente
             CROSS APPLY (SELECT TOP 1 x.FechaCambio FROM CambioBateria x WHERE x.IdRadio = e.IdEquipo ORDER BY x.FechaCambio DESC, x.IdCambioBateria DESC) b
-            WHERE ce.FechaDevolucion IS NULL AND DATEADD(MONTH, 11, b.FechaCambio) <= dbo.fn_HoyCR()
-            ORDER BY Vence
+            WHERE ce.FechaDevolucion IS NULL AND DATEADD(MONTH, 11, b.FechaCambio) <= dbo.fn_HoyCR() AND (@Cliente IS NULL OR cl.Empresa = @Cliente)
+            ORDER BY [Días restantes]
             """,
         ["frecuencias-vencer"] = """
-            SELECT cl.Empresa AS Cliente, e.NumeroSerie AS Repetidora, s.Frecuencia, s.FechaVencimiento AS Vence,
+            SELECT cl.Empresa AS Cliente, e.NumeroSerie AS Repetidora, s.Frecuencia, u.Nombre AS [Vendedor responsable], s.FechaVencimiento AS Vence,
                    DATEDIFF(DAY, dbo.fn_HoyCR(), s.FechaVencimiento) AS [Días restantes], s.Estado
             FROM SolicitudFrecuencia s INNER JOIN Cliente cl ON cl.IdCliente = s.IdCliente INNER JOIN Equipo e ON e.IdEquipo = s.IdEquipo
+            INNER JOIN Usuario u ON u.IdUsuario = s.IdUsuario
             WHERE s.Estado IN ('Vigente', 'Por renovar') AND s.FechaVencimiento BETWEEN dbo.fn_HoyCR() AND DATEADD(MONTH, 6, dbo.fn_HoyCR())
             ORDER BY s.FechaVencimiento
             """,
         ["frecuencias-vencidas"] = """
-            SELECT cl.Empresa AS Cliente, e.NumeroSerie AS Repetidora, s.Frecuencia, s.FechaVencimiento AS [Venció el],
+            SELECT cl.Empresa AS Cliente, e.NumeroSerie AS Repetidora, s.Frecuencia, u.Nombre AS [Vendedor responsable], s.FechaVencimiento AS [Venció el],
                    DATEDIFF(DAY, s.FechaVencimiento, dbo.fn_HoyCR()) AS [Días vencida]
             FROM SolicitudFrecuencia s INNER JOIN Cliente cl ON cl.IdCliente = s.IdCliente INNER JOIN Equipo e ON e.IdEquipo = s.IdEquipo
+            INNER JOIN Usuario u ON u.IdUsuario = s.IdUsuario
             WHERE s.Estado = 'Vencida'
+              AND NOT EXISTS (SELECT 1 FROM SolicitudFrecuencia r WHERE r.IdSolicitudOrigen = s.IdSolicitud AND r.Estado <> 'Cancelada')
             ORDER BY s.FechaVencimiento
             """,
         ["prospectos"] = """
@@ -114,13 +133,14 @@ public class InformesDA(IConexionFactory factory) : IInformesDA
             """,
     };
 
-    public async Task<TablaInformeDto> ConsultarAsync(string clave, DateOnly? desde, DateOnly? hasta, string? numeroSerie, int idUsuario)
+    public async Task<TablaInformeDto> ConsultarAsync(string clave, DateOnly? desde, DateOnly? hasta, string? numeroSerie, int idUsuario, string? cliente = null)
     {
         using var c = factory.CrearConexion();
         var parametros = new DynamicParameters();
         parametros.Add("Desde", desde?.ToDateTime(TimeOnly.MinValue), DbType.Date);
         parametros.Add("Hasta", hasta?.ToDateTime(TimeOnly.MinValue), DbType.Date);
         parametros.Add("Serie", numeroSerie);
+        parametros.Add("Cliente", cliente);
         parametros.Add("IdUsuario", idUsuario);
         var tabla = new TablaInformeDto();
         foreach (IDictionary<string, object> fila in await c.QueryAsync(Consultas[clave], parametros))

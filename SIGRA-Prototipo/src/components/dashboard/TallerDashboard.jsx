@@ -8,6 +8,7 @@ import { TIPOS_SERVICIO } from "../tickets/helpers";
 import { Columnas, Composicion, Indicador, SinDatos, Tarjeta } from "../charts/Tablero";
 import { AVISO, PALETA } from "../charts/paleta";
 import { exportarGraficoComoImagen } from "./exportarImagen";
+import ExportarTaller from "./ExportarTaller";
 
 const SIN_FILTROS = { idTecnico: "", tipoServicio: "", desde: "", hasta: "" };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -35,7 +36,7 @@ function Interruptor({ activo, onCambiar, children }) {
 }
 
 // Panel de taller y boletas (DAR-013, 014, 016, 017, 020, 021 y 022). Cada indicador lleva a las boletas que representa.
-export default function TallerDashboard({ onNavegar }) {
+export default function TallerDashboard({ onNavegar, correoUsuario }) {
     const [filtros, setFiltros] = useState(SIN_FILTROS);
     const [rango, setRango] = useState({ desde: "", hasta: "" }); // último rango válido aplicado (DAR-020)
     const [datos, setDatos] = useState(null);
@@ -94,6 +95,8 @@ export default function TallerDashboard({ onNavegar }) {
 
     return (
         <div className="space-y-4">
+            <ExportarTaller correoUsuario={correoUsuario} deshabilitado={rangoInvalido}
+                filtros={{ idTecnico: filtros.idTecnico, tipoServicio: filtros.tipoServicio, desde: rango.desde, hasta: rango.hasta }} />
             <div className="rounded-2xl bg-white p-4 flex flex-wrap items-end gap-3" style={{ border: `1px solid ${COLORS.border}` }}>
                 <div className="w-52"><FieldLabel label="Técnico">
                     <select value={filtros.idTecnico} onChange={set("idTecnico")} className={inputClass} style={inputStyle}>

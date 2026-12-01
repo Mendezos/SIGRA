@@ -5,7 +5,7 @@ import InventarioDashboard from "./InventarioDashboard";
 import TallerDashboard from "./TallerDashboard";
 
 // Módulo Dashboard y reportes. Cada área se agrega como una pestaña; "reportes" conserva lo que ya existía.
-export default function DashboardPanel({ reportes, onNavegar }) {
+export default function DashboardPanel({ reportes, onNavegar, puedeRegistrarBateria, correoUsuario }) {
     const [tab, setTab] = useState("alertas");
     return (
         <div className="mt-6">
@@ -15,8 +15,8 @@ export default function DashboardPanel({ reportes, onNavegar }) {
                 onSelect={setTab}
             />
             {tab === "alertas" && <AlertasDashboard onNavegar={onNavegar} />}
-            {tab === "inventario" && <InventarioDashboard />}
-            {tab === "taller" && <TallerDashboard onNavegar={onNavegar} />}
+            {tab === "inventario" && <InventarioDashboard puedeRegistrar={puedeRegistrarBateria} onNavegar={onNavegar} />}
+            {tab === "taller" && <TallerDashboard onNavegar={onNavegar} correoUsuario={correoUsuario} />}
             {tab === "reportes" && <div className="space-y-4">{reportes}</div>}
         </div>
     );

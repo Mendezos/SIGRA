@@ -9,7 +9,7 @@ public interface IInicioDA
 
 public interface IInformesDA
 {
-    Task<TablaInformeDto> ConsultarAsync(string clave, DateOnly? desde, DateOnly? hasta, string? numeroSerie, int idUsuario);
+    Task<TablaInformeDto> ConsultarAsync(string clave, DateOnly? desde, DateOnly? hasta, string? numeroSerie, int idUsuario, string? cliente = null);
     Task<bool> ExisteEquipoAsync(string numeroSerie);
     Task GuardarAsync(int idUsuario, string clave, string titulo, string periodo, string formato, ArchivoExportadoDto archivo);
     Task<List<InformeGeneradoDto>> ListarAsync(int idUsuario);

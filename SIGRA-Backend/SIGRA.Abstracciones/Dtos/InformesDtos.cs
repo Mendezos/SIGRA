@@ -14,6 +14,8 @@ public class SolicitudInformeDto
     public DateOnly? Desde { get; set; }
     public DateOnly? Hasta { get; set; }
     public string? NumeroSerie { get; set; }
+    // Solo lo usa el listado de baterías próximas a vencer.
+    public string? Cliente { get; set; }
     public string Formato { get; set; } = "pdf";
 }
 
@@ -28,6 +30,8 @@ public class InformeGeneradoDto
 
 public class TablaInformeDto
 {
+    public string Titulo { get; set; } = "";
+    public string Periodo { get; set; } = "";
     public List<string> Columnas { get; set; } = new();
     public List<IReadOnlyList<string>> Filas { get; set; } = new();
 }

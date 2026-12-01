@@ -766,7 +766,7 @@ export default function ModuleView({
             ) : module.id === "frecuencias" ? (
                 <FrecuenciasPanel user={user} navTarget={navTarget} />
             ) : module.id === "dashboard" ? (
-                <DashboardPanel reportes={extraContent} onNavegar={onNavigate} />
+                <DashboardPanel reportes={extraContent} onNavegar={onNavigate} puedeRegistrarBateria={puedeAsignarRadio(user)} correoUsuario={user.correo} />
             ) : module.id === "crm" ? (
                 <CrmPanel user={user} navTarget={navTarget} />
             ) : module.id === "clientes" ? (

@@ -41,6 +41,8 @@ public class StockMinimoDashboardDto
 
 public class BateriaPorCambiarDto
 {
+    public int IdEquipo { get; set; }
+    public int DiasRestantes { get; set; }
     public string NumeroSerie { get; set; } = "";
     public string Modelo { get; set; } = "";
     public string Empresa { get; set; } = "";

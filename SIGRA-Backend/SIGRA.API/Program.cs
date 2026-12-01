@@ -138,12 +138,17 @@ if (!builder.Configuration.GetValue<bool>("Pruebas:DesactivarServiciosEnSegundoP
 
     // CRM: servicio de recordatorios (seguimientos, baterías, contactos periódicos) - T-02.
     builder.Services.AddHostedService<RecordatoriosCrmHostedService>();
+
+    // Dashboard: envío semanal del reporte técnico (DAR-029).
+    builder.Services.AddHostedService<SIGRA.API.Servicios.ReportesProgramadosService>();
 }
 
 builder.Services.AddScoped<IFrecuenciaFlujo, FrecuenciaFlujo>();
 
 // CRM (Sprint 3): catálogos compartidos y los cuatro bloques de historias (módulo 9).
 builder.Services.AddScoped<ICrmCatalogosDA, CrmCatalogosDA>();
+builder.Services.AddScoped<IProgramacionReporteDA, ProgramacionReporteDA>();
+builder.Services.AddScoped<IReporteTecnicoFlujo, ReporteTecnicoFlujo>();
 builder.Services.AddScoped<IInicioDA, InicioDA>();
 builder.Services.AddScoped<IInicioFlujo, InicioFlujo>();
 builder.Services.AddScoped<IInformesDA, InformesDA>();

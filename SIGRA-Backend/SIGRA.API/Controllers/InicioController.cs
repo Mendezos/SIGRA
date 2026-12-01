@@ -21,6 +21,10 @@ public class InicioController(IInicioFlujo inicio, IInformesFlujo informes) : Co
     [HttpGet("informes")]
     public Task<List<InformeGeneradoDto>> Listar() => informes.ListarAsync(Usuario);
 
+    // El mismo informe para consultarlo en pantalla antes de exportarlo.
+    [HttpPost("informes/vista")]
+    public Task<TablaInformeDto> Ver([FromBody] SolicitudInformeDto solicitud) => informes.VerAsync(solicitud, Usuario);
+
     [HttpPost("informes")]
     public async Task<IActionResult> Generar([FromBody] SolicitudInformeDto solicitud)
     {

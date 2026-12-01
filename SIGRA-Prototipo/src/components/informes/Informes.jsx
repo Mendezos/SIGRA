@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, FileText } from "lucide-react";
+import Modal from "../Modal";
 import { Button, FieldLabel, Notice } from "../ui";
+import VistaInforme from "./VistaInforme";
 import { COLORS, inputClass, inputStyle } from "../uiTheme";
 import * as api from "../../services/inicioService";
 
@@ -14,6 +16,7 @@ export default function Informes() {
     const [error, setError] = useState("");
     const [aviso, setAviso] = useState("");
     const [generando, setGenerando] = useState(false);
+    const [vista, setVista] = useState(null);
 
     const cargarRecientes = useCallback(() => api.listarInformes().then(setRecientes).catch(() => {}), []);
 
@@ -35,21 +38,41 @@ export default function Informes() {
     const tipo = tipos?.find((t) => t.clave === datos.clave);
     const campo = (clave) => (e) => { setDatos((d) => ({ ...d, [clave]: e.target.value })); setError(""); setAviso(""); };
 
-    async function generar(e) {
-        e.preventDefault();
+    // Revisa lo obligatorio y devuelve la solicitud lista para el servidor.
+    function solicitud() {
         setError("");
         setAviso("");
         if (tipo?.requierePeriodo && (!datos.desde || !datos.hasta)) {
             setError("Indique el período del informe: fecha desde y fecha hasta.");
-            return;
+            return null;
         }
         if (tipo?.requiereSerie && !datos.numeroSerie.trim()) {
             setError("Indique el número de serie del equipo.");
-            return;
+            return null;
         }
+        return { ...datos, desde: datos.desde || null, hasta: datos.hasta || null };
+    }
+
+    async function ver() {
+        const pedido = solicitud();
+        if (!pedido) return;
         setGenerando(true);
         try {
-            const blob = await api.generarInforme({ ...datos, desde: datos.desde || null, hasta: datos.hasta || null });
+            setVista(await api.verInforme(pedido));
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setGenerando(false);
+        }
+    }
+
+    async function generar(e) {
+        e.preventDefault();
+        const pedido = solicitud();
+        if (!pedido) return;
+        setGenerando(true);
+        try {
+            const blob = await api.generarInforme(pedido);
             api.guardarArchivo(blob, `${datos.clave}.${extension(datos.formato)}`);
             setAviso("Informe generado y descargado.");
             await cargarRecientes();
@@ -95,7 +118,10 @@ export default function Informes() {
                         <option value="excel">Excel</option>
                     </select>
                 </FieldLabel>
-                <Button type="submit" variant="primary" className="w-full" disabled={generando || !tipo}>{generando ? "Generando..." : "Generar informe"}</Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button className="flex-1" disabled={generando || !tipo} onClick={ver}>Ver en pantalla</Button>
+                    <Button type="submit" variant="primary" className="flex-1" disabled={generando || !tipo}>{generando ? "Generando..." : "Generar informe"}</Button>
+                </div>
             </form>
             {recientes.length > 0 && (
                 <div className="mt-5 pt-4" style={{ borderTop: `1px solid ${COLORS.border}` }}>
@@ -115,6 +141,12 @@ export default function Informes() {
                         ))}
                     </ul>
                 </div>
+            )}
+            {vista && (
+                <Modal open onClose={() => setVista(null)} title={vista.titulo} subtitle={vista.periodo} icon={FileText} width="max-w-4xl"
+                    footer={<Button onClick={() => setVista(null)}>Cerrar</Button>}>
+                    <VistaInforme tabla={vista} />
+                </Modal>
             )}
         </section>
     );

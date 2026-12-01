@@ -68,7 +68,7 @@ export default function AlquilerPanel({ user, navTarget }) {
                     onAbierto={registroAbierto}
                 />
             )}
-            {tab === "radios" && <RadiosTab canAsignar={puedeAsignarRadio(user)} />}
+            {tab === "radios" && <RadiosTab canAsignar={puedeAsignarRadio(user)} abrirId={abrirId} onAbierto={registroAbierto} />}
             {tab === "repetidoras" && <RepetidorasTab canRegistrar={puedeRegistrarFichaRepetidora(user)} />}
             {tab === "contactos" && (
                 <ContactosTab

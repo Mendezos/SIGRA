@@ -68,11 +68,11 @@ function CambioBateriaModal({ radio, onClose, onSaved }) {
     );
 }
 
-function FichaRadioModal({ radio, canRegistrar, onClose, onChanged }) {
+function FichaRadioModal({ radio, canRegistrar, cambiarBateria = false, onClose, onChanged }) {
     const [baterias, setBaterias] = useState([]);
-    const [registrando, setRegistrando] = useState(false);
+    const [registrando, setRegistrando] = useState(cambiarBateria && canRegistrar);
     const [mensaje, setMensaje] = useState("");
-    const [pestana, setPestana] = useState("datos");
+    const [pestana, setPestana] = useState(cambiarBateria ? "bateria" : "datos");
 
     useEffect(() => {
         let activo = true;
@@ -159,7 +159,8 @@ function FichaRadioModal({ radio, canRegistrar, onClose, onChanged }) {
     );
 }
 
-export default function RadiosTab({ canAsignar }) {
+// `abrirId` llega desde el dashboard: abre la ficha de ese radio directamente en el cambio de batería.
+export default function RadiosTab({ canAsignar, abrirId, onAbierto }) {
     const [radios, setRadios] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
@@ -167,6 +168,7 @@ export default function RadiosTab({ canAsignar }) {
     const [serieBuscada, setSerieBuscada] = useState("");
     const [ficha, setFicha] = useState(null);
     const [asignando, setAsignando] = useState(false);
+    const [cambiarBateria, setCambiarBateria] = useState(false);
 
     const cargar = useCallback(async () => {
         try {
@@ -186,6 +188,21 @@ export default function RadiosTab({ canAsignar }) {
             activo = false;
         };
     }, [cargar]);
+
+    useEffect(() => {
+        if (!abrirId || radios.length === 0) return;
+        let activo = true;
+        Promise.resolve().then(() => {
+            if (!activo) return;
+            const radio = radios.find((r) => r.idEquipo === abrirId);
+            if (radio) { setCambiarBateria(true); setFicha(radio); }
+            else setError("El radio indicado ya no está asignado a un contrato.");
+            onAbierto?.();
+        });
+        return () => {
+            activo = false;
+        };
+    }, [abrirId, radios, onAbierto]);
 
     const filas = useMemo(
         () =>
@@ -271,7 +288,8 @@ export default function RadiosTab({ canAsignar }) {
                 <FichaRadioModal
                     radio={ficha}
                     canRegistrar={canAsignar}
-                    onClose={() => setFicha(null)}
+                    cambiarBateria={cambiarBateria}
+                    onClose={() => { setFicha(null); setCambiarBateria(false); }}
                     onChanged={(actualizado) => { setFicha(actualizado); cargar(); }}
                 />
             )}
