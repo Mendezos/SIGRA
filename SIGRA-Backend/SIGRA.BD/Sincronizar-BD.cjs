@@ -198,7 +198,7 @@ console.log(`columnas agregadas: ${resumen.columnas}, ajustes: ${resumen.ajustes
 
 // ---------- 3) migraciones (scripts idempotentes de cada historia) ----------
 titulo("Migraciones");
-const migraciones = [...sqlFiles("Migraciones"), ...sqlFiles("Migraciones/RCFR"), ...sqlFiles("Migraciones/Sprint3")];
+const migraciones = [...sqlFiles("Migraciones"), ...sqlFiles("Migraciones/RCFR"), ...sqlFiles("Migraciones/Sprint3"), ...sqlFiles("Migraciones/Sprint4")];
 for (const f of migraciones) {
     const r = sqlcmd(["-i", sinBom(f)], { tolerante: true });
     if (r.ok) resumen.migraciones++;

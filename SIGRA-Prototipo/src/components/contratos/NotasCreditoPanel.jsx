@@ -132,20 +132,20 @@ export default function NotasCreditoPanel({ puedeCrear = false }) {
         <section>
             {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
             <div className="mb-5 flex items-center justify-between gap-3">
-                <div><h2 className="text-lg font-semibold" style={{ color: COLORS.charcoal }}>Notas de crédito registradas</h2><p className="mt-1 text-sm" style={{ color: COLORS.muted }}>Consultá los ajustes aplicados a las facturas.</p></div>
+                <div><h2 className="text-lg font-semibold" style={{ color: COLORS.charcoal }}>Notas de crédito registradas</h2><p className="mt-1 text-sm" style={{ color: COLORS.muted }}>Consulte los ajustes aplicados a las facturas.</p></div>
                 {puedeCrear && (<Button variant="primary" onClick={() => setRegistrarAbierto(true)} className="inline-flex items-center gap-2 whitespace-nowrap"><Plus size={16} /> Registrar nota de crédito</Button>)}
             </div>
             <div>
-                {registrarAbierto && <Modal open onClose={() => setRegistrarAbierto(false)} title="Registrar nota de crédito" subtitle="Aplicá un ajuste a una factura registrada." icon={FileMinus2} width="max-w-xl">
+                {registrarAbierto && <Modal open onClose={() => setRegistrarAbierto(false)} title="Registrar nota de crédito" subtitle="Aplique un ajuste a una factura registrada." icon={FileMinus2} width="max-w-xl">
                     <form onSubmit={guardar} className="h-fit rounded-xl p-1">
                     <div className="space-y-4">
                         <FieldLabel label="Factura asociada">
                             <select required disabled={cargando || facturas.length === 0} className={inputClass} style={inputStyle} value={facturaId} onChange={(evento) => { setFacturaId(evento.target.value); setMonto(""); }}>
-                                <option value="">{cargando ? "Cargando facturas..." : facturas.length === 0 ? "No hay facturas disponibles" : "Seleccioná una factura"}</option>
+                                <option value="">{cargando ? "Cargando facturas..." : facturas.length === 0 ? "No hay facturas disponibles" : "Seleccione una factura"}</option>
                                 {facturas.map((factura) => <option key={factura.idFactura} value={factura.idFactura}>{factura.numero} · {factura.cliente} · {dinero(factura.total)}</option>)}
                             </select>
                         </FieldLabel>
-                        {!cargando && facturas.length === 0 && <p className="text-xs" style={{ color: COLORS.muted }}>Registrá una factura no anulada en la pestaña Facturas para poder asociarla.</p>}
+                        {!cargando && facturas.length === 0 && <p className="text-xs" style={{ color: COLORS.muted }}>Registre una factura no anulada en la pestaña Facturas para poder asociarla.</p>}
                         <FieldLabel label="Fecha de emisión">
                             <input required type="date" max={fechaLocal()} className={inputClass} style={inputStyle} value={fecha} onChange={(evento) => setFecha(evento.target.value)} />
                         </FieldLabel>
@@ -189,7 +189,7 @@ export default function NotasCreditoPanel({ puedeCrear = false }) {
                     <div className="space-y-5 text-sm">
                         {detalle.facturaEstado === "Anulada" && (
                             <Notice tone="warning">
-                                La factura {detalle.factura} está anulada: revisá el ajuste antes de aplicarlo.
+                                La factura {detalle.factura} está anulada: revise el ajuste antes de aplicarlo.
                             </Notice>
                         )}
 

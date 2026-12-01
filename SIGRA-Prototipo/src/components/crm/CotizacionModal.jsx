@@ -11,7 +11,7 @@ import StatusBadge from "../StatusBadge";
 import { actualizarCotizacion } from "../../services/cotizacionesService";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     greenTint: "#EAF6E8",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -45,7 +45,7 @@ function fechaHoy() {
 }
 
 function erroresDeLineas(lineas) {
-    if (!lineas.length) return "Agregá al menos una línea.";
+    if (!lineas.length) return "Agregue al menos una línea.";
     if (
         lineas.some(
             (linea) =>
@@ -54,7 +54,7 @@ function erroresDeLineas(lineas) {
                 Number(linea.precioUnitario) < 0
         )
     ) {
-        return "Revisá el producto, la cantidad y el precio de cada línea.";
+        return "Revise el producto, la cantidad y el precio de cada línea.";
     }
     return "";
 }
@@ -271,7 +271,7 @@ export function CotizacionEdicionModal({ cotizacion, prospecto, productos = [], 
         evento.preventDefault();
         const errorLineas = erroresDeLineas(lineas);
         if (!idProspecto) {
-            setError("Seleccioná un prospecto.");
+            setError("Seleccione un prospecto.");
             return;
         }
         if (errorLineas) {

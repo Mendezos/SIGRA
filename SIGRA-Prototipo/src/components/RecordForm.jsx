@@ -7,8 +7,8 @@ import { inputClass as claseCampo, inputStyle as estiloCampo } from "./uiTheme";
 import { EQUIPMENT_MODELS } from "../data/modules";
 
 const COLORS = {
-    green: "#5EB453",
-    greenDark: "#4CA23D",
+    green: "#2F7D28",
+    greenDark: "#266A21",
     greenTint: "#EAF6E8",
     white: "#FFFFFF",
     charcoal: "#323232",
@@ -149,7 +149,7 @@ function EquipmentModal({ open, initialSummary, onClose, onSave }) {
             open={open}
             onClose={onClose}
             title="Equipos incluidos en el contrato"
-            subtitle="Indicá el modelo, la cantidad y el número de serie de cada equipo."
+            subtitle="Indique el modelo, la cantidad y el número de serie de cada equipo."
             width="max-w-xl"
         >
             <div className="flex flex-col gap-5 mb-6">
@@ -392,7 +392,7 @@ function EquipmentSummaryField({
         const nextError = incomplete
             ? "Cada equipo agregado debe tener una cantidad mayor a 0 y un tipo."
             : duplicate
-                ? "No podés agregar el mismo tipo de equipo más de una vez."
+                ? "No puede agregar el mismo tipo de equipo más de una vez."
                 : "";
 
         onValidityChange(nextError);

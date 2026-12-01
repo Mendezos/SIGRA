@@ -51,6 +51,11 @@ export default function AlquilerPanel({ user, navTarget }) {
             <SubTabs tabs={tabs} active={tab} onSelect={setTab} />
 
             {tab === "contratos" && (
+                <p className="text-xs mb-3" style={{ color: "#6E6E6E" }}>
+                    Son los mismos contratos de “Contratos y facturación”. Aquí se consultan desde la operación de los equipos alquilados.
+                </p>
+            )}
+            {tab === "contratos" && (
                 <ContratosTab
                     canRegister={puedeRegistrarContrato(user)}
                     canAsignarRadio={puedeAsignarRadio(user)}

@@ -13,7 +13,7 @@ export function BateriaEstado({ estado }) {
 export function BateriaVencimiento({ recordatorio }) {
     if (!estaAbierto(recordatorio.estado)) return null;
     const dias = recordatorio.diasRestantes;
-    const color = dias < 0 ? COLORS.red : dias === 0 ? "#9C7A17" : COLORS.muted;
+    const color = dias < 0 ? COLORS.red : dias === 0 ? "#7A5E10" : COLORS.muted;
     return (
         <span className="block text-xs" style={{ color, fontWeight: dias <= 0 ? 600 : 400 }}>
             {etiquetaVencimiento(dias)}

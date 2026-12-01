@@ -2,12 +2,12 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     greenTint: "#EAF6E8",
-    greenDark: "#4CA23D",
+    greenDark: "#266A21",
     red: "#C0392B",
     redTint: "#FCEBEB",
-    amber: "#9C7A17",
+    amber: "#7A5E10",
     amberTint: "#FBF3DE",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -165,7 +165,7 @@ export default function Modal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1.5 rounded-lg shrink-0 transition-colors hover:bg-[#F1F5F0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5EB453]"
+                        className="p-1.5 rounded-lg shrink-0 transition-colors hover:bg-[#F1F5F0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2F7D28]"
                         style={{ color: COLORS.muted }}
                         aria-label="Cerrar"
                     >
@@ -189,7 +189,7 @@ export default function Modal({
                                     role="tab"
                                     aria-selected={activa}
                                     onClick={() => onTabChange?.(tab.key)}
-                                    className="pb-3 pt-1 text-sm whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5EB453]"
+                                    className="pb-3 pt-1 text-sm whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2F7D28]"
                                     style={{
                                         color: activa ? palette.badgeFg : COLORS.muted,
                                         fontWeight: activa ? 600 : 400,

@@ -244,8 +244,8 @@ export function Composicion({ partes, alElegir, elegida }) {
                     return (
                         <div key={p.nombre} title={`${p.nombre}: ${p.valor} (${pct}%)`} onClick={alElegir ? () => alElegir(p.nombre) : undefined}
                             className={`rounded flex items-center px-2 transition-all duration-500 overflow-hidden ${alElegir ? "cursor-pointer hover:brightness-110" : ""}`}
-                            style={{ flexGrow: p.valor, flexBasis: 0, backgroundColor: p.color, color: "#FFFFFF", opacity: elegida && elegida !== p.nombre ? 0.4 : 1 }}>
-                            {pct >= 10 && <span className="text-xs whitespace-nowrap" style={{ fontWeight: 700 }}>{pct}%</span>}
+                            style={{ flexGrow: p.valor, flexBasis: 0, backgroundColor: p.color, opacity: elegida && elegida !== p.nombre ? 0.4 : 1 }}>
+                            {pct >= 10 && <span className="text-xs whitespace-nowrap rounded px-1" style={{ fontWeight: 700, backgroundColor: "rgba(255,255,255,0.94)", color: COLORS.charcoal }}>{pct}%</span>}
                         </div>
                     );
                 })}

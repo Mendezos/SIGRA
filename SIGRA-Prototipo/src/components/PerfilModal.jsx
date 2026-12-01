@@ -43,7 +43,7 @@ export default function PerfilModal({ open, onClose, onProfileUpdated, onLogout 
                 setCorreo(perfil.correo ?? "");
                 setRol(perfil.rol ?? "");
             })
-            .catch((err) => setError(err.message ?? "No se pudo cargar tu perfil."))
+            .catch((err) => setError(err.message ?? "No se pudo cargar su perfil."))
             .finally(() => setCargando(false));
 
         return () => {

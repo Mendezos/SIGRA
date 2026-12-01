@@ -4,8 +4,8 @@ import BrandLogo from "../components/BrandLogo";
 import { login, solicitarRecuperacion } from "../services/authService";
 
 const COLORS = {
-    green: "#5EB453",
-    greenDark: "#4CA23D",
+    green: "#2F7D28",
+    greenDark: "#266A21",
     greenTint: "#EAF6E8",
     white: "#FFFFFF",
     charcoal: "#323232",
@@ -130,7 +130,7 @@ function LoginForm({
                     className="mb-5 px-3 py-2.5 rounded-lg text-xs flex items-start gap-2"
                     style={{
                         backgroundColor: bloqueado ? "#FBF3DE" : COLORS.redTint,
-                        color: bloqueado ? "#9C7A17" : COLORS.red,
+                        color: bloqueado ? "#7A5E10" : COLORS.red,
                     }}
                 >
                     {bloqueado && <Lock size={14} className="shrink-0 mt-0.5" />}
@@ -172,7 +172,7 @@ function LoginForm({
                         padding: 0,
                     }}
                 >
-                    ¿Olvidaste tu contraseña?
+                    ¿Olvidó su contraseña?
                 </button>
             </div>
 
@@ -238,7 +238,7 @@ function ForgotPasswordForm({
                 >
                     Si la cuenta existe y está activa,
                     enviamos un enlace de un solo uso a{" "}
-                    <strong>{email}</strong>. Revisá tu
+                    <strong>{email}</strong>. Revise su
                     bandeja de entrada.
                 </p>
 
@@ -263,10 +263,10 @@ function ForgotPasswordForm({
                 className="text-sm mb-6"
                 style={{ color: COLORS.muted }}
             >
-                Ingresá tu correo corporativo. Si la
+                Ingrese su correo corporativo. Si la
                 cuenta existe y está activa, te
                 enviaremos un enlace de un solo uso
-                para restablecer tu contraseña.
+                para restablecer su contraseña.
             </p>
 
             <Field label="Correo corporativo">
@@ -420,7 +420,7 @@ export default function Auth({ onAuthSuccess, avisoSesionExpirada }) {
                             border: `1px solid ${COLORS.red}`,
                         }}
                     >
-                        Tu sesión expiró o fue cerrada. Iniciá sesión nuevamente.
+                        Su sesión expiró o fue cerrada. Inicie sesión nuevamente.
                     </div>
                 )}
 

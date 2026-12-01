@@ -207,38 +207,8 @@ export const MODULES = [
         id: "dashboard",
         label: "Dashboard y reportes",
 
-        subtitle: "Mis informes y paneles — indicadores y reportes según tu rol",
-
-        metrics: [
-            { label: "Ingresos del mes", value: "₡4.2M" },
-            { label: "Alertas activas", value: "12" },
-            { label: "Tickets abiertos", value: "14" },
-        ],
-
-        metricsRoles: ["Administrador del sistema", "Gerente", "Coordinador técnico"],
+        subtitle: "Mis informes y paneles — indicadores y reportes según su rol",
         allowCreate: false,
-
-        columns: [
-            { key: "id", label: "Reporte" },
-            { key: "periodo", label: "Período" },
-            { key: "formato", label: "Formato" },
-            { key: "estado", label: "Estado" },
-        ],
-        fields: [
-            { key: "tipo", label: "Tipo de reporte", type: "select", options: ["Contratos por vencer", "Servicios facturados", "Bitácora de tickets", "Valorización de inventario", "Frecuencias próximas a vencer"] },
-            { key: "periodo", label: "Período", type: "text" },
-            { key: "formato", label: "Formato", type: "select", options: ["PDF", "Excel"] },
-
-            { key: "estado", label: "Estado", type: "select", options: ["Generado", "Compartido"] },
-        ],
-        seed: [
-            { id: "Contratos por vencer", periodo: "Julio 2026", formato: "PDF", estado: "Generado", rolesVisibles: ["Gerente", "Administrador del sistema", "Vendedor / Ejecutivo de cuenta"] },
-            { id: "Servicios facturados", periodo: "Julio 2026", formato: "Excel", estado: "Compartido", rolesVisibles: ["Gerente", "Administrador del sistema"] },
-            { id: "Bitácora de tickets", periodo: "Junio 2026", formato: "PDF", estado: "Generado", rolesVisibles: ["Coordinador técnico", "Administrador del sistema", "Técnico"] },
-            { id: "Valorización de inventario", periodo: "Q2 2026", formato: "Excel", estado: "Generado", rolesVisibles: ["Gerente", "Administrador del sistema"] },
-            { id: "Frecuencias próximas a vencer", periodo: "Agosto 2026", formato: "PDF", estado: "Compartido", rolesVisibles: ["Vendedor / Ejecutivo de cuenta", "Administrador del sistema"] },
-
-        ],
     },
     {
         id: "ia",
@@ -248,9 +218,9 @@ export const MODULES = [
         adminOnly: true,
 
         metrics: [
-            { label: "Consultas hoy", value: "23" },
-            { label: "Resueltas automáticamente", value: "19" },
-            { label: "Escaladas", value: "4" },
+            { label: "Consultas hoy", value: "Sin datos" },
+            { label: "Resueltas automáticamente", value: "Sin datos" },
+            { label: "Escaladas", value: "Sin datos" },
         ],
         columns: [
             { key: "id", label: "Consulta" },
@@ -277,9 +247,9 @@ export const MODULES = [
         label: "Contratos y facturación",
         subtitle: "Plantillas, contratos, facturas y notas de crédito",
         metrics: [
-            { label: "Facturado este mes", value: "₡3.1M" },
-            { label: "En garantía", value: "3" },
-            { label: "Pagos pendientes", value: "2" },
+            { label: "Facturado este mes", value: "Sin datos" },
+            { label: "Equipos en garantía", value: "Sin datos" },
+            { label: "Pagos pendientes", value: "Sin datos" },
         ],
 
         metricsRoles: ["Administrador del sistema", "Gerente", "Vendedor / Ejecutivo de cuenta"],
@@ -368,9 +338,9 @@ export const MODULES = [
         label: "Giras y planificación de rutas",
         subtitle: "Planificación de visitas de mantenimiento y ventas",
         metrics: [
-            { label: "Giras este mes", value: "9" },
-            { label: "En curso", value: "1" },
-            { label: "Boletas generadas", value: "27" },
+            { label: "Giras este mes", value: "Sin datos" },
+            { label: "En curso", value: "Sin datos" },
+            { label: "Boletas generadas", value: "Sin datos" },
         ],
         columns: [
             { key: "id", label: "Gira" },
@@ -438,9 +408,9 @@ export const MODULES = [
         label: "Clientes",
         subtitle: "Empresas cliente activas de Radifax — distinto del CRM de prospectos",
         metrics: [
-            { label: "Clientes activos", value: "8" },
-            { label: "Con contrato vigente", value: "5" },
-            { label: "Nuevos este trimestre", value: "2" },
+            { label: "Clientes activos", value: "Sin datos" },
+            { label: "Con contrato vigente", value: "Sin datos" },
+            { label: "Nuevos este trimestre", value: "Sin datos" },
         ],
         columns: [
             { key: "id", label: "Empresa" },
@@ -476,7 +446,7 @@ export const STATUS_STYLES = {
 export const NOTIFICATIONS_BY_ROLE = {
     "Técnico": [
         "Se te asignó la boleta BOL-00185 (Bomberos de Costa Rica).",
-        "La gira GIR-014 inicia mañana — revisá los clientes asignados.",
+        "La gira GIR-014 inicia mañana — revise los clientes asignados.",
         "Batería de SN-88214 (Hotel Los Sueños) próxima a cambio.",
     ],
     "Coordinador técnico": [

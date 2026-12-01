@@ -35,7 +35,7 @@ public class EncuestaCorreoService(
         var enlace = $"{baseUrl.TrimEnd('/')}/encuestas/responder/{token}";
         var cuerpo = $"""
             <p>Hola {WebUtility.HtmlEncode(cliente)},</p>
-            <p>Queremos conocer tu experiencia con la factura
+            <p>Queremos conocer su experiencia con la factura
             <strong>{WebUtility.HtmlEncode(numeroFactura)}</strong>.</p>
             <p><a href="{WebUtility.HtmlEncode(enlace)}">Responder encuesta de satisfacción</a></p>
             <p>El enlace vence el {fechaVencimiento:dd/MM/yyyy} y solo puede utilizarse una vez.</p>

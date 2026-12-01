@@ -47,7 +47,7 @@ public class TicketsController(ITicketsFlujo flujo) : ControllerBase
     [HttpPost("garantias/{id:long}/seguimiento")] public async Task<IActionResult> SeguimientoGarantia(long id, AgregarSeguimientoGarantiaDto dto)
     { await flujo.AgregarSeguimientoAsync(id, dto, Usuario); return NoContent(); }
     [HttpPut("garantias/{id:long}"), HttpDelete("garantias/{id:long}")]
-    public IActionResult GarantiaSoloLectura(long id) => throw new ReglaNegocioException("El registro original de garantía es de solo lectura. Agregá una entrada de seguimiento.");
+    public IActionResult GarantiaSoloLectura(long id) => throw new ReglaNegocioException("El registro original de garantía es de solo lectura. Agregue una entrada de seguimiento.");
     [HttpGet("{id:int}/comprobante")] public async Task<IActionResult> Comprobante(int id)
     { var archivo = await flujo.ComprobanteAsync(id, Usuario); return File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre); }
     [HttpPost("{id:int}/comprobante/enviar")] public async Task<IActionResult> Enviar(int id, EnviarComprobanteDto dto)

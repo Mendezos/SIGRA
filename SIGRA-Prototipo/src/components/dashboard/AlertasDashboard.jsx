@@ -10,6 +10,7 @@ import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/alertasService";
 import { Composicion, SinDatos, Tarjeta } from "../charts/Tablero";
 import { AVISO, PALETA } from "../charts/paleta";
+import { destinoAlerta as destino } from "../inicio/destinoAlerta";
 
 const MODULOS = { 2: "Tickets", 3: "Alquiler", 4: "Inventario", 7: "Contratos y facturación", 9: "CRM", 11: "Frecuencias" };
 const URGENCIAS = {
@@ -22,16 +23,6 @@ const CATEGORIAS = {
     "Sin técnico": UserX, "Boleta atrasada": ClipboardList, "Seguimiento": CalendarClock, "Cobro": Receipt,
 };
 const SIN_FILTROS = { idModulo: "", urgencia: "", idResponsable: "" };
-
-// A dónde lleva cada alerta.
-function destino(a) {
-    if (a.entidad === "boleta") return { moduleId: "tickets", id: a.idEntidad };
-    if (a.entidad === "seguimiento") return { moduleId: "crm", tab: "agenda", id: a.idEntidad };
-    if (a.entidad === "frecuencia") return { moduleId: "frecuencias" };
-    if (a.entidad === "categoria") return { moduleId: "inventario" };
-    if (a.entidad === "equipo") return { moduleId: "alquiler" };
-    return { moduleId: "contratos" };
-}
 
 export default function AlertasDashboard({ onNavegar }) {
     const [datos, setDatos] = useState(null);
@@ -128,7 +119,7 @@ export default function AlertasDashboard({ onNavegar }) {
                             return (
                                 <button key={u} type="button" aria-pressed={activa} onClick={() => setFiltros((f) => ({ ...f, urgencia: activa ? "" : String(u) }))}
                                     className="flex flex-col justify-center text-left rounded-2xl p-4 transition-transform hover:-translate-y-0.5" style={{ backgroundColor: info.fondo, border: `2px solid ${activa ? info.color : "transparent"}` }}>
-                                    <span className="flex items-center gap-2 text-xs" style={{ color: info.color, fontWeight: 700 }}><info.icono size={16} />Urgencia {info.nombre.toLowerCase()}</span>
+                                    <span className="flex items-center gap-2 text-xs" style={{ color: COLORS.charcoal, fontWeight: 700 }}><info.icono size={16} color={info.color} />Urgencia {info.nombre.toLowerCase()}</span>
                                     <span className="block text-4xl mt-3 leading-none" style={{ color: COLORS.charcoal, fontWeight: 700 }}>{cuantas}</span>
                                 </button>
                             );
@@ -209,7 +200,7 @@ export default function AlertasDashboard({ onNavegar }) {
                                                 <span className="block text-xs" style={{ color: COLORS.muted }}>{a.detalle}</span>
                                                 <span className="block text-[11px] mt-0.5" style={{ color: COLORS.muted }}>{a.categoria} · {MODULOS[a.idModulo]} · {a.responsable ?? "Sin responsable"}</span>
                                             </span>
-                                            <span className="text-xs flex items-center gap-1" style={{ color: info.color, fontWeight: 700 }}><info.icono size={13} />{info.nombre}</span>
+                                            <span className="text-xs flex items-center gap-1" style={{ color: COLORS.charcoal, fontWeight: 700 }}><info.icono size={13} color={info.color} />{info.nombre}</span>
                                             <Button onClick={() => onNavegar?.(destino(a))}><ArrowRight size={14} className="inline mr-1" />Abrir</Button>
                                             {a.puedeAtender && (
                                                 <Button variant="primary" onClick={() => { setAtendiendo(a); setNota(""); setErrorNota(""); setMensaje(""); }}>Atender</Button>

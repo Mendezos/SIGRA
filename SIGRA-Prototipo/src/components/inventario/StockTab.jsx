@@ -7,7 +7,7 @@ import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/inventarioService";
 
 const SERIES = [
-    { key: "disponibles", label: "Disponibles", color: "#5EB453" },
+    { key: "disponibles", label: "Disponibles", color: "#2F7D28" },
     { key: "enUso", label: "En uso (alquilados)", color: "#3B82A0" },
     { key: "enTaller", label: "En taller", color: "#E0A526" },
     { key: "dadosDeBaja", label: "Dados de baja", color: "#C0392B" },

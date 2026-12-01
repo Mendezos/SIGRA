@@ -95,6 +95,8 @@ public class TicketDetalleDto
     public int IdTicket { get; set; }
     public long NumeroBoleta { get; set; }
     public string CodigoSeguimiento { get; set; } = "";
+    // Código corto y fácil de dictar; no guarda relación con el número de boleta.
+    public string CodigoCorto { get; set; } = "";
     public int IdCliente { get; set; }
     public string Empresa { get; set; } = "";
     public string Contacto { get; set; } = "";

@@ -11,7 +11,7 @@ import { colones, fechaCorta, fechaHora } from "./helpers";
 const COLOR_ORIGEN = {
     Movimiento: COLORS.green,
     "Bitácora": "#3B82A0",
-    Contrato: "#9C7A17",
+    Contrato: "#7A5E10",
     Ticket: COLORS.red,
 };
 

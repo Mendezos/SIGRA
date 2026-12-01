@@ -24,7 +24,7 @@ const columnas = [
 
 const COLORES_ESTADO = {
     Borrador: "#8B8FA3",
-    Activo: "#5EB453",
+    Activo: "#2F7D28",
     Renovado: "#3B82A0",
     "Por vencer (90 días)": "#E0C14B",
     "Por vencer (30 días)": "#E08A26",

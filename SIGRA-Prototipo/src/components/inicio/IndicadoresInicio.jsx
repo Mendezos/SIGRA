@@ -25,8 +25,8 @@ const TITULO_POR_ROL = {
     "administrador del sistema": "Panorama general del sistema",
     gerente: "Indicadores de gestión",
     "coordinador tecnico": "Servicio técnico e inventario",
-    tecnico: "Tu trabajo e inventario",
-    vendedor: "Tus contratos y frecuencias",
+    tecnico: "Su trabajo e inventario",
+    vendedor: "Sus contratos y frecuencias",
     recepcionista: "Boletas de servicio técnico",
 };
 
@@ -39,7 +39,7 @@ function claveDeRol(rol) {
 
 const COLOR_ESTADO_CONTRATO = {
     Borrador: "#8B8FA3",
-    Activo: "#5EB453",
+    Activo: "#2F7D28",
     Renovado: "#3B82A0",
     "Por vencer (90 días)": "#E0C14B",
     "Por vencer (30 días)": "#E08A26",
@@ -48,7 +48,7 @@ const COLOR_ESTADO_CONTRATO = {
 };
 
 const SERIES_STOCK = [
-    { key: "disponibles", label: "Disponibles", color: "#5EB453" },
+    { key: "disponibles", label: "Disponibles", color: "#2F7D28" },
     { key: "enUso", label: "En uso (alquilados)", color: "#3B82A0" },
     { key: "enTaller", label: "En taller", color: "#E0A526" },
     { key: "dadosDeBaja", label: "Dados de baja", color: "#C0392B" },
@@ -58,7 +58,7 @@ const COLOR_ESTADO_BOLETA = {
     Creada: "#9A9A9A",
     Asignada: "#3B82A0",
     "En proceso": "#E0A526",
-    Cerrada: "#5EB453",
+    Cerrada: "#2F7D28",
     Cancelada: "#C0392B",
 };
 
@@ -331,7 +331,7 @@ function SeccionFrecuencias({ onVer }) {
               { name: "Vencidas sin renovación", value: r.vencidasSinRenovacion },
           ].filter((d) => d.value > 0)
         : alertas.porTipo;
-    const colores = { Vigentes: "#5EB453", "Por renovar": "#E0A526", "En renovación": "#3B82A0", "Vencidas sin renovación": "#C0392B" };
+    const colores = { Vigentes: "#2F7D28", "Por renovar": "#E0A526", "En renovación": "#3B82A0", "Vencidas sin renovación": "#C0392B" };
     const urgentes = r ? (r.frecuenciasUrgentes ?? []).map((u) => ({ id: u.idAlerta, texto: u.empresa, detalle: u.frecuencia })) : alertas.urgentes;
 
     return (
@@ -355,7 +355,7 @@ function SeccionFrecuencias({ onVer }) {
                                 titulo={r ? "Frecuencias por estado" : "Alertas por tipo"}
                                 datos={dona}
                                 colores={r ? colores : {}}
-                                vacio={r ? "Sin frecuencias registradas" : "No tenés alertas pendientes"}
+                                vacio={r ? "Sin frecuencias registradas" : "No tiene alertas pendientes"}
                             />
                         </div>
                         <div className="lg:col-span-3 rounded-xl p-4" style={{ border: `1px solid ${COLORS.border}` }}>
@@ -419,12 +419,12 @@ export default function IndicadoresInicio({ user, onOpenModule }) {
     if (claves.length === 0) return null;
 
     return (
-        <section className="mt-10" aria-label="Indicadores de tu rol">
+        <section className="mt-10" aria-label="Indicadores de su rol">
             <h2 className="text-lg mb-1" style={{ color: COLORS.charcoal, fontWeight: 600 }}>
-                {TITULO_POR_ROL[rol] ?? "Indicadores de tu rol"}
+                {TITULO_POR_ROL[rol] ?? "Indicadores de su rol"}
             </h2>
             <p className="text-sm mb-5" style={{ color: COLORS.muted }}>
-                Resumen en vivo de los módulos que usás. Los datos se actualizan cada vez que entrás al inicio.
+                Resumen en vivo de los módulos que usa. Los datos se actualizan cada vez que entra al inicio.
             </p>
 
             <div className="flex flex-col gap-5">

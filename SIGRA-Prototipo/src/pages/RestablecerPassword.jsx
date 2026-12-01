@@ -3,7 +3,7 @@ import BrandLogo from "../components/BrandLogo";
 import { validarTokenRecuperacion, restablecerPassword } from "../services/authService";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     white: "#FFFFFF",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -173,7 +173,7 @@ export default function RestablecerPassword() {
                                 ✓
                             </div>
                             <p className="text-sm mb-8" style={{ color: COLORS.charcoal }}>
-                                Tu contraseña se actualizó correctamente. Ya podés iniciar sesión con tu nueva contraseña.
+                                Su contraseña se actualizó correctamente. Ya puede iniciar sesión con su nueva contraseña.
                             </p>
                             <a
                                 href="/"

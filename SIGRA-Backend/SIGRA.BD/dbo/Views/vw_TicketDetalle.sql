@@ -1,6 +1,6 @@
 CREATE VIEW [dbo].[vw_TicketDetalle]
 AS
-SELECT t.IdTicket, g.NumeroBoleta, t.CodigoSeguimiento, t.IdCliente,
+SELECT t.IdTicket, g.NumeroBoleta, t.CodigoSeguimiento, t.CodigoCorto, t.IdCliente,
        g.Empresa, g.Contacto, g.Telefono, g.Cargo, g.Correo, t.TipoServicio,
        t.Estado, t.Activo, g.IdUsuarioRegistro, registro.Nombre AS RegistradoPor,
        t.TecnicoReceptor, receptor.Nombre AS RecibidoPor, g.IdTecnicoAsignado,

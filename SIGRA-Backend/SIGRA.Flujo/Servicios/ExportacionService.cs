@@ -30,7 +30,7 @@ public class ExportacionService : IExportacionService
         var filas = new List<IReadOnlyList<string>>
         {
             new[] { "Boleta", original.NumeroBoleta.ToString(Cultura) },
-            new[] { "Código de seguimiento", original.CodigoSeguimiento },
+            new[] { "Código de seguimiento", string.IsNullOrEmpty(original.CodigoCorto) ? original.CodigoSeguimiento : original.CodigoCorto },
             new[] { "Fecha de ingreso", original.FechaRecepcion.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm", Cultura) },
             new[] { "Empresa o cliente", original.Empresa },
             new[] { "Contacto", original.Contacto },
@@ -46,7 +46,8 @@ public class ExportacionService : IExportacionService
             filas.Add(new[] { "Accesorios", equipo.Accesorios.Count > 0 ? string.Join(", ", equipo.Accesorios) : "Sin accesorios" });
             filas.Add(new[] { "Falla indicada", equipo.Problema });
         }
-        filas.Add(new[] { "Seguimiento", "Conservá este comprobante. El número y el código identifican todos los equipos de esta visita." });
+        if (!string.IsNullOrEmpty(original.CodigoCorto)) filas.Add(new[] { "Código completo", original.CodigoSeguimiento });
+        filas.Add(new[] { "Seguimiento", "Conserve este comprobante. Para consultar el estado, comuníquese con Radifax e indique el código de seguimiento." });
         return Tabla("RADIFAX - Comprobante de recepción", ["Dato", "Información"], filas, "pdf", "comprobante-boleta-" + original.NumeroBoleta);
     }
 

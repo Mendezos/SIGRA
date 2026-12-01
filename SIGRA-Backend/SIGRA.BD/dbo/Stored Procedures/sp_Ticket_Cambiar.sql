@@ -17,7 +17,7 @@ BEGIN
                @Factura=g.FacturaEmitida,@Tecnico=g.IdTecnicoAsignado,@TrabajoAnterior=g.TrabajoJson
         FROM Ticket t INNER JOIN TicketGestion g WITH (UPDLOCK,HOLDLOCK) ON g.IdTicket=t.IdTicket
         WHERE t.IdTicket=@IdTicket AND g.Version=@Version;
-        IF @Estado IS NULL THROW 50002, 'Otra persona actualizó la boleta. Actualizá el detalle antes de guardar.', 1;
+        IF @Estado IS NULL THROW 50002, 'Otra persona actualizó la boleta. Actualice el detalle antes de guardar.', 1;
         IF @Activo=0 OR @Estado IN ('Cerrada','Cancelada') THROW 50001, 'Esta boleta es de solo lectura.', 1;
         IF @Factura=1 AND @Operacion<>'Cerrar' THROW 50001, 'La boleta tiene una factura emitida y no admite modificaciones.', 1;
 
@@ -78,7 +78,7 @@ BEGIN
                 SELECT 1 FROM OPENJSON(@Datos,'$.equipos') j INNER JOIN Equipo e ON e.NumeroSerie=JSON_VALUE(j.value,'$.numeroSerie')
                 INNER JOIN ContratoEquipo ce ON ce.IdEquipo=e.IdEquipo AND ce.FechaDevolucion IS NULL
                 INNER JOIN Contrato c ON c.IdContrato=ce.IdContrato AND c.Estado IN ('Activo','Renovado','Vencido') WHERE c.IdCliente<>@Cliente)
-                THROW 50004, 'Un equipo está alquilado a otro cliente. Confirmá si deseás continuar.', 1;
+                THROW 50004, 'Un equipo está alquilado a otro cliente. Confirme si desea continuar.', 1;
             UPDATE Ticket SET IdCliente=@Cliente,TipoServicio=@TipoNuevo WHERE IdTicket=@IdTicket;
             UPDATE TicketGestion SET Empresa=@Empresa,Contacto=@Contacto,Telefono=@Telefono,Correo=@Correo,Cargo=JSON_VALUE(@Datos,'$.cargo') WHERE IdTicket=@IdTicket;
             MERGE TicketEquipo AS destino
@@ -112,7 +112,7 @@ BEGIN
         BEGIN
             IF EXISTS (SELECT 1 FROM Reparacion WHERE IdTicket=@IdTicket) THROW 50001, 'La boleta ya tiene una reparación asociada.', 1;
             IF EXISTS (SELECT 1 FROM TicketEquipo WHERE IdTicket=@IdTicket AND LEN(LTRIM(RTRIM(Problema)))<10)
-                THROW 50001, 'Completá la descripción de la falla con al menos 10 caracteres antes de generar la reparación.', 1;
+                THROW 50001, 'Complete la descripción de la falla con al menos 10 caracteres antes de generar la reparación.', 1;
             INSERT Reparacion (IdTicket,TecnicoResponsable) VALUES (@IdTicket,NULL);
             UPDATE TicketGestion SET EstadoAsignacion=N'Disponible' WHERE IdTicket=@IdTicket;
             EXEC sp_Ticket_AsignarInterno @IdTicket,@IdUsuario,NULL,1;

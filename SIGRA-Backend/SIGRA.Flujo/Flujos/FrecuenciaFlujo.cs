@@ -459,7 +459,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         string H(string? texto) => WebUtility.HtmlEncode(texto ?? string.Empty);
         var intro = a.Tipo switch
         {
-            "Primera" => "Primera alerta (<strong>6 meses</strong>): se acerca el vencimiento de una frecuencia asignada a uno de tus clientes. Es el momento de iniciar el proceso de renovación ante la entidad gubernamental.",
+            "Primera" => "Primera alerta (<strong>6 meses</strong>): se acerca el vencimiento de una frecuencia asignada a uno de sus clientes. Es el momento de iniciar el proceso de renovación ante la entidad gubernamental.",
             "Segunda" => "Faltan aproximadamente <strong>3 meses</strong> para el vencimiento de la siguiente frecuencia y todavía no hay una renovación iniciada.",
             _ => "<strong style=\"color:#C0392B\">ALERTA URGENTE:</strong> faltan 30 días para el vencimiento de la siguiente frecuencia y no hay una renovación iniciada."
         };

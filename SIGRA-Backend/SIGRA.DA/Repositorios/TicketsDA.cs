@@ -28,7 +28,7 @@ public class TicketsDA(IConexionFactory conexionFactory) : ITicketsDA
             return await conexion.ExecuteScalarAsync<int>(procedimiento, parametros, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number is 50002 or 1205)
-        { throw new ConflictoDatosException(ex.Number == 1205 ? "Otra operación actualizó los datos. Intentá nuevamente." : ex.Message); }
+        { throw new ConflictoDatosException(ex.Number == 1205 ? "Otra operación actualizó los datos. Intente nuevamente." : ex.Message); }
         catch (SqlException ex) when (ex.Number == 50003)
         { throw new ConfirmacionRequeridaException(ex.Message, "CARGA_MAXIMA"); }
         catch (SqlException ex) when (ex.Number == 50004)
@@ -36,7 +36,7 @@ public class TicketsDA(IConexionFactory conexionFactory) : ITicketsDA
         catch (SqlException ex) when (ex.Number == 50001)
         { throw new ReglaNegocioException(ex.Message); }
         catch (SqlException ex) when (ex.Number is 2601 or 2627)
-        { throw new ReglaNegocioException("El registro ya existe. Revisá los números de serie y actualizá el listado."); }
+        { throw new ReglaNegocioException("El registro ya existe. Revise los números de serie y actualice el listado."); }
     }
 
     public Task<List<ResponsableAuditoriaTicketDto>> ResponsablesAuditoriaAsync() =>

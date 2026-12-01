@@ -381,5 +381,8 @@
     <Build Include="dbo\Tables\AlertaAtencion.sql" />
     <Build Include="dbo\Tables\AlertaVistaFavorita.sql" />
     <Build Include="dbo\Stored Procedures\sp_Alertas_Unificadas.sql" />
+    <Build Include="dbo\Tables\InformeGenerado.sql" />
+    <Build Include="dbo\Stored Procedures\sp_Inicio_Indicadores.sql" />
+    <Build Include="dbo\Triggers\trg_ContratoEquipo_Ubicacion.sql" />
   </ItemGroup>
 </Project>

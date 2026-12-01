@@ -5,12 +5,13 @@ import StatusBadge from "../StatusBadge";
 import { Button, Notice, Paginacion, Tabs } from "../ui";
 import { inputClass, inputStyle } from "../uiTheme";
 import * as api from "../../services/ticketsService";
+import { irA, useRuta } from "../../utils/ruta";
 import EntradaTicketModal from "./EntradaTicketModal";
 import DetalleTicketModal from "./DetalleTicketModal";
 import TicketsReportes from "./TicketsReportes";
 import { ESTADOS, fecha, gestion, mensajeError, recepcion, tecnico, TIPOS_SERVICIO } from "./helpers";
 
-const columnas = [{ key: "numeroBoleta", label: "Boleta", render: (b) => `Boleta ${b.numeroBoleta}` }, { key: "empresa", label: "Cliente" }, { key: "tecnicoTexto", label: "Técnico responsable" }, { key: "tipoServicio", label: "Servicio" }, { key: "estado", label: "Estado" }, { key: "etapaTexto", label: "Etapa de reparación" }, { key: "recepcionTexto", label: "Recepción física" }, { key: "fechaTexto", label: "Fecha de ingreso" }];
+const columnas = [{ key: "numeroBoleta", label: "Boleta", render: (b) => `Boleta ${b.numeroBoleta}` }, { key: "codigoCorto", label: "Código" }, { key: "empresa", label: "Cliente" }, { key: "tecnicoTexto", label: "Técnico responsable" }, { key: "tipoServicio", label: "Servicio" }, { key: "estado", label: "Estado" }, { key: "etapaTexto", label: "Etapa de reparación" }, { key: "recepcionTexto", label: "Recepción física" }, { key: "fechaTexto", label: "Fecha de ingreso" }];
 const inicialFiltro = { texto: "", idCliente: "", idTecnico: "", tipoServicio: "", estado: "", resolucion: "", desde: "", hasta: "", sinRecepcionFisica: false, disponibles: false, incluirInactivos: false, grupo: "" };
 // Nombre de los grupos con los que el dashboard abre el listado.
 const GRUPOS_DASHBOARD = { abiertas: "Boletas abiertas", mantenimiento: "Mantenimientos abiertos", reparacion: "Reparaciones abiertas", espera: "En espera de repuesto", sinTecnico: "Boletas sin técnico" };
@@ -38,15 +39,20 @@ export default function TicketsPanel({ user, navTarget }) {
         return () => { vivo = false; };
     }, [consulta, pagina, tamanoPagina, recarga]);
     const actualizar = useCallback(() => setRecarga(r => r + 1), []);
-    const idAbrir = navTarget?.id; const nonceAbrir = navTarget?.nonce;
+    // La boleta abierta está en la dirección (/tickets/{id}): así el enlace se puede compartir y Atrás la cierra.
+    const idRuta = Number(useRuta()[1]) || null;
     useEffect(() => {
-        if (!idAbrir) return undefined;
         let vivo = true;
-        api.obtener(idAbrir).then(d => vivo && setDetalle(d)).catch(e => vivo && setError(e.message));
+        Promise.resolve().then(async () => {
+            if (!vivo) return;
+            if (!idRuta) { setDetalle(null); return; }
+            try { const boleta = await api.obtener(idRuta); if (vivo) setDetalle(boleta); }
+            catch (e) { if (vivo) { setError(e.message); irA("/tickets"); } }
+        });
         return () => { vivo = false; };
-    }, [idAbrir, nonceAbrir]);
+    }, [idRuta]);
     function cambiarFiltro(key, value) { setFiltro(f => ({ ...f, [key]: value })); setPagina(1); }
-    async function abrir(row) { setError(""); try { setDetalle(await api.obtener(row.idTicket)); } catch (e) { setError(e.message); } }
+    function abrir(row) { setError(""); irA(`/tickets/${row.idTicket}`); }
     function guardado(boleta) { setAviso(`La boleta ${boleta.numeroBoleta} se guardó correctamente.`); actualizar(); }
     const tabs = [{ key: "boletas", label: "Boletas" }, { key: "historial", label: "Historial" },
         ...((gestion(user) || user.role === "Gerente") ? [{ key: "indicadores", label: "Indicadores" }] : []),
@@ -74,6 +80,6 @@ export default function TicketsPanel({ user, navTarget }) {
             <Paginacion sizes={[12, 24, 48]} total={datos.total} page={pagina} pageSize={tamanoPagina} loading={cargando} itemLabel="boletas" onPageChange={setPagina} onPageSizeChange={(n) => { setTamano(n); setPagina(1); }} />
         </> : <TicketsReportes key={tab} tab={tab} numeroInicial={numeroAuditoria} user={user} clientes={clientes} tecnicos={tecnicos} onChanged={actualizar} />}
         {creando && <EntradaTicketModal onClose={() => setCreando(false)} onSaved={guardado} />}
-        {detalle && <DetalleTicketModal inicial={detalle} user={user} onClose={() => setDetalle(null)} onChanged={guardado} onVerAuditoria={() => { setNumeroAuditoria(detalle.numeroBoleta); setDetalle(null); setTab("auditoria"); }} />}
+        {detalle && <DetalleTicketModal inicial={detalle} user={user} onClose={() => { setDetalle(null); irA("/tickets"); }} onChanged={guardado} onVerAuditoria={() => { setNumeroAuditoria(detalle.numeroBoleta); setDetalle(null); irA("/tickets"); setTab("auditoria"); }} />}
     </div>;
 }

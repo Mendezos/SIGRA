@@ -42,6 +42,7 @@ BEGIN
       AND (NULLIF(@Texto, '') IS NULL OR v.Empresa LIKE '%' + @Texto + '%'
            OR v.Contacto LIKE '%' + @Texto + '%' OR CONVERT(VARCHAR(20), v.NumeroBoleta) LIKE '%' + @Texto + '%'
            OR v.CodigoSeguimiento LIKE '%' + @Texto + '%'
+           OR REPLACE(v.CodigoCorto, '-', '') LIKE '%' + NULLIF(REPLACE(@Texto, '-', ''), '') + '%'
            OR EXISTS (SELECT 1 FROM TicketEquipo te WHERE te.IdTicket = v.IdTicket AND te.NumeroSerie LIKE '%' + @Texto + '%'));
     SELECT v.* FROM vw_TicketDetalle v INNER JOIN #Coincidencias c ON c.IdTicket = v.IdTicket
     ORDER BY v.NumeroBoleta DESC OFFSET ((@Pagina - 1) * @Tamano) ROWS FETCH NEXT @Tamano ROWS ONLY;

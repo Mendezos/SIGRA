@@ -4,7 +4,7 @@ import { Sparkles, Send, X } from "lucide-react";
 
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     greenTint: "#EAF6E8",
     white: "#FFFFFF",
     charcoal: "#323232",
@@ -31,7 +31,7 @@ const CANNED = [
     {
         match: ["facturacion", "facturación", "reporte"],
         question: "Genera un reporte de facturación del trimestre",
-        answer: "Facturación estimada del trimestre: ₡3.1M este mes, con 3 facturas cobradas y 2 pendientes de cobro. ¿Querés que lo exporte a Excel desde el dashboard?",
+        answer: "Facturación estimada del trimestre: ₡3.1M este mes, con 3 facturas cobradas y 2 pendientes de cobro. ¿Desea que lo exporte a Excel desde el dashboard?",
     },
 ];
 
@@ -42,7 +42,7 @@ function findAnswer(text) {
     const hit = CANNED.find((c) => c.match.some((kw) => q.includes(kw)));
     return hit
         ? hit.answer
-        : "Puedo ayudarte a consultar contratos, boletas, inventario y reportes. Probá con una de las preguntas sugeridas o preguntame algo similar.";
+        : "Puedo ayudarte a consultar contratos, boletas, inventario y reportes. Pruebe con una de las preguntas sugeridas o pregúnteme algo similar.";
 }
 
 export default function IAChatPanel() {

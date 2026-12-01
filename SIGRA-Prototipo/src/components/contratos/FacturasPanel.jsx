@@ -141,7 +141,7 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
     function abrirGestionCobro(factura) {
         setFacturaAcciones(factura);
         setCobroForm({
-            estadoCobro: factura.estadoCobro === "Pagada" ? "Pagada" : "Pendiente",
+            estadoCobro: ESTADOS.includes(factura.estadoCobro) ? factura.estadoCobro : "Pendiente",
             fechaPago: factura.fechaPago ?? "",
             metodoPago: factura.metodoPago ?? "",
             referenciaPago: factura.referenciaPago ?? "",
@@ -197,7 +197,7 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
             <div className="mb-5 flex items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-semibold" style={{ color: COLORS.charcoal }}>Facturas registradas</h2>
-                    <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>Consultá y gestioná los estados de cobro.</p>
+                    <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>Consulte y gestione los estados de cobro.</p>
                 </div>
                 {puedeCrear && (<Button variant="primary" onClick={() => setRegistrarAbierto(true)} className="inline-flex items-center gap-2 whitespace-nowrap">
                     <Plus size={16} /> Registrar factura
@@ -248,9 +248,9 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
                         </div>
                         {form.lineas.map((linea, indice) => (
                             <div key={indice} className="grid grid-cols-[1fr_70px_100px_28px] gap-2 mb-2 items-end">
-                                <input required placeholder="Descripción" className={inputClass} style={inputStyle} value={linea.descripcion} onChange={(e) => actualizarLinea(indice, "descripcion", e.target.value)} />
-                                <input required min="0.01" step="0.01" type="number" placeholder="Cant." className={inputClass} style={inputStyle} value={linea.cantidad} onChange={(e) => actualizarLinea(indice, "cantidad", e.target.value)} />
-                                <input required min="0" step="0.01" type="number" placeholder="Precio" className={inputClass} style={inputStyle} value={linea.precioUnitario} onChange={(e) => actualizarLinea(indice, "precioUnitario", e.target.value)} />
+                                <input required placeholder="Descripción" aria-label={`Descripción de la línea ${indice + 1}`} className={inputClass} style={inputStyle} value={linea.descripcion} onChange={(e) => actualizarLinea(indice, "descripcion", e.target.value)} />
+                                <input required min="0.01" step="0.01" type="number" placeholder="Cant." aria-label={`Cantidad de la línea ${indice + 1}`} className={inputClass} style={inputStyle} value={linea.cantidad} onChange={(e) => actualizarLinea(indice, "cantidad", e.target.value)} />
+                                <input required min="0" step="0.01" type="number" placeholder="Precio" aria-label={`Precio unitario de la línea ${indice + 1}`} className={inputClass} style={inputStyle} value={linea.precioUnitario} onChange={(e) => actualizarLinea(indice, "precioUnitario", e.target.value)} />
                                 <button type="button" aria-label="Eliminar línea" disabled={form.lineas.length === 1} onClick={() => setForm({ ...form, lineas: form.lineas.filter((_, posicion) => posicion !== indice) })}><Trash2 size={16} color={form.lineas.length === 1 ? "#E8A6A1" : COLORS.red} /></button>
                             </div>
                         ))}
@@ -276,8 +276,8 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
                                 onChange={(e) => setBusqueda(e.target.value)}
                                 aria-label="Buscar facturas"
                             />
-                            <select className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}><option>Todos</option><option>Venta</option><option>Servicio</option><option>Alquiler</option></select>
-                            <select className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={filtro} onChange={(e) => setFiltro(e.target.value)}><option>Todas</option>{ESTADOS.map((estado) => <option key={estado}>{estado}</option>)}</select>
+                            <select aria-label="Filtrar por tipo" className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}><option>Todos</option><option>Venta</option><option>Servicio</option><option>Alquiler</option></select>
+                            <select aria-label="Filtrar por estado de cobro" className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={filtro} onChange={(e) => setFiltro(e.target.value)}><option>Todas</option>{ESTADOS.map((estado) => <option key={estado}>{estado}</option>)}</select>
                         </div>
                     </div>
                     <div className="overflow-x-auto rounded-xl" style={{ border: `1px solid ${COLORS.border}` }}>
@@ -299,11 +299,16 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
             >
                 {facturaDetalle && <div className="space-y-4 text-sm">
                     <div className="grid grid-cols-2 gap-3"><div><p style={{ color: COLORS.muted }}>Cliente</p><strong>{facturaDetalle.cliente}</strong></div><div><p style={{ color: COLORS.muted }}>Tipo</p><strong>{facturaDetalle.tipo}</strong></div><div><p style={{ color: COLORS.muted }}>Emisión</p><strong>{facturaDetalle.fechaEmision}</strong></div><div><p style={{ color: COLORS.muted }}>Estado</p><StatusBadge value={facturaDetalle.estadoCobro} /></div></div>
+                    {facturaDetalle.estadoCobro === "Irregular" && <div className="rounded-lg p-3" style={{ backgroundColor: COLORS.redTint, color: COLORS.red }}>
+                        <p><strong>Motivo de la irregularidad:</strong> {facturaDetalle.motivoIrregularidad || "Sin motivo registrado. Use “Gestionar cobro” para anotarlo."}</p>
+                        {facturaDetalle.montoPendiente != null && <p>Monto pendiente: {dinero(facturaDetalle.montoPendiente)}</p>}
+                        {facturaDetalle.proximaFechaRevision && <p>Próxima revisión: {facturaDetalle.proximaFechaRevision}</p>}
+                    </div>}
                     <div className="rounded-lg p-3" style={{ backgroundColor: "#FAFCF9" }}>{facturaDetalle.lineas?.map((linea, indice) => <div key={indice} className="flex justify-between border-b last:border-0 py-2" style={{ borderColor: COLORS.border }}><span>{linea.descripcion} x {linea.cantidad}</span><strong>{dinero(linea.total ?? linea.cantidad * linea.precioUnitario)}</strong></div>)}</div>
                     <div className="text-right space-y-1"><div>Subtotal: <strong>{dinero(facturaDetalle.subtotal)}</strong></div><div>Impuesto: <strong>{dinero(facturaDetalle.impuesto)}</strong></div><div className="text-base">Total: <strong style={{ color: COLORS.greenDark }}>{dinero(facturaDetalle.total)}</strong></div></div>
                 </div>}
             </Modal>
-            <Modal open={Boolean(facturaAcciones)} onClose={() => setFacturaAcciones(null)} title={`Gestionar cobro · ${facturaAcciones?.numero ?? ""}`} subtitle="Seleccioná el estado y completá la información correspondiente" icon={MoreHorizontal} width="max-w-xl">
+            <Modal open={Boolean(facturaAcciones)} onClose={() => setFacturaAcciones(null)} title={`Gestionar cobro · ${facturaAcciones?.numero ?? ""}`} subtitle="Seleccione el estado y complete la información correspondiente" icon={MoreHorizontal} width="max-w-xl">
                 <form onSubmit={guardarEstadoCobro} className="space-y-4">
                     <FieldLabel label="Estado de cobro">
                         <select className={inputClass} style={inputStyle} value={cobroForm.estadoCobro} onChange={(e) => setCobroForm({ ...cobroForm, estadoCobro: e.target.value })}>
@@ -312,7 +317,7 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
                     </FieldLabel>
                     {cobroForm.estadoCobro === "Pagada" && <div className="grid gap-4 sm:grid-cols-2">
                         <FieldLabel label="Fecha de pago"><input required type="date" max={HOY} className={inputClass} style={inputStyle} value={cobroForm.fechaPago} onChange={(e) => setCobroForm({ ...cobroForm, fechaPago: e.target.value })} /></FieldLabel>
-                        <FieldLabel label="Método de pago"><select required className={inputClass} style={inputStyle} value={cobroForm.metodoPago} onChange={(e) => setCobroForm({ ...cobroForm, metodoPago: e.target.value })}><option value="">Seleccioná un método</option><option>Transferencia bancaria</option><option>Tarjeta</option><option>Efectivo</option><option>Cheque</option><option>Sinpe Móvil</option></select></FieldLabel>
+                        <FieldLabel label="Método de pago"><select required className={inputClass} style={inputStyle} value={cobroForm.metodoPago} onChange={(e) => setCobroForm({ ...cobroForm, metodoPago: e.target.value })}><option value="">Seleccione un método</option><option>Transferencia bancaria</option><option>Tarjeta</option><option>Efectivo</option><option>Cheque</option><option>Sinpe Móvil</option></select></FieldLabel>
                         <FieldLabel label="Referencia"><input required className={inputClass} style={inputStyle} value={cobroForm.referenciaPago} onChange={(e) => setCobroForm({ ...cobroForm, referenciaPago: e.target.value })} /></FieldLabel>
                         <FieldLabel label="Observación"><input className={inputClass} style={inputStyle} value={cobroForm.observacion} onChange={(e) => setCobroForm({ ...cobroForm, observacion: e.target.value })} /></FieldLabel>
                     </div>}

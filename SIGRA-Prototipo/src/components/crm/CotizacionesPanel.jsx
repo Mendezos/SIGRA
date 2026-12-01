@@ -26,7 +26,7 @@ import {
 } from "./CotizacionModal";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     greenTint: "#EAF6E8",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -238,7 +238,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
         setError("");
 
         if (!idProspecto) {
-            setError("Seleccioná un prospecto.");
+            setError("Seleccione un prospecto.");
             return;
         }
 
@@ -250,7 +250,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                     Number(linea.precioUnitario) < 0
             )
         ) {
-            setError("Revisá el producto, la cantidad y el precio de cada línea.");
+            setError("Revise el producto, la cantidad y el precio de cada línea.");
             return;
         }
 
@@ -290,7 +290,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
             <div className="flex items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-semibold" style={{ color: COLORS.charcoal }}>Cotizaciones registradas</h2>
-                    <p className="text-sm" style={{ color: COLORS.muted }}>Registrá y administrá las cotizaciones de tus prospectos.</p>
+                    <p className="text-sm" style={{ color: COLORS.muted }}>Registre y administre las cotizaciones de sus prospectos.</p>
                 </div>
                 {puedeCrear && (<button
                     type="button"
@@ -305,7 +305,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                 open
                 onClose={() => setRegistrarAbierto(false)}
                 title="Registrar cotización"
-                subtitle="Creá un borrador con los productos y servicios solicitados."
+                subtitle="Cree un borrador con los productos y servicios solicitados."
                 icon={FilePlus2}
                 width="max-w-4xl"
             >
@@ -349,7 +349,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                                 className="mt-1 w-full rounded-lg px-3 py-2 text-sm bg-white"
                                 style={{ border: `1px solid ${COLORS.border}` }}
                             >
-                                <option value="">Seleccioná un prospecto</option>
+                                <option value="">Seleccione un prospecto</option>
                                 {prospectos.map((prospecto) => (
                                     <option key={prospecto.id} value={prospecto.id}>
                                         {prospecto.nombre}
@@ -393,7 +393,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                                                 className="w-full rounded-lg px-2 py-2 bg-white"
                                                 style={{ border: `1px solid ${COLORS.border}` }}
                                             >
-                                                <option value="">Seleccioná un producto</option>
+                                                <option value="">Seleccione un producto</option>
                                                 {productos.map((producto) => (
                                                     <option key={producto.idProducto} value={producto.idProducto}>
                                                         {producto.descripcion}
@@ -617,8 +617,8 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                 }
                 message={
                     confirmacion?.tipo === "desactivar"
-                        ? `La cotización COT-${confirmacion?.cotizacion?.idCotizacion} está anulada. Se conservará el registro, pero dejará de estar activa. ¿Querés continuar?`
-                        : `¿Querés cambiar la cotización COT-${confirmacion?.cotizacion?.idCotizacion} de ${confirmacion?.cotizacion?.estado} a ${confirmacion?.estado}?`
+                        ? `La cotización COT-${confirmacion?.cotizacion?.idCotizacion} está anulada. Se conservará el registro, pero dejará de estar activa. ¿Desea continuar?`
+                        : `¿Desea cambiar la cotización COT-${confirmacion?.cotizacion?.idCotizacion} de ${confirmacion?.cotizacion?.estado} a ${confirmacion?.estado}?`
                 }
                 confirmLabel={
                     confirmacion?.tipo === "desactivar"

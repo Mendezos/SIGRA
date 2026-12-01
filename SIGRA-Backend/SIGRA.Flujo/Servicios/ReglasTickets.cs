@@ -45,7 +45,7 @@ public static class ReglasTickets
             if (bytes.Length == 8) return bytes;
         }
         catch (FormatException) { }
-        throw new ReglaNegocioException("Actualizá el detalle de la boleta antes de guardar los cambios.");
+        throw new ReglaNegocioException("Actualice el detalle de la boleta antes de guardar los cambios.");
     }
 
     public static void ValidarPeriodo(DateOnly? desde, DateOnly? hasta)
@@ -95,7 +95,7 @@ public static class ReglasTickets
             equipo.Accesorios = (equipo.Accesorios ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (equipo.Accesorios.Any(a => a.Length > 150)) errores.Add("El nombre de un accesorio no puede superar los 150 caracteres.");
         }
-        if (errores.Count > 0) throw new ValidacionException("Completá o corregí los campos obligatorios.", errores);
+        if (errores.Count > 0) throw new ValidacionException("Complete o corrija los campos obligatorios.", errores);
     }
 
     public static bool TelefonoValido(string? telefono) => telefono is not null && telefono.Length <= 20
@@ -168,6 +168,20 @@ public static class ReglasTickets
         return fecha.ToUniversalTime();
     }
 
+    // El plazo estimado no puede quedar en el pasado (se compara con la fecha de Costa Rica).
+    public static void ValidarPlazo(DateOnly plazo, DateTimeOffset ahora)
+    {
+        var hoy = DateOnly.FromDateTime(ahora.ToOffset(TimeSpan.FromHours(-6)).DateTime);
+        if (plazo < hoy) throw new ReglaNegocioException("El plazo estimado no puede ser anterior a hoy.");
+    }
+    // Acepta el código largo (GUID) o el corto, con o sin guion y sin importar mayúsculas.
+    public static string? CodigoBuscado(string? codigo)
+    {
+        var texto = (codigo ?? "").Trim();
+        if (Guid.TryParseExact(texto, "N", out var guid)) return guid.ToString("N");
+        var corto = texto.Replace("-", "").Replace(" ", "").ToUpperInvariant();
+        return corto.Length == 8 && corto.All(c => "23456789ABCDEFGHJKMNPQRSTUVWXYZ".Contains(c)) ? corto[..4] + "-" + corto[4..] : null;
+    }
     public static DateTimeOffset FechaManual(DateOnly fecha) => new DateTimeOffset(fecha.ToDateTime(new TimeOnly(23,59,59)), TimeSpan.FromHours(-6)).ToUniversalTime();
     public static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
     private static void Requerido(string? valor, int maximo, string campo, List<string> errores)

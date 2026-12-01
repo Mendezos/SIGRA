@@ -1,8 +1,8 @@
 ﻿import { STATUS_STYLES } from "../data/modules";
 
 const COLORS = {
-    positive: { bg: "#EAF6E8", text: "#4CA23D" },
-    warning: { bg: "#FBF3DE", text: "#9C7A17" },
+    positive: { bg: "#EAF6E8", text: "#266A21" },
+    warning: { bg: "#FBF3DE", text: "#7A5E10" },
     negative: { bg: "#FCEBEB", text: "#C0392B" },
     neutral: { bg: "#F1F1F1", text: "#6E6E6E" },
 };

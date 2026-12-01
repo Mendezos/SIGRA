@@ -195,7 +195,7 @@ public class CrmClientesFlujo(ICrmClientesDA da, ICrmProspectosDA prospectos, IC
         var idCliente = await da.ConvertirProspectoAsync(idProspecto, dto.IdClienteExistente, producto, venta.Cantidad!.Value, venta.Monto!.Value, moneda!, venta.Fecha.Value, idUsuario);
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, "Prospecto", idProspecto, "PROSPECTO_CONVERTIDO",
-            $"{prospecto.Empresa} → cliente CL-{idCliente:0000}{(dto.IdClienteExistente is null ? "" : " (vinculado a un cliente existente)")}. Venta inicial: {venta.Cantidad} × {producto}, {moneda} {venta.Monto:0.##}");
+            $"{prospecto.Empresa} -> cliente CL-{idCliente:0000}{(dto.IdClienteExistente is null ? "" : " (vinculado a un cliente existente)")}. Venta inicial: {venta.Cantidad} × {producto}, {moneda} {venta.Monto:0.##}");
 
         return new ConvertirProspectoResultadoDto
         {
@@ -250,7 +250,7 @@ public class CrmClientesFlujo(ICrmClientesDA da, ICrmProspectosDA prospectos, IC
         }
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, tipoCanonico, idEmpresa, vendedorActual is null ? "RESPONSABLE_ASIGNADO" : "RESPONSABLE_REASIGNADO",
-            vendedorActual is null ? $"Asignado a {nuevo.Nombre}" : $"{vendedorActual} → {nuevo.Nombre}. {motivo}");
+            vendedorActual is null ? $"Asignado a {nuevo.Nombre}" : $"{vendedorActual} -> {nuevo.Nombre}. {motivo}");
 
         r.Mensaje = vendedorActual is null
             ? $"Se asignó a {nuevo.Nombre} como responsable."

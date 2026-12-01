@@ -18,7 +18,14 @@ export default function EntradaTicketModal({ boleta, soloAccesorios = false, onC
     const [error, setError] = useState(""); const [guardando, setGuardando] = useState(false);
     const [confirmacion, setConfirmacion] = useState(null); const [intento, setIntento] = useState(false);
     useEffect(() => { let vigente = true; api.clientes().then(c => vigente && setClientes(c)).catch(e => vigente && setError(e.message)); return () => { vigente = false; }; }, []);
+    const [clienteNuevo, setClienteNuevo] = useState(false);
     function campo(key, value) { setDatos(d => ({ ...d, [key]: value })); }
+    // El cliente se elige de la lista; escribir el nombre queda solo para quien todavía no está registrado.
+    function elegirCliente(value) {
+        const nuevo = value === "nuevo";
+        setClienteNuevo(nuevo);
+        empresa(nuevo || value === "" ? "" : clientes.find(c => String(c.idCliente) === value)?.empresa ?? "");
+    }
     function empresa(value) {
         const cliente = clientes.find(c => c.empresa.trim().toLowerCase() === value.trim().toLowerCase());
         setDatos(d => ({ ...d, empresa: value, idCliente: cliente?.idCliente ?? null,
@@ -38,7 +45,7 @@ export default function EntradaTicketModal({ boleta, soloAccesorios = false, onC
     }
     function enviar(e) {
         e.preventDefault(); setIntento(true);
-        if (!soloAccesorios && !telefonoValido(datos.telefono)) { setError("El teléfono debe tener 8 dígitos; podés incluir el prefijo +506."); return; }
+        if (!soloAccesorios && !telefonoValido(datos.telefono)) { setError("El teléfono debe tener 8 dígitos; puede incluir el prefijo +506."); return; }
         const series = datos.equipos.map(equipo => equipo.numeroSerie.trim().toLowerCase());
         if (new Set(series).size !== series.length) { setError("No se puede registrar dos veces el mismo número de serie en una boleta."); return; }
         if (["Reparación", "Revisión diagnóstica"].includes(datos.tipoServicio) && datos.equipos.some(e => e.problema.trim().length < 10)) {
@@ -51,10 +58,11 @@ export default function EntradaTicketModal({ boleta, soloAccesorios = false, onC
         <Modal open icon={Ticket} title={boleta ? `Editar boleta ${boleta.numeroBoleta}` : "Registrar boleta de entrada"} subtitle="Una visita puede incluir varios equipos del mismo cliente." onClose={() => { if (!guardando) { if (confirmacion) setConfirmacion(null); else onClose(); } }} width="max-w-4xl"
             footer={<><Button variant="ghost" disabled={guardando} onClick={onClose}>Cancelar</Button><Button variant="primary" type="submit" form="entrada-ticket" disabled={guardando}>{guardando ? "Guardando..." : boleta ? "Guardar cambios" : "Registrar boleta"}</Button></>}>
             {error && <Notice tone="error">{error}</Notice>}
-            <form id="entrada-ticket" onSubmit={enviar} onInvalid={e => { setIntento(true); setError(e.target.validity.valueMissing ? "Debe completar los campos obligatorios para registrar la boleta" : e.target.type === "tel" ? "El teléfono debe tener 8 dígitos; podés incluir el prefijo +506." : "Revisá el formato de los datos ingresados."); }} className="space-y-6">
+            <form id="entrada-ticket" onSubmit={enviar} onInvalid={e => { setIntento(true); setError(e.target.validity.valueMissing ? "Debe completar los campos obligatorios para registrar la boleta" : e.target.type === "tel" ? "El teléfono debe tener 8 dígitos; puede incluir el prefijo +506." : "Revise el formato de los datos ingresados."); }} className="space-y-6">
                 <fieldset disabled={guardando || soloAccesorios} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <legend className="font-semibold mb-3">Cliente y contacto</legend>
-                    <RequiredFieldLabel label="Empresa o cliente *"><input list="clientes-ticket" className={clase(datos.empresa)} style={inputStyle} value={datos.empresa} required maxLength={150} onChange={e => empresa(e.target.value)} /><datalist id="clientes-ticket">{clientes.map(c => <option key={c.idCliente} value={c.empresa} />)}</datalist></RequiredFieldLabel>
+                    <RequiredFieldLabel label="Empresa o cliente *"><select className={clase(clienteNuevo || datos.idCliente)} style={inputStyle} value={clienteNuevo ? "nuevo" : String(datos.idCliente ?? "")} required onChange={e => elegirCliente(e.target.value)}><option value="">Seleccionar de la lista...</option>{datos.idCliente && !clientes.some(c => c.idCliente === datos.idCliente) && <option value={datos.idCliente}>{datos.empresa}</option>}{clientes.map(c => <option key={c.idCliente} value={c.idCliente}>{c.empresa}</option>)}<option value="nuevo">+ Registrar un cliente nuevo</option></select></RequiredFieldLabel>
+                    {clienteNuevo && <RequiredFieldLabel label="Nombre del cliente nuevo *"><input className={clase(datos.empresa)} style={inputStyle} value={datos.empresa} required maxLength={150} onChange={e => empresa(e.target.value)} /></RequiredFieldLabel>}
                     <RequiredFieldLabel label="Nombre completo de contacto *"><input className={clase(datos.contacto)} style={inputStyle} value={datos.contacto} required maxLength={150} onChange={e => campo("contacto", e.target.value)} /></RequiredFieldLabel>
                     <RequiredFieldLabel label="Teléfono de contacto *"><input type="tel" className={`${clase(datos.telefono)} ${intento && !telefonoValido(datos.telefono) ? "!border-[#C0392B]" : ""}`} style={inputStyle} value={datos.telefono} required pattern={PATRON_TELEFONO} title="8 dígitos, con prefijo +506 opcional" placeholder="8888-8888" maxLength={20} onChange={e => campo("telefono", e.target.value)} /></RequiredFieldLabel>
                     <FieldLabel label="Correo electrónico"><input type="email" className={clase(datos.correo, false)} style={inputStyle} value={datos.correo ?? ""} maxLength={150} onChange={e => campo("correo", e.target.value)} /></FieldLabel>

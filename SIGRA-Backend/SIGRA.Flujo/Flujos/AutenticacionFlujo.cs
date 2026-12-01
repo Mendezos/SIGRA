@@ -193,8 +193,8 @@ public class AutenticacionFlujo : IAutenticacionFlujo
         try
         {
             var horaDesbloqueo = bloqueadoHasta?.ToString("dd/MM/yyyy HH:mm 'UTC'") ?? "próximamente";
-            var cuerpo = $"<p>Hola {nombre},</p><p>Tu cuenta de SIGRA fue bloqueada por exceder el número máximo de intentos fallidos de inicio de sesión.</p><p>Podrás intentar de nuevo después de: <strong>{horaDesbloqueo}</strong>.</p><p>Si no fuiste tú, contacta a Administración.</p>";
-            await _email.EnviarAsync(correo, nombre, "Tu cuenta de SIGRA ha sido bloqueada", cuerpo);
+            var cuerpo = $"<p>Hola {nombre},</p><p>Su cuenta de SIGRA fue bloqueada por exceder el número máximo de intentos fallidos de inicio de sesión.</p><p>Podrá intentar de nuevo después de: <strong>{horaDesbloqueo}</strong>.</p><p>Si no fue usted, contacte a Administración.</p>";
+            await _email.EnviarAsync(correo, nombre, "Su cuenta de SIGRA ha sido bloqueada", cuerpo);
         }
         catch
         {

@@ -26,11 +26,11 @@ BEGIN
            c.PenalizacionMonto, c.PenalizacionJustificacion, c.ObservacionesCancelacion,
            cl.Contacto, cl.Telefono, cl.Correo, cl.Direccion,
            CAST(CASE WHEN EXISTS (SELECT 1 FROM ContratoDocumento d WHERE d.IdContrato = c.IdContrato) THEN 1 ELSE 0 END AS BIT) AS TieneDocumento,
-               (SELECT COUNT(*) FROM ContratoEquipo ce WHERE ce.IdContrato = c.IdContrato AND ce.FechaDevolucion IS NULL)
+               (SELECT COUNT(*) FROM ContratoEquipo ce WHERE ce.IdContrato = c.IdContrato AND (ce.FechaDevolucion IS NULL OR (c.Estado = 'Vencido' AND ce.FechaDevolucion = CASE WHEN ce.FechaAsignacion > c.FechaVencimiento THEN ce.FechaAsignacion ELSE c.FechaVencimiento END)))
                + (SELECT COUNT(*) FROM ContratoEquipoBorrador b WHERE b.IdContrato = c.IdContrato) AS CantidadEquipos,
                ISNULL((SELECT STRING_AGG(q.NumeroSerie, ', ') FROM (
                            SELECT e.NumeroSerie FROM ContratoEquipo ce INNER JOIN Equipo e ON e.IdEquipo = ce.IdEquipo
-                           WHERE ce.IdContrato = c.IdContrato AND ce.FechaDevolucion IS NULL
+                           WHERE ce.IdContrato = c.IdContrato AND (ce.FechaDevolucion IS NULL OR (c.Estado = 'Vencido' AND ce.FechaDevolucion = CASE WHEN ce.FechaAsignacion > c.FechaVencimiento THEN ce.FechaAsignacion ELSE c.FechaVencimiento END))
                            UNION ALL
                            SELECT e.NumeroSerie FROM ContratoEquipoBorrador b INNER JOIN Equipo e ON e.IdEquipo = b.IdEquipo
                            WHERE b.IdContrato = c.IdContrato) q), '') AS Series
