@@ -40,7 +40,7 @@ public class FacturaFlujoPruebas
             {
                 Cliente = "Cliente demo",
                 Tipo = "Venta",
-                FechaEmision = DateOnly.FromDateTime(DateTime.Today.AddDays(1)),
+                FechaEmision = DateOnly.FromDateTime(FechaCostaRica.Hoy.AddDays(1)),
                 Lineas = [new LineaFacturaDto { Descripcion = "Equipo", Cantidad = 1, PrecioUnitario = 100 }]
             }, 1));
 
@@ -75,7 +75,7 @@ public class FacturaFlujoPruebas
             7, new CambiarEstadoCobroDto
             {
                 EstadoCobro = "Pagada",
-                FechaPago = DateOnly.FromDateTime(DateTime.Today),
+                FechaPago = DateOnly.FromDateTime(FechaCostaRica.Hoy),
                 MetodoPago = "Transferencia",
                 ReferenciaPago = "TRX-001"
             }, 1);

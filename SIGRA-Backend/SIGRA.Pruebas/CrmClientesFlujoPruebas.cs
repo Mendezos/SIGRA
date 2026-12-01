@@ -32,7 +32,7 @@ public class CrmClientesFlujoPruebas
 
     private static ConvertirProspectoDto Venta(Action<VentaInicialDto>? ajustar = null)
     {
-        var v = new VentaInicialDto { Producto = "Radios portátiles", Cantidad = 4, Monto = 560000, Moneda = "CRC", Fecha = DateTime.Today };
+        var v = new VentaInicialDto { Producto = "Radios portátiles", Cantidad = 4, Monto = 560000, Moneda = "CRC", Fecha = FechaCostaRica.Hoy };
         ajustar?.Invoke(v);
         return new ConvertirProspectoDto { VentaInicial = v };
     }
@@ -62,7 +62,7 @@ public class CrmClientesFlujoPruebas
     [Fact]
     public async Task Convertir_con_fecha_futura_se_rechaza()
     {
-        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => _flujo.ConvertirProspectoAsync(10, Venta(v => v.Fecha = DateTime.Today.AddDays(5)), Vendedor));
+        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => _flujo.ConvertirProspectoAsync(10, Venta(v => v.Fecha = FechaCostaRica.Hoy.AddDays(5)), Vendedor));
 
         Assert.Contains("posterior a hoy", ex.Message);
     }
