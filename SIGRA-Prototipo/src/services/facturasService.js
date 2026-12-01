@@ -1,4 +1,6 @@
-import { apiRequest } from "./apiClient";
+import { apiDownload, apiRequest } from "./apiClient";
+
+export const pdfFactura = (id) => apiDownload(`/facturas/${id}/pdf`);
 
 export const listarFacturas = () => apiRequest("/facturas");
 

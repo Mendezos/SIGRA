@@ -87,6 +87,7 @@ const detenerApi = () => {
             ...process.env, ASPNETCORE_URLS: `http://localhost:${PUERTO}`, ASPNETCORE_ENVIRONMENT: "Development", ASPNETCORE_CONTENTROOT: CARPETA_API,
             ConnectionStrings__SIGRA: `Data Source=${SERVIDOR};Initial Catalog=${BASE};Integrated Security=True;Encrypt=False`,
             Jwt__Secreto: "llave-de-la-demostracion-sigra-1234567890abcdef",
+            Vencimientos__EsperaInicialSegundos: "300",
         },
     });
     api.unref();
@@ -128,6 +129,9 @@ const detenerApi = () => {
         // El cargador registra todo hoy: los ingresos a taller y las bajas se reparten en los últimos meses para que la
         // evolución del dashboard muestre una historia creíble en lugar de un salto el último día.
         sqlcmd(`USE [${BASE}]; UPDATE MovimientoInventario SET Fecha = DATEADD(DAY, -(20 + (IdEquipo * 37) % 150), Fecha) WHERE EstadoNuevo IN ('En mantenimiento', 'En reparaci' + NCHAR(243) + 'n', 'En garant' + NCHAR(237) + 'a', 'Dado de baja')`);
+        // Terminada la carga, los contratos de ejemplo que ya vencieron quedan marcados y sus equipos liberados.
+        sqlArchivo(`USE [${BASE}];
+        EXEC sp_Contrato_MarcarVencidos;`);
     }
 
     if (!soloIniciar) {
