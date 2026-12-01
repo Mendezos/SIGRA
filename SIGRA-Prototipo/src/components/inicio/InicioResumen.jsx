@@ -39,7 +39,7 @@ export default function InicioResumen({ user, puedeRegistrarBoleta, onRegistrarB
 
     return (
         <>
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4 pr-14">
                 <div>
                     <h1 className="text-3xl" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{saludo}, {user.name.split(" ")[0]}</h1>
                     <p className="text-sm mt-1" style={{ color: COLORS.muted }}>

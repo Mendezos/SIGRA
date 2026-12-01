@@ -92,8 +92,8 @@ los controladores de estos módulos:
 | CRM | 9 | CrmProspectos, CrmClientes, CrmInteracciones, CrmSeguimientos, CrmRecordatorios, CrmCatalogos, CrmAuditoria |
 | Frecuencias | 11 | Frecuencias |
 
-El módulo de Tickets valida el mismo permiso dentro de su flujo. Facturas, notas de crédito y cotizaciones, por ahora, solo exigen
-una sesión iniciada (la política general de la API), sin revisar el permiso del módulo. Si el administrador cambia un permiso en *Roles y permisos*, se aplica en la
+El módulo de Tickets valida el mismo permiso dentro de su flujo. Facturas y notas de crédito exigen el permiso de Contratos y
+facturación (7) y las cotizaciones el de CRM (9). Si el administrador cambia un permiso en *Roles y permisos*, se aplica en la
 siguiente petición, sin volver a iniciar sesión; los botones de cada pantalla también se ocultan según ese permiso.
 
 ## 5. Fechas en hora de Costa Rica
