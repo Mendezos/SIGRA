@@ -15,6 +15,16 @@ public class DashboardFlujo(IDashboardDA da) : IDashboardFlujo
         return da.ObtenerInventarioAsync(idCategoria, idModelo, desde?.Date, hasta?.Date);
     }
 
+    // DAR-023 a 027
+    public Task<DashboardGirasDto> ObtenerGirasAsync(int? idTecnico, string? tipo, DateTime? desde, DateTime? hasta)
+    {
+        if (desde is not null && hasta is not null && desde.Value.Date > hasta.Value.Date)
+            throw new ReglaNegocioException("El rango de fechas ingresado no es válido.");
+        var t = tipo?.Trim();
+        if (!string.IsNullOrEmpty(t) && t is not ("Programada" or "Express" or "Instalacion")) throw new ReglaNegocioException("El tipo de gira no es válido.");
+        return da.ObtenerGirasAsync(idTecnico, string.IsNullOrEmpty(t) ? null : t, desde?.Date, hasta?.Date);
+    }
+
     // DAR-013, 014, 016, 017, 020, 021 y 022
     public Task<DashboardTallerDto> ObtenerTallerAsync(int? idTecnico, string? tipoServicio, DateTime? desde, DateTime? hasta)
     {

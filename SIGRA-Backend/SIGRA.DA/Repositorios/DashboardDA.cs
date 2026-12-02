@@ -26,6 +26,21 @@ public class DashboardDA(IConexionFactory factory) : IDashboardDA
         };
     }
 
+    public async Task<DashboardGirasDto> ObtenerGirasAsync(int? idTecnico, string? tipo, DateTime? desde, DateTime? hasta)
+    {
+        using var c = factory.CrearConexion();
+        using var r = await c.QueryMultipleAsync("sp_Dashboard_Giras",
+            new { IdTecnico = idTecnico, Tipo = tipo, Desde = desde?.Date, Hasta = hasta?.Date }, commandType: CommandType.StoredProcedure);
+        return new DashboardGirasDto
+        {
+            Hoy = (await r.ReadAsync<GiraDashboardDto>()).ToList(),
+            Historial = (await r.ReadAsync<GiraDashboardDto>()).ToList(),
+            Productividad = (await r.ReadAsync<ProductividadGiraDto>()).ToList(),
+            Cobertura = (await r.ReadAsync<CoberturaClienteDto>()).ToList(),
+            Cumplimiento = (await r.ReadAsync<CumplimientoGiraDto>()).ToList(),
+        };
+    }
+
     public async Task<DashboardTallerDto> ObtenerTallerAsync(int? idTecnico, string? tipoServicio, DateTime? desde, DateTime? hasta)
     {
         using var c = factory.CrearConexion();

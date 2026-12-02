@@ -13,7 +13,7 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM Cliente WHERE IdCliente = @IdCliente AND Activo = 1)
             THROW 50001, 'El cliente seleccionado está inactivo o no existe.', 1;
         IF NOT EXISTS (SELECT 1 FROM GiraTecnico WHERE IdGira = @IdGira AND IdUsuario = @IdTecnico)
-            THROW 50001, 'Seleccioná un técnico asignado a la gira.', 1;
+            THROW 50001, 'Seleccione un técnico asignado a la gira.', 1;
         IF @MinutosEstimados < 0 THROW 50001, 'La duración estimada no puede ser negativa.', 1;
         IF EXISTS (SELECT 1 FROM GiraCliente WHERE IdGira = @IdGira AND IdCliente = @IdCliente)
             THROW 50001, 'Este cliente ya fue agregado a la gira', 1;

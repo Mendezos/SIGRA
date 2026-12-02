@@ -13,6 +13,7 @@ import {
     canAccessModule,
     canRescheduleGiras,
     getModulePermissions,
+    canViewGirasDashboard,
 } from "../data/roleCapabilities";
 import RolesPanel from "./RolesPanel";
 import CuentasPanel from "./CuentasPanel";
@@ -783,7 +784,7 @@ export default function ModuleView({
             ) : module.id === "frecuencias" ? (
                 <FrecuenciasPanel user={user} navTarget={navTarget} />
             ) : module.id === "dashboard" ? (
-                <DashboardPanel reportes={extraContent} onNavegar={onNavigate} puedeRegistrarBateria={puedeAsignarRadio(user)} correoUsuario={user.correo} />
+                <DashboardPanel reportes={extraContent} onNavegar={onNavigate} puedeRegistrarBateria={puedeAsignarRadio(user)} correoUsuario={user.correo} verGiras={canViewGirasDashboard(user.role)} />
             ) : module.id === "crm" ? (
                 <CrmPanel user={user} navTarget={navTarget} />
             ) : module.id === "clientes" ? (

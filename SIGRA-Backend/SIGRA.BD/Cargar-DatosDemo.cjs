@@ -774,6 +774,57 @@ async function etapaDemo() {
     });
 }
 
+
+// ---------- Giras ----------
+// Nombres de las giras de ejemplo; Preparar-Demo reparte las ya cerradas en los últimos meses para que el panel tenga historia.
+const GIRAS_DEMO = [
+    { nombre: "Mantenimiento zona norte", tipo: "Programada", tecnico: "ricardo", clientes: [0, 1, 2], estado: "Cerrada" },
+    { nombre: "Revisión de repetidoras Guanacaste", tipo: "Programada", tecnico: "tomas", clientes: [3, 4], estado: "Cerrada" },
+    { nombre: "Visita preventiva San José centro", tipo: "Programada", tecnico: "ricardo", clientes: [5, 6, 7], estado: "Cerrada" },
+    { nombre: "Visita correctiva Heredia", tipo: "Programada", tecnico: "tomas", clientes: [1], estado: "Cerrada" },
+    { nombre: "Revisión de radios zona sur", tipo: "Programada", tecnico: "tomas", clientes: [8, 9], estado: "Cerrada" },
+    { nombre: "Mantenimiento zona Caribe", tipo: "Programada", tecnico: "ricardo", clientes: [2, 3], estado: "En curso" },
+    { nombre: "Entrega de equipos en Alajuela", tipo: "Programada", tecnico: "tomas", clientes: [4, 6], estado: "Planificada" },
+];
+async function etapaGiras() {
+    titulo("Giras");
+    const tecnicos = await llamar("coordinador", "GET", "/giras/tecnicos");
+    const clientes = await llamar("coordinador", "GET", "/giras/clientes");
+    const idDe = (clave) => { const t = tecnicos.find((x) => sinTildes(x.nombre).startsWith(clave)); if (!t) throw new Error("No se encontró el técnico " + clave); return t.idUsuario ?? t.id; };
+    // Una gira por vehículo y por día: se registran tantos vehículos como giras de ejemplo.
+    let vehiculos = await llamar("coordinador", "GET", "/giras/vehiculos");
+    for (let i = vehiculos.length; i < GIRAS_DEMO.length; i++) {
+        await paso(`Vehículo SJB-${4521 + i}`, () => llamar("coordinador", "POST", "/giras/vehiculos", { placa: `SJB-${4521 + i}`, descripcion: i === 0 ? "Pick-up del taller" : `Vehículo de servicio ${i + 1}` }));
+    }
+    vehiculos = await llamar("coordinador", "GET", "/giras/vehiculos");
+    const idDeVehiculo = (i) => vehiculos[i % vehiculos.length]?.id ?? vehiculos[i % vehiculos.length]?.idVehiculo;
+    const existentes = await llamar("coordinador", "GET", "/giras?historial=true").catch(() => []);
+    const hoyTxt = iso(hoy);
+    let hora = 7;
+    for (const [pos, g] of GIRAS_DEMO.entries()) {
+        await paso(`Gira ${g.nombre} (${g.estado})`, async () => {
+            if (Array.isArray(existentes) && existentes.some((x) => x.nombre === g.nombre)) return "omitido";
+            hora += 1;
+            const idTec = idDe(g.tecnico);
+            const creada = await llamar("coordinador", "POST", "/giras", { nombre: g.nombre, tipo: g.tipo, fechaInicio: `${hoyTxt}T${String(hora).padStart(2, "0")}:00:00`, objetivo: "Visita de mantenimiento y revisión de los equipos del cliente.", idVehiculo: idDeVehiculo(pos), tecnicos: [idTec] });
+            const id = creada?.idGira ?? creada?.id ?? creada;
+            for (const i of g.clientes) {
+                const c = clientes[i % clientes.length];
+                await llamar("coordinador", "POST", `/giras/${id}/clientes`, { idCliente: c.idCliente ?? c.id, idTecnico: idTec, minutosEstimados: 45 });
+            }
+            if (g.estado === "Planificada") return;
+            const paradas = await llamar("coordinador", "GET", `/giras/${id}/paradas`);
+            await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Iniciar" });
+            const visitar = g.estado === "Cerrada" ? paradas : paradas.slice(0, 1);
+            for (const p of visitar) await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Llegada", idGiraCliente: p.idGiraCliente });
+            if (g.estado === "Cerrada") {
+                await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Regreso" });
+                await llamar("coordinador", "POST", `/giras/${id}/cerrar`, { confirmarBoletasPendientes: true, confirmarRegresosPendientes: true, observaciones: "Sin novedades" });
+            }
+        });
+    }
+}
+
 // ---------- Ejecución ----------
 (async () => {
     console.log(`Cargando datos de demostración en ${API}`);
@@ -787,7 +838,7 @@ async function etapaDemo() {
 
     const etapas = [
         ["inventario", etapaInventario], ["contratos", etapaContratos], ["baterias", etapaBaterias], ["repetidoras", etapaRepetidoras],
-        ["contactos", etapaContactos], ["frecuencias", etapaFrecuencias], ["tickets", etapaTickets], ["stock", etapaStock], ["demo", etapaDemo],
+        ["contactos", etapaContactos], ["frecuencias", etapaFrecuencias], ["tickets", etapaTickets], ["giras", etapaGiras], ["stock", etapaStock], ["demo", etapaDemo],
     ];
     for (const [nombre, funcion] of etapas) {
         if (!corre(nombre)) continue;

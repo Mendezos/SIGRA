@@ -252,7 +252,7 @@ export default function GirasPanel({ user, onNavigate }) {
         const responsable = paradas.find(parada => parada.idGiraCliente === idParada)?.idTecnicoResponsable;
         const idTecnico = responsable ?? Number(tecnico);
         if (!idTecnico) {
-            setMensaje({ tone: "error", text: "Seleccioná un técnico responsable para las boletas." });
+            setMensaje({ tone: "error", text: "Seleccione un técnico responsable para las boletas." });
             return;
         }
         setGuardando(true);

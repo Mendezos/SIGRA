@@ -17,7 +17,7 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM @Paradas) THROW 50001, 'Debe agregar al menos un cliente antes de definir el orden de visita', 1;
         IF (SELECT COUNT(*) FROM @Paradas) <> (SELECT COUNT(*) FROM GiraCliente WHERE IdGira=@IdGira)
            OR EXISTS (SELECT 1 FROM @Paradas p LEFT JOIN GiraCliente gc ON gc.IdGiraCliente=p.IdGiraCliente AND gc.IdGira=@IdGira WHERE gc.IdGiraCliente IS NULL)
-            THROW 50002, 'La lista de paradas cambió. Actualizá la gira e intentá nuevamente.', 1;
+            THROW 50002, 'La lista de paradas cambió. Actualizá la gira e intente nuevamente.', 1;
         DECLARE @Antes NVARCHAR(MAX)=(SELECT IdGiraCliente AS id, OrdenVisita AS orden FROM GiraCliente WHERE IdGira=@IdGira ORDER BY OrdenVisita, IdGiraCliente FOR JSON PATH);
         UPDATE gc SET OrdenVisita=p.Posicion FROM GiraCliente gc JOIN @Paradas p ON p.IdGiraCliente=gc.IdGiraCliente;
         DECLARE @Despues NVARCHAR(MAX)=(SELECT IdGiraCliente AS id, OrdenVisita AS orden

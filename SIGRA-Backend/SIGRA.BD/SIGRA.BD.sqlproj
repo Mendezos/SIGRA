@@ -403,5 +403,6 @@
     <Build Include="dbo\Stored Procedures\sp_Inicio_Indicadores.sql" />
     <Build Include="dbo\Triggers\trg_ContratoEquipo_Ubicacion.sql" />
     <Build Include="dbo\Tables\ReporteProgramado.sql" />
+    <Build Include="dbo\Stored Procedures\sp_Dashboard_Giras.sql" />
   </ItemGroup>
 </Project>

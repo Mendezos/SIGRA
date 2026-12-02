@@ -19,10 +19,10 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
         EXEC @Bloqueo = sp_getapplock @Resource = 'SIGRA_Gira_Crear', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
-        IF @Bloqueo < 0 THROW 50002, 'No se pudo reservar la planificación. Intentá nuevamente.', 1;
+        IF @Bloqueo < 0 THROW 50002, 'No se pudo reservar la planificación. Intente nuevamente.', 1;
         IF EXISTS (SELECT 1 FROM @Ids i LEFT JOIN Usuario u ON u.IdUsuario = i.IdUsuario LEFT JOIN Rol r ON r.IdRol = u.IdRol
                    WHERE u.IdUsuario IS NULL OR u.Activo = 0 OR r.Activo = 0 OR r.Nombre COLLATE Latin1_General_100_CI_AI <> 'Tecnico')
-            THROW 50001, 'Seleccioná técnicos activos válidos.', 1;
+            THROW 50001, 'Seleccione técnicos activos válidos.', 1;
         IF @IdVehiculo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Vehiculo WHERE IdVehiculo = @IdVehiculo AND Activo = 1)
             THROW 50001, 'El vehículo seleccionado no está disponible.', 1;
         IF @IdVehiculo IS NOT NULL AND EXISTS (SELECT 1 FROM Gira WHERE IdVehiculo = @IdVehiculo AND CONVERT(DATE, FechaInicio) = @Fecha AND Estado NOT IN ('Cancelada', 'Cerrada'))

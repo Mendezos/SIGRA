@@ -17,7 +17,7 @@ BEGIN
         DECLARE @Antes NVARCHAR(MAX)=(SELECT IdEquipo,Origen,IdTicket,IdTicketExistente FROM GiraClienteEquipo
             WHERE IdGiraCliente=@IdGiraCliente ORDER BY IdEquipo FOR JSON PATH,INCLUDE_NULL_VALUES);
         IF NOT EXISTS(SELECT 1 FROM GiraTecnico WHERE IdGira=@IdGira AND IdUsuario=@IdTecnico)
-            THROW 50001, 'Seleccioná un técnico asignado a la gira.', 1;
+            THROW 50001, 'Seleccione un técnico asignado a la gira.', 1;
         IF @Responsable IS NULL
             UPDATE GiraCliente SET IdTecnicoResponsable=@IdTecnico WHERE IdGiraCliente=@IdGiraCliente;
         IF @IdEquipoManual IS NOT NULL

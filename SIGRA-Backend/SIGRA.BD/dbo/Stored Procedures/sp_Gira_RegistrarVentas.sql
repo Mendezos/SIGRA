@@ -13,7 +13,7 @@ BEGIN
     FROM OPENJSON(@Ventas) j;
     IF EXISTS(SELECT 1 FROM @Datos d WHERE d.IdCliente IS NULL OR d.IdEquipo IS NULL OR d.Cantidad IS NULL OR d.Cantidad<=0
         OR d.Monto IS NULL OR d.Monto<=0 OR NOT EXISTS(SELECT 1 FROM GiraCliente gc WHERE gc.IdGira=@IdGira AND gc.IdCliente=d.IdCliente))
-        THROW 50001, 'Revisá el cliente, equipo, cantidad y monto de cada venta.', 1;
+        THROW 50001, 'Revise el cliente, equipo, cantidad y monto de cada venta.', 1;
     IF EXISTS(SELECT 1 FROM @Datos d WHERE NOT EXISTS(SELECT 1 FROM Equipo e WHERE e.IdEquipo=d.IdEquipo))
         THROW 50001, 'Uno de los equipos de la venta no existe.', 1;
 

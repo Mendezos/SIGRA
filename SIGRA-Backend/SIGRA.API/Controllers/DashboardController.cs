@@ -16,6 +16,12 @@ public class DashboardController(IDashboardFlujo flujo) : ControllerBase
         [FromQuery] int? idCategoria, [FromQuery] int? idModelo, [FromQuery] DateTime? desde, [FromQuery] DateTime? hasta) =>
         Ok(await flujo.ObtenerInventarioAsync(idCategoria, idModelo, desde, hasta));
 
+    [HttpGet("giras")]
+    [RolesPermitidos("Administrador del sistema,Gerente,Coordinador técnico")]
+    public async Task<ActionResult<DashboardGirasDto>> Giras(
+        [FromQuery] int? idTecnico, [FromQuery] string? tipo, [FromQuery] DateTime? desde, [FromQuery] DateTime? hasta) =>
+        Ok(await flujo.ObtenerGirasAsync(idTecnico, tipo, desde, hasta));
+
     [HttpGet("taller")]
     public async Task<ActionResult<DashboardTallerDto>> Taller(
         [FromQuery] int? idTecnico, [FromQuery] string? tipoServicio, [FromQuery] DateTime? desde, [FromQuery] DateTime? hasta) =>

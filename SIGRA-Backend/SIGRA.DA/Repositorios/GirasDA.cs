@@ -132,7 +132,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
         catch (SqlException ex) when (ex.Number == 50003) { throw new ConfirmacionRequeridaException(ex.Message, "TECNICO_OCUPADO"); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intente nuevamente."); }
     }
 
     public async Task<int> CrearExpressAsync(CrearGiraExpressDto dto, int idUsuario)
@@ -143,7 +143,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             return await c.ExecuteScalarAsync<int>("sp_Gira_CrearExpress", new { dto.IdCliente, dto.IdTecnico, dto.Motivo, IdUsuario = idUsuario }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intente nuevamente."); }
     }
 
     public async Task CerrarAsync(int idGira, int idUsuario, CerrarGiraDto dto)
@@ -207,7 +207,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             await c.ExecuteAsync("sp_Gira_OrdenarParadas", new { IdGira = idGira, IdUsuario = idUsuario, Orden = JsonSerializer.Serialize(paradas) }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La lista de paradas cambió. Actualizá la gira e intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La lista de paradas cambió. Actualizá la gira e intente nuevamente."); }
     }
 
     public async Task<List<OpcionGiraDto>> TecnicosGiraAsync(int idGira)
@@ -261,7 +261,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La planificación cambió. Actualizá la gira e intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La planificación cambió. Actualizá la gira e intente nuevamente."); }
     }
 
     public async Task CancelarAsync(int idGira, int idUsuario, string motivo)

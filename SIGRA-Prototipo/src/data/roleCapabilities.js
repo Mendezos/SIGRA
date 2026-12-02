@@ -263,6 +263,11 @@ export function canGenerateTicket(role) {
     return ["Administrador del sistema", "Coordinador técnico", "Recepcionista"].includes(role);
 }
 
+// El panel de giras del dashboard es para quien planifica y supervisa las giras.
+export function canViewGirasDashboard(role) {
+    return ["Administrador del sistema", "Coordinador técnico", "Gerente"].includes(role);
+}
+
 export function canAssignTechnician(role) {
     return getRoleCapabilities(role).canAssignTechnician;
 }
