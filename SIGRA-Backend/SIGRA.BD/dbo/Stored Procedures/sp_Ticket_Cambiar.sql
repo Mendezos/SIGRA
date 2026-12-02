@@ -42,7 +42,14 @@ BEGIN
         BEGIN
             IF @Estado<>'Asignada' THROW 50001, 'Solo se puede iniciar una boleta asignada.', 1;
             IF @Tecnico<>@IdUsuario OR @Tecnico IS NULL THROW 50001, 'Solo el técnico asignado puede iniciar el trabajo.', 1;
-            IF @Receptor IS NULL THROW 50001, 'Primero debe confirmarse la recepción física de los equipos.', 1;
+            IF @Receptor IS NULL AND NOT EXISTS (
+                SELECT 1 FROM GiraTicket gt
+                JOIN Gira g ON g.IdGira=gt.IdGira
+                JOIN GiraCliente gc ON gc.IdGira=g.IdGira
+                JOIN Ticket t ON t.IdTicket=gt.IdTicket AND t.IdCliente=gc.IdCliente
+                JOIN GiraTecnico tecnico ON tecnico.IdGira=g.IdGira AND tecnico.IdUsuario=@IdUsuario
+                WHERE gt.IdTicket=@IdTicket AND g.Estado IN ('En curso','Cerrada') AND gc.FechaLlegada IS NOT NULL)
+                THROW 50001, 'Primero debe confirmarse la recepción física de los equipos o la llegada al cliente de la gira.', 1;
             UPDATE Ticket SET Estado='En proceso' WHERE IdTicket=@IdTicket;
             UPDATE TicketGestion SET FechaInicio=COALESCE(FechaInicio,@Fecha) WHERE IdTicket=@IdTicket;
         END
@@ -162,6 +169,24 @@ BEGIN
                     INSERT GarantiaTicket (IdTicket,IdTicketEquipo,Proveedor,CasoProveedor,Fecha)
                     SELECT @IdTicket,IdTicketEquipo,JSON_VALUE(@Trabajo,'$.proveedor'),JSON_VALUE(@Trabajo,'$.casoProveedor'),@Fecha FROM TicketEquipo WHERE IdTicket=@IdTicket;
                 EXEC sp_Ticket_Inventario @IdTicket,@IdUsuario,'Cerrar',@Resolucion;
+                DECLARE @GiraAviso INT, @CoordinadorGira INT, @TituloGira NVARCHAR(200), @MensajeGira NVARCHAR(MAX), @ClaveGira NVARCHAR(150);
+                DECLARE giras_aviso CURSOR LOCAL FAST_FORWARD FOR
+                    SELECT g.IdGira,g.IdCoordinador FROM GiraTicket gt JOIN Gira g ON g.IdGira=gt.IdGira
+                    WHERE gt.IdTicket=@IdTicket AND g.Estado='En curso' AND g.IdCoordinador IS NOT NULL
+                      AND NOT EXISTS (SELECT 1 FROM GiraTicket x JOIN Ticket tx ON tx.IdTicket=x.IdTicket
+                          WHERE x.IdGira=g.IdGira AND tx.Activo=1 AND tx.Estado NOT IN ('Cerrada','Cancelada'));
+                OPEN giras_aviso;
+                FETCH NEXT FROM giras_aviso INTO @GiraAviso,@CoordinadorGira;
+                WHILE @@FETCH_STATUS=0
+                BEGIN
+                    SET @TituloGira=CONCAT(N'Gira GIR-',@GiraAviso,N': boletas completadas');
+                    SET @MensajeGira=N'La última boleta pendiente de la gira fue cerrada. El equipo puede preparar su regreso.';
+                    SET @ClaveGira=CONCAT(N'GIRA-COMPLETADA:',@GiraAviso);
+                    EXEC sp_Notificacion_Registrar @CoordinadorGira,8,@TituloGira,@MensajeGira,N'Gira',@GiraAviso,0,'General',@ClaveGira;
+                    FETCH NEXT FROM giras_aviso INTO @GiraAviso,@CoordinadorGira;
+                END;
+                CLOSE giras_aviso;
+                DEALLOCATE giras_aviso;
             END;
         END
         ELSE THROW 50001, 'La operación solicitada no es válida.', 1;

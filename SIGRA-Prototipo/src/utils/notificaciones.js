@@ -24,6 +24,7 @@ const DESTINOS = {
     RecordatorioBateria: { moduleId: "crm", tab: "baterias", etiqueta: "Ir a Recordatorios de baterías" },
     ContactoInicial: { moduleId: "alquiler", tab: "contactos", etiqueta: "Ir a Contactos iniciales" },
     Ticket: { moduleId: "tickets", etiqueta: "Ir a Tickets de servicio técnico" },
+    Gira: { moduleId: "giras", etiqueta: "Ir a Giras" },
     Contrato: { moduleId: "alquiler", tab: "contratos", etiqueta: "Ir a Contratos" },
     SolicitudFrecuencia: { moduleId: "frecuencias", tab: "solicitudes", etiqueta: "Ir a Solicitudes de frecuencia" },
 };
@@ -38,7 +39,7 @@ export function destinoDeAviso(aviso) {
 }
 
 // ¿El usuario puede entrar al módulo destino? Se basa en los permisos de lectura que trae su perfil (idModulo + lectura).
-const ID_MODULO = { tickets: 2, alquiler: 3, crm: 9, frecuencias: 11 };
+const ID_MODULO = { tickets: 2, alquiler: 3, giras: 8, crm: 9, frecuencias: 11 };
 
 export function puedeAbrirDestino(permisos, destino) {
     if (!destino || !Array.isArray(permisos)) return false;

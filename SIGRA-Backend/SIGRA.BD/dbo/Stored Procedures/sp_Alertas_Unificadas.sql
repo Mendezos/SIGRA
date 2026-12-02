@@ -77,6 +77,17 @@ BEGIN
     WHERE v.Activo = 1 AND v.Estado IN ('Creada', 'Asignada', 'En proceso')
       AND ((v.IdTecnicoAsignado IS NULL AND d.Dias > 2) OR (v.IdTecnicoAsignado IS NOT NULL AND d.Dias > @CargaDias));
 
+    -- Boletas abiertas de giras cerradas: desaparecen al cerrarse la boleta.
+    INSERT #A
+    SELECT CONCAT('GIRA-PENDIENTE:',g.IdGira,':',t.IdTicket), 8, N'Gira pendiente', 2,
+           CONCAT(N'GIR-',g.IdGira,N' · Boleta #',tg.NumeroBoleta),
+           CONCAT(N'Cliente: ',c.Empresa,N'. Estado: ',t.Estado,N'.'),
+           g.IdCoordinador, CONVERT(DATE,DATEADD(HOUR,-6,g.FechaRegresoReal)), 'boleta', t.IdTicket
+    FROM Gira g JOIN GiraTicket gt ON gt.IdGira=g.IdGira
+    JOIN Ticket t ON t.IdTicket=gt.IdTicket JOIN TicketGestion tg ON tg.IdTicket=t.IdTicket
+    JOIN Cliente c ON c.IdCliente=t.IdCliente
+    WHERE g.Estado='Cerrada' AND t.Activo=1 AND t.Estado NOT IN ('Cerrada','Cancelada');
+
     -- Seguimientos comerciales atrasados (CRM)
     INSERT #A
     SELECT CONCAT('SEGUIMIENTO:', s.IdSeguimiento, ':', CONVERT(CHAR(8), s.FechaHora, 112)), 9, 'Seguimiento',
@@ -104,7 +115,7 @@ BEGIN
     SELECT a.Clave, a.IdModulo, a.Categoria, a.Urgencia, a.Titulo, a.Detalle, a.IdResponsable, u.Nombre AS Responsable, a.Fecha, a.Entidad, a.IdEntidad
     FROM #A a
     LEFT JOIN Usuario u ON u.IdUsuario = a.IdResponsable
-    WHERE NOT EXISTS (SELECT 1 FROM AlertaAtencion x WHERE x.Clave = a.Clave)
+    WHERE a.Categoria = N'Gira pendiente' OR NOT EXISTS (SELECT 1 FROM AlertaAtencion x WHERE x.Clave = a.Clave)
     ORDER BY a.Urgencia DESC, a.Fecha, a.Titulo;
 
     -- Últimas alertas atendidas

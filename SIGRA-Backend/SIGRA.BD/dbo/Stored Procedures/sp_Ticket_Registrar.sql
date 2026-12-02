@@ -43,6 +43,7 @@ BEGIN
         SET @Codigo=LOWER(REPLACE(CONVERT(VARCHAR(36),NEWID()),'-',''));
         DECLARE @Problemas VARCHAR(MAX);
         SELECT @Problemas=STRING_AGG(CONVERT(NVARCHAR(MAX),CONCAT(JSON_VALUE(j.value,'$.numeroSerie'),': ',problema.Texto)),CHAR(10)) FROM OPENJSON(@Datos,'$.equipos') j OUTER APPLY OPENJSON(j.value) WITH(Texto NVARCHAR(MAX) '$.problema') problema;
+        SET @Problemas=COALESCE(@Problemas,JSON_VALUE(@Datos,'$.motivoGira'));
         INSERT Ticket (IdCliente,TecnicoReceptor,CodigoSeguimiento,TipoServicio,Estado,FechaRecepcion,DescripcionProblema)
         VALUES (@IdCliente,NULL,@Codigo,@Tipo,'Creada',@Fecha,@Problemas);
         SET @IdTicket=SCOPE_IDENTITY();

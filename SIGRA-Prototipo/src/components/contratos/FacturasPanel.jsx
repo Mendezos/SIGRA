@@ -13,6 +13,7 @@ import { pdfFactura } from "../../services/facturasService";
 import { guardarArchivo } from "../../services/inicioService";
 import { Hoja, Partes, Resumen, Totales } from "./Documento";
 import { listarClientes } from "../../services/crmClientesService";
+import { listarVentasGiras } from "../../services/girasService";
 
 function fechaLocal() {
     const ahora = new Date();
@@ -34,6 +35,8 @@ function dinero(valor) {
 
 export default function FacturasPanel({ puedeCrear = false, puedeEditar = false }) {
     const [facturas, setFacturas] = useState([]);
+    const [ventasGiras, setVentasGiras] = useState([]);
+    const [errorVentasGiras, setErrorVentasGiras] = useState("");
     const [pagina, setPagina] = useState(1);
     const [tamano, setTamano] = useState(10);
     const [clientesDisponibles, setClientesDisponibles] = useState([]);
@@ -74,6 +77,13 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
             setCargando(false);
         }
     }
+
+    useEffect(() => {
+        let activa = true;
+        listarVentasGiras().then(ventas => { if (activa) setVentasGiras(ventas); })
+            .catch(error => { if (activa) setErrorVentasGiras(error.message); });
+        return () => { activa = false; };
+    }, []);
 
     useEffect(() => {
         let vigente = true;
@@ -214,6 +224,14 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
     const paginaActual = visibles.slice((paginaSegura - 1) * tamano, paginaSegura * tamano);
     return (
         <section>
+            <div className="mb-6 rounded-xl border border-gray-200 p-4">
+                <h2 className="font-semibold">Ventas registradas en giras</h2>
+                {errorVentasGiras && <Notice tone="error">{errorVentasGiras}</Notice>}
+                {!errorVentasGiras && ventasGiras.length === 0 && <p className="text-sm mt-2">No hay ventas registradas en giras.</p>}
+                {ventasGiras.map(venta => <p key={venta.idGiraVenta} className="text-sm mt-2">
+                    GIR-{venta.idGira} · {venta.cliente} · {venta.equipo} · {venta.cantidad} · {dinero(venta.monto)} · {venta.estado}
+                </p>)}
+            </div>
             {mensaje && (!registrarAbierto || mensaje.tone !== "error") && (
                 <Notice tone={mensaje.tone}>{mensaje.text}</Notice>
             )}

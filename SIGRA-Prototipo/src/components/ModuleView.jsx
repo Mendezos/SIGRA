@@ -33,6 +33,7 @@ import TicketsPanel from "./tickets/TicketsPanel";
 import FrecuenciasPanel from "./frecuencias/FrecuenciasPanel";
 import CrmPanel from "./crm/CrmPanel";
 import DashboardPanel from "./dashboard/DashboardPanel";
+import GirasPanel from "./giras/GirasPanel";
 import ClientesTab from "./crm/ClientesTab";
 import FrecuenciasDashboardWidget from "./frecuencias/FrecuenciasDashboardWidget";
 import Informes from "./informes/Informes";
@@ -188,6 +189,49 @@ function TemplateDocumentModal({
     );
 }
 
+function ModuleLayout({ module, Icon, children }) {
+    return (
+        <main className="flex-1 min-w-0 px-5 pt-24 pb-28 md:px-10 md:pt-10 md:pb-28 overflow-x-auto">
+            <div className="flex items-start justify-between mb-1">
+                <div className="flex items-center gap-3">
+                    <div
+                        className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                        style={{
+                            backgroundColor:
+                                COLORS.greenTint,
+                        }}
+                    >
+                        <Icon
+                            size={18}
+                            color={COLORS.green}
+                        />
+                    </div>
+
+                    <div>
+                        <h1
+                            className="text-xl"
+                            style={{
+                                color: COLORS.charcoal,
+                                fontWeight: 600,
+                            }}
+                        >
+                            {module.label}
+                        </h1>
+
+                        <p
+                            className="text-xs mt-0.5"
+                            style={{ color: COLORS.muted }}
+                        >
+                            {module.subtitle}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {children}
+        </main>
+    );
+}
+
 export default function ModuleView({
     module,
     Icon,
@@ -317,6 +361,14 @@ export default function ModuleView({
                     </div>
                 </div>
             </main>
+        );
+    }
+
+    if (module.id === "giras") {
+        return (
+            <ModuleLayout module={module} Icon={Icon}>
+                <GirasPanel user={user} onNavigate={onNavigate} />
+            </ModuleLayout>
         );
     }
 
@@ -522,42 +574,7 @@ export default function ModuleView({
     }
 
     return (
-        <main className="flex-1 min-w-0 px-5 pt-24 pb-28 md:px-10 md:pt-10 md:pb-28 overflow-x-auto">
-            <div className="flex items-start justify-between mb-1">
-                <div className="flex items-center gap-3">
-                    <div
-                        className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-                        style={{
-                            backgroundColor:
-                                COLORS.greenTint,
-                        }}
-                    >
-                        <Icon
-                            size={18}
-                            color={COLORS.green}
-                        />
-                    </div>
-
-                    <div>
-                        <h1
-                            className="text-xl"
-                            style={{
-                                color: COLORS.charcoal,
-                                fontWeight: 600,
-                            }}
-                        >
-                            {module.label}
-                        </h1>
-
-                        <p
-                            className="text-xs mt-0.5"
-                            style={{ color: COLORS.muted }}
-                        >
-                            {module.subtitle}
-                        </p>
-                    </div>
-                </div>
-            </div>
+        <ModuleLayout module={module} Icon={Icon}>
 
             {showMetrics && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 mt-6">
@@ -1001,6 +1018,6 @@ export default function ModuleView({
                     </div>
                 )}
             </Modal>
-        </main>
+        </ModuleLayout>
     );
 }

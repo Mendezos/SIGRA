@@ -93,6 +93,7 @@ public class ReferenciaFacturaDto : VersionTicketDto
 public class TicketDetalleDto
 {
     public int IdTicket { get; set; }
+    public int? IdGiraOrigen { get; set; }
     public long NumeroBoleta { get; set; }
     public string CodigoSeguimiento { get; set; } = "";
     // Código corto y fácil de dictar; no guarda relación con el número de boleta.

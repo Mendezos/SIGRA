@@ -12,7 +12,7 @@ import { Composicion, SinDatos, Tarjeta } from "../charts/Tablero";
 import { AVISO, PALETA } from "../charts/paleta";
 import { destinoAlerta as destino } from "../inicio/destinoAlerta";
 
-const MODULOS = { 2: "Tickets", 3: "Alquiler", 4: "Inventario", 7: "Contratos y facturación", 9: "CRM", 11: "Frecuencias" };
+const MODULOS = { 2: "Tickets", 3: "Alquiler", 4: "Inventario", 7: "Contratos y facturación", 8: "Giras", 9: "CRM", 11: "Frecuencias" };
 const URGENCIAS = {
     3: { nombre: "Alta", color: AVISO.critico, fondo: "#FCEDEB", icono: AlertOctagon },
     2: { nombre: "Media", color: AVISO.atencion, fondo: "#FFF6E3", icono: AlertTriangle },
@@ -20,7 +20,7 @@ const URGENCIAS = {
 };
 const CATEGORIAS = {
     "Stock mínimo": Package, "Batería": BatteryWarning, "Contrato": FileText, "Frecuencia": RadioTower,
-    "Sin técnico": UserX, "Boleta atrasada": ClipboardList, "Seguimiento": CalendarClock, "Cobro": Receipt,
+    "Sin técnico": UserX, "Boleta atrasada": ClipboardList, "Gira pendiente": ClipboardList, "Seguimiento": CalendarClock, "Cobro": Receipt,
 };
 const SIN_FILTROS = { idModulo: "", urgencia: "", idResponsable: "" };
 

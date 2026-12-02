@@ -37,6 +37,8 @@ builder.Services.AddScoped<IGestionCuentasDA, GestionCuentasDA>();
 builder.Services.AddScoped<IGestionCuentasFlujo, GestionCuentasFlujo>();
 builder.Services.AddScoped<ITicketsDA, TicketsDA>();
 builder.Services.AddScoped<ITicketsFlujo, TicketsFlujo>();
+builder.Services.AddScoped<IGirasDA, GirasDA>();
+builder.Services.AddScoped<IGirasFlujo, GirasFlujo>();
 builder.Services.AddScoped<INotificacionesDA, NotificacionesDA>();
 builder.Services.AddScoped<IExportacionService, ExportacionService>();
 builder.Services.AddScoped<ICorreosPendientesService, CorreosPendientesService>();

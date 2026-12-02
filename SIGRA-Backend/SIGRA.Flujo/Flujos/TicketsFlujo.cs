@@ -198,7 +198,8 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     {
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual); Responsable(a, actual);
         if (actual.Estado != "Asignada") throw new ReglaNegocioException("Solo se puede iniciar una boleta asignada.");
-        if (!actual.FechaRecepcionFisica.HasValue) throw new ReglaNegocioException("Primero debe confirmarse la recepción física de los equipos.");
+        if (!actual.FechaRecepcionFisica.HasValue && !actual.IdGiraOrigen.HasValue)
+            throw new ReglaNegocioException("Primero debe confirmarse la recepción física de los equipos.");
         return await Cambiar(actual, dto.Version, idUsuario, "Iniciar", new { });
     }
 
