@@ -25,7 +25,7 @@ public partial class ExportacionService : IExportacionService
         };
     }
 
-    public ArchivoExportadoDto Comprobante(TicketDetalleDto original)
+    public ArchivoExportadoDto Comprobante(TicketDetalleDto original, bool copia = false)
     {
         var filas = new List<IReadOnlyList<string>>
         {
@@ -47,8 +47,9 @@ public partial class ExportacionService : IExportacionService
             filas.Add(new[] { "Falla indicada", equipo.Problema });
         }
         if (!string.IsNullOrEmpty(original.CodigoCorto)) filas.Add(new[] { "Código completo", original.CodigoSeguimiento });
+        if (copia) filas.Add(new[] { "Aviso", "Copia generada con los datos actuales de la boleta: no tiene comprobante original porque se cargó como historial." });
         filas.Add(new[] { "Seguimiento", "Conserve este comprobante. Para consultar el estado, comuníquese con Radifax e indique el código de seguimiento." });
-        return Tabla("RADIFAX - Comprobante de recepción", ["Dato", "Información"], filas, "pdf", "comprobante-boleta-" + original.NumeroBoleta);
+        return Tabla(copia ? "RADIFAX - Copia del comprobante de recepción" : "RADIFAX - Comprobante de recepción", ["Dato", "Información"], filas, "pdf", "comprobante-boleta-" + original.NumeroBoleta);
     }
 
     private static byte[] Excel(IReadOnlyList<string> columnas, IReadOnlyList<IReadOnlyList<string>> filas) =>
@@ -92,14 +93,23 @@ public partial class ExportacionService : IExportacionService
                     datos, new XElement(ns + "autoFilter", new XAttribute("ref", "A1:" + Columna(columnas.Count - 1) + todas.Count)))));
             }
             EscribirXml(zip, "xl/styles.xml", new XDocument(new XElement(ns + "styleSheet",
-                new XElement(ns + "fonts", new XAttribute("count", "2"), new XElement(ns + "font", new XElement(ns + "sz", new XAttribute("val", "11")), new XElement(ns + "name", new XAttribute("val", "Calibri"))), new XElement(ns + "font", new XElement(ns + "b"), new XElement(ns + "sz", new XAttribute("val", "11")))),
-                new XElement(ns + "fills", new XAttribute("count", "2"), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "none"))), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "gray125")))),
+                new XElement(ns + "fonts", new XAttribute("count", "3"), new XElement(ns + "font", new XElement(ns + "sz", new XAttribute("val", "11")), new XElement(ns + "name", new XAttribute("val", "Calibri"))), new XElement(ns + "font", new XElement(ns + "b"), new XElement(ns + "sz", new XAttribute("val", "11"))), new XElement(ns + "font", new XElement(ns + "b"), new XElement(ns + "sz", new XAttribute("val", "11")), new XElement(ns + "color", new XAttribute("rgb", "FFFFFFFF")), new XElement(ns + "name", new XAttribute("val", "Calibri")))),
+                new XElement(ns + "fills", new XAttribute("count", "3"), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "none"))), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "gray125"))), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "solid"), new XElement(ns + "fgColor", new XAttribute("rgb", "FF266A21")), new XElement(ns + "bgColor", new XAttribute("indexed", "64"))))),
                 new XElement(ns + "borders", new XAttribute("count", "1"), new XElement(ns + "border")),
                 new XElement(ns + "cellStyleXfs", new XAttribute("count", "1"), new XElement(ns + "xf", new XAttribute("numFmtId", "0"), new XAttribute("fontId", "0"), new XAttribute("fillId", "0"), new XAttribute("borderId", "0"))),
-                new XElement(ns + "cellXfs", new XAttribute("count", "2"), new XElement(ns + "xf", new XAttribute("xfId", "0"), new XElement(ns + "alignment", new XAttribute("wrapText", "1"), new XAttribute("vertical", "top"))), new XElement(ns + "xf", new XAttribute("xfId", "0"), new XAttribute("fontId", "1"), new XAttribute("applyFont", "1"), new XElement(ns + "alignment", new XAttribute("wrapText", "1")))),
+                new XElement(ns + "cellXfs", new XAttribute("count", "2"), new XElement(ns + "xf", new XAttribute("xfId", "0"), new XElement(ns + "alignment", new XAttribute("wrapText", "1"), new XAttribute("vertical", "top"))), new XElement(ns + "xf", new XAttribute("xfId", "0"), new XAttribute("fontId", "2"), new XAttribute("fillId", "2"), new XAttribute("applyFont", "1"), new XAttribute("applyFill", "1"), new XElement(ns + "alignment", new XAttribute("wrapText", "1"), new XAttribute("vertical", "center")))),
                 new XElement(ns + "cellStyles", new XAttribute("count", "1"), new XElement(ns + "cellStyle", new XAttribute("name", "Normal"), new XAttribute("xfId", "0"), new XAttribute("builtinId", "0"))))));
         }
         return memoria.ToArray();
+    }
+
+    // Banda superior de todos los PDF: marca, fecha de generación y el sistema que lo emite.
+    private static void Marca(StringBuilder pagina, double ancho, double alto)
+    {
+        var fecha = DateTime.UtcNow.AddHours(-6).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        pagina.Append($"0.149 0.416 0.129 rg 0 {(alto - 24).ToString("0.##", CultureInfo.InvariantCulture)} {ancho.ToString("0.##", CultureInfo.InvariantCulture)} 24 re f\n");
+        pagina.Append($"BT /F2 12 Tf 1 1 1 rg 1 0 0 1 32 {(alto - 16).ToString("0.##", CultureInfo.InvariantCulture)} Tm (RADIFAX) Tj ET\n");
+        pagina.Append($"BT /F1 8 Tf 1 1 1 rg 1 0 0 1 {(ancho - 190).ToString("0.##", CultureInfo.InvariantCulture)} {(alto - 15).ToString("0.##", CultureInfo.InvariantCulture)} Tm (Generado por SIGRA el {fecha}) Tj ET\n");
     }
 
     private static XDocument Relaciones(params (string Id, string Tipo, string Destino)[] relaciones)
@@ -130,7 +140,7 @@ public partial class ExportacionService : IExportacionService
             => pagina.Append($"BT /{(negrita ? "F2" : "F1")} {Numero(tamano)} Tf 0.16 0.2 0.16 rg 1 0 0 1 {Numero(x)} {Numero(filaY)} Tm ({Escapar(texto)}) Tj ET\n");
         void NuevaPagina()
         {
-            pagina = new StringBuilder(); paginas.Add(pagina); y = alto - 40;
+            pagina = new StringBuilder(); paginas.Add(pagina); Marca(pagina, ancho, alto); y = alto - 64;
             Texto(32, y, titulo, true, 16); y -= 30;
             pagina.Append($"0.918 0.965 0.91 rg 32 {Numero(y - 8)} {Numero(ancho - 64)} 22 re f\n");
             for (var i = 0; i < columnas.Count; i++) Texto(36 + i * celda, y, columnas[i], true);
@@ -142,7 +152,7 @@ public partial class ExportacionService : IExportacionService
             var celdas = fila.Select(t => Envolver(t, celda - 12)).ToArray();
             var lineas = celdas.Max(c => c.Count);
             var alturaFila = lineas * 13 + 9;
-            if (alturaFila <= alto - 143 && y - alturaFila < 45) NuevaPagina();
+            if (alturaFila <= alto - 165 && y - alturaFila < 45) NuevaPagina();
             for (var l = 0; l < lineas; l++)
             {
                 if (y < 45) NuevaPagina();

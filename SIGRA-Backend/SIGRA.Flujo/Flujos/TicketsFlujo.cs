@@ -348,7 +348,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     public async Task<ArchivoExportadoDto> ComprobanteAsync(int idTicket, int idUsuario)
     {
         var t = await ObtenerAsync(idTicket, idUsuario);
-        if (string.IsNullOrEmpty(t.ComprobanteOriginal)) throw new ReglaNegocioException("Esta boleta histórica no tiene un comprobante original disponible.");
+        if (string.IsNullOrEmpty(t.ComprobanteOriginal)) return exportacion.Comprobante(t, copia: true);
         var original = JsonSerializer.Deserialize<TicketDetalleDto>(t.ComprobanteOriginal, Json) ?? throw new ReglaNegocioException("No se pudo leer el comprobante original.");
         return exportacion.Comprobante(original);
     }

@@ -89,9 +89,50 @@ async function paso(descripcion, accion) {
 }
 const titulo = (t) => console.log(`\n== ${t}`);
 
-// Archivos de ejemplo (PDF y PNG mínimos válidos) para los documentos adjuntos
-const PDF = (texto) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length ${texto.length + 40}>>stream\nBT /F1 14 Tf 20 60 Td (${texto}) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`);
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+// Archivos de ejemplo para los documentos adjuntos: un PDF de una página con texto y una imagen PNG, ambos válidos.
+function crearPdf(titulo, lineas = []) {
+    const limpiar = (s) => String(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+    const texto = (x, y, tam, negrita, s) => `BT /${negrita ? "F2" : "F1"} ${tam} Tf ${x} ${y} Td (${limpiar(s)}) Tj ET\n`;
+    let c = "0.149 0.416 0.129 rg 0 806 595 36 re f\n1 1 1 rg\n" + texto(40, 819, 14, true, "RADIFAX");
+    c += "0.2 0.2 0.2 rg\n" + texto(40, 760, 18, true, titulo) + texto(40, 738, 9, false, "Documento de ejemplo generado para la demostracion del sistema SIGRA.");
+    lineas.forEach((l, i) => { c += texto(40, 700 - i * 18, 11, false, l); });
+    c += "0.5 0.5 0.5 RG 40 120 m 250 120 l S 330 120 m 540 120 l S\n" + texto(40, 106, 9, false, "Radifax S.A.") + texto(330, 106, 9, false, "Cliente");
+    const cuerpo = Buffer.from(c, "latin1");
+    const objetos = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+        `<< /Length ${cuerpo.length} >>\nstream\n${cuerpo.toString("latin1")}endstream`,
+    ];
+    let salida = "%PDF-1.4\n";
+    const posiciones = objetos.map((o, i) => { const p = Buffer.byteLength(salida, "latin1"); salida += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+    const xref = Buffer.byteLength(salida, "latin1");
+    salida += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n` + posiciones.map((p) => String(p).padStart(10, "0") + " 00000 n \n").join("");
+    salida += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return Buffer.from(salida, "latin1");
+}
+const PDF = (texto) => crearPdf(texto, ["Este archivo se cargo con los datos de demostracion.", "Sirve para probar la descarga y la vista de documentos adjuntos.", "", "Fecha de carga: " + new Date().toLocaleDateString("es-CR")]);
+
+function crearPng(ancho = 480, alto = 270) {
+    const zlib = require("zlib");
+    const filas = [];
+    for (let y = 0; y < alto; y++) {
+        const fila = [0];
+        for (let x = 0; x < ancho; x++) {
+            const borde = x < 6 || y < 6 || x >= ancho - 6 || y >= alto - 6;
+            const banda = y > alto / 2 - 3 && y < alto / 2 + 3 && x > 60 && x < ancho - 60;
+            fila.push(...(borde || banda ? [38, 106, 33] : [234, 246, 232]));
+        }
+        filas.push(Buffer.from(fila));
+    }
+    const crc = (buf) => { let c, tabla = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; tabla[n] = c >>> 0; } c = 0xffffffff; for (const b of buf) c = tabla[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const bloque = (tipo, datos) => { const largo = Buffer.alloc(4); largo.writeUInt32BE(datos.length); const cuerpo = Buffer.concat([Buffer.from(tipo, "latin1"), datos]); const suma = Buffer.alloc(4); suma.writeUInt32BE(crc(cuerpo)); return Buffer.concat([largo, cuerpo, suma]); };
+    const cab = Buffer.alloc(13); cab.writeUInt32BE(ancho, 0); cab.writeUInt32BE(alto, 4); cab[8] = 8; cab[9] = 2;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloque("IHDR", cab), bloque("IDAT", zlib.deflateSync(Buffer.concat(filas))), bloque("IEND", Buffer.alloc(0))]);
+}
+const PNG = crearPng();
 const archivo = (buffer, nombre, tipo) => new File([buffer], nombre, { type: tipo });
 
 // ---------- Datos ----------
@@ -198,8 +239,12 @@ const PLANTILLAS = [
     },
 ];
 
-// Un PDF mínimo que hace de documento firmado (el sistema valida que sea un PDF).
-const pdfFirmado = (titulo) => new Blob([`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 100]>>endobj\n% ${titulo}\ntrailer<</Root 1 0 R>>\n%%EOF`], { type: "application/pdf" });
+// Documento firmado de ejemplo (el sistema valida que sea un PDF).
+const pdfFirmado = (titulo) => new Blob([crearPdf("Contrato de alquiler: " + titulo, [
+    "Entre Radifax S.A. y el cliente se acuerda el alquiler de los equipos detallados en el sistema.",
+    "El cliente se compromete a usar los equipos unicamente para sus operaciones y a reportar danos.",
+    "La vigencia, el monto mensual y las condiciones constan en el registro del contrato.",
+])], { type: "application/pdf" });
 function formularioActivacion(titulo, fechaFirma, fechaInicioReal) {
     const f = new FormData();
     f.append("Archivo", pdfFirmado(titulo), `contrato-firmado-${titulo.replace(/\W+/g, "-").toLowerCase()}.pdf`);
