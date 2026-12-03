@@ -630,7 +630,7 @@ export default function GirasPanel({ user, onNavigate }) {
                         <div className="text-lg font-semibold">{minutosRuta} min</div>
                         <div className="text-xs text-gray-600">Duración estimada</div>
                         {puedePlanificar && excesoJornada > 0 &&
-                            <p className="mt-1 text-xs text-amber-800" title="Dividí la gira en más de un día o reducí la cantidad de clientes.">{excesoJornada} min sobre la jornada de {jornada} min</p>}
+                            <p className="mt-1 text-xs text-amber-800" title="Divida la gira en más de un día o reduzca la cantidad de clientes.">{excesoJornada} min sobre la jornada de {jornada} min</p>}
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -653,7 +653,7 @@ export default function GirasPanel({ user, onNavigate }) {
                     </p>}
                 {puedePlanificar && paradas.length > 1 && paradasSinUbicacion > 0 &&
                     <p className="text-sm text-gray-600">
-                        Para sugerir el orden por cercanía, falta guardar la latitud y longitud de {paradasSinUbicacion} {paradasSinUbicacion === 1 ? "parada" : "paradas"}. Podés usar las flechas para ordenarlas mientras tanto.
+                        Para sugerir el orden por cercanía, falta guardar la latitud y longitud de {paradasSinUbicacion} {paradasSinUbicacion === 1 ? "parada" : "paradas"}. Puede usar las flechas para ordenarlas mientras tanto.
                     </p>}
                 {puedePlanificar && agregandoCliente && <form className="space-y-4 rounded-xl border border-[#D6E8D2] bg-[#F6FAF5] p-4" onSubmit={guardarCliente}>
                     <h3 className="font-semibold">Nueva parada</h3>
@@ -840,7 +840,7 @@ export default function GirasPanel({ user, onNavigate }) {
                         setMensaje({ tone: "success", text: "Vehículo registrado." });
                     } catch (error) {
                         setMensaje({ tone: registrado ? "warning" : "error", text: registrado
-                            ? "El vehículo se registró. Cerrá esta ventana y recargá la página para seleccionarlo."
+                            ? "El vehículo se registró. Cierre esta ventana y recargue la página para seleccionarlo."
                             : error.message });
                     } finally { setGuardando(false); }
                 }}>
@@ -850,7 +850,7 @@ export default function GirasPanel({ user, onNavigate }) {
                     <div className="flex justify-end gap-2"><Button disabled={guardando} onClick={() => setVehiculoAbierto(false)}>Volver</Button><Button type="submit" variant="primary" disabled={guardando || mensaje?.tone === "warning"}>Registrar</Button></div>
                 </form>
             </Modal>}
-            {puedeCrear && creacion === "programada" && <Modal open onClose={() => !guardando && setCreacion(null)} title="Crear gira" subtitle="Planificá una salida del equipo técnico" icon={Plus} width="max-w-3xl"><form className="space-y-4" onSubmit={e => { e.preventDefault(); guardar(); }}>
+            {puedeCrear && creacion === "programada" && <Modal open onClose={() => !guardando && setCreacion(null)} title="Crear gira" subtitle="Planifique una salida del equipo técnico" icon={Plus} width="max-w-3xl"><form className="space-y-4" onSubmit={e => { e.preventDefault(); guardar(); }}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
                 <FieldLabel label="Nombre o código">
                     <input className={inputClass} style={inputStyle} required maxLength={150} value={form.nombre} onChange={e => cambiar("nombre", e.target.value)} />
