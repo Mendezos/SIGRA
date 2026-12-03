@@ -403,5 +403,24 @@
     <Build Include="dbo\Stored Procedures\sp_Inicio_Indicadores.sql" />
     <Build Include="dbo\Triggers\trg_ContratoEquipo_Ubicacion.sql" />
     <Build Include="dbo\Tables\ReporteProgramado.sql" />
+    <Build Include="dbo\Tables\AiaAccion.sql" />
+    <Build Include="dbo\Tables\AiaConsulta.sql" />
+    <Build Include="dbo\Tables\AiaPuntaje.sql" />
+    <Build Include="dbo\Tables\AiaRegla.sql" />
+    <Build Include="dbo\Tables\AiaReglaVersion.sql" />
+    <Build Include="dbo\Tables\AiaSugerencia.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaAccion_Consultar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaAccion_Detalle.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaAccion_Registrar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaConsulta_Registrar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaPuntaje_AjusteManual.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaPuntaje_Guardar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Guardar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Historial.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Listar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Crear.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Listar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Resolver.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Revisar.sql" />
   </ItemGroup>
 </Project>
