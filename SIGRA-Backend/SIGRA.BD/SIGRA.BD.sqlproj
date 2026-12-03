@@ -61,6 +61,7 @@
     <Folder Include="dbo\Stored Procedures\" />
     <Folder Include="dbo\Views\" />
     <Folder Include="dbo\Triggers\" />
+    <Folder Include="dbo\Functions\" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="dbo\Tables\Usuario.sql" />
@@ -199,7 +200,6 @@
     <Build Include="dbo\Stored Procedures\sp_Frecuencia_Auditoria.sql" />
     <Build Include="dbo\Triggers\trg_Auditoria_SoloLectura.sql" />
   </ItemGroup>
-
   <ItemGroup>
     <Build Include="dbo\Stored Procedures\sp_Accesorio_Editar.sql" />
     <Build Include="dbo\Stored Procedures\sp_Accesorio_Existe.sql" />
@@ -276,7 +276,6 @@
     <Build Include="dbo\Tables\ContratoAccesorio.sql" />
     <Build Include="dbo\Tables\Repuesto.sql" />
   </ItemGroup>
-
   <ItemGroup>
     <Build Include="dbo\Stored Procedures\sp_Correlativo_Siguiente.sql" />
     <Build Include="dbo\Stored Procedures\sp_Notificacion_Registrar.sql" />
@@ -420,6 +419,7 @@
     <Build Include="dbo\Stored Procedures\sp_AiaRegla_Listar.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Crear.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Listar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Obtener.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Resolver.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Revisar.sql" />
     <Build Include="dbo\Functions\fn_AiaPrioridad.sql" />

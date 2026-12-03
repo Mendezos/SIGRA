@@ -138,6 +138,9 @@ if (!builder.Configuration.GetValue<bool>("Pruebas:DesactivarServiciosEnSegundoP
     // Frecuencias: revisa los vencimientos y envía las alertas (RCFR-003).
     builder.Services.AddHostedService<AlertasFrecuenciaHostedService>();
 
+    // Agente de IA: detecta fallas repetidas y clientes con muchos reportes y avisa a los responsables (AIA-005 y AIA-007).
+    builder.Services.AddHostedService<SIGRA.API.Servicios.AiaDeteccionHostedService>();
+
     // CRM: servicio de recordatorios (seguimientos, baterías, contactos periódicos) - T-02.
     builder.Services.AddHostedService<RecordatoriosCrmHostedService>();
 
@@ -157,6 +160,8 @@ builder.Services.AddScoped<IInformesDA, InformesDA>();
 builder.Services.AddScoped<IInformesFlujo, InformesFlujo>();
 builder.Services.AddScoped<IAlertasDA, AlertasDA>();
 builder.Services.AddScoped<IAlertasFlujo, AlertasFlujo>();
+builder.Services.AddScoped<IAiaDA, AiaDA>();
+builder.Services.AddScoped<IAiaFlujo, AiaFlujo>();
 builder.Services.AddScoped<IDashboardDA, DashboardDA>();
 builder.Services.AddScoped<IDashboardFlujo, DashboardFlujo>();
 builder.Services.AddScoped<ICrmAuditoriaDA, CrmAuditoriaDA>();
