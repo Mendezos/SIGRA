@@ -72,7 +72,8 @@ if (!probe.ok) {
     console.error("No se pudo conectar al servidor. Revise --servidor.\n" + probe.salida.trim().slice(0, 300));
     process.exit(2);
 }
-const existeBase = sqlcmd(["-h", "-1", "-W", "-Q", `SET NOCOUNT ON; SELECT ISNULL(DB_ID(N'${BASE}'), 0)`], { base: "master" }).salida.trim().split(/\r?\n/).pop();
+// En Azure SQL, DB_ID() no ve otras bases desde master: se consulta sys.databases.
+const existeBase = sqlcmd(["-h", "-1", "-W", "-Q", `SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = N'${BASE}'`], { base: "master" }).salida.trim().split(/\r?\n/).pop();
 if (existeBase === "0") {
     if (!CREAR) {
         console.error(`La base ${BASE} no existe. Use --crear para crearla.`);

@@ -369,6 +369,20 @@ public class AiaAsistenteFlujoPruebas
     }
 
     [Fact]
+    public async Task Si_piden_modificar_datos_se_explica_que_solo_consulta_con_un_texto_fijo()
+    {
+        Guion(Uso("fuera_de_alcance", "{\"motivo\":\"pide cerrar una boleta\",\"tipo\":\"modificar_datos\"}"));
+
+        var r = await _flujo.ConversarAsync(new SolicitudChatAiaDto { Mensaje = "cierre la boleta 187" }, Admin);
+
+        Assert.Equal("Denegada", r.Estado);
+        Assert.StartsWith("Solo puedo consultar información", r.Respuesta);
+        Assert.Contains("módulo correspondiente", r.Respuesta);
+        Assert.Empty(r.Consultas);
+        await _consultas.DidNotReceiveWithAnyArgs().EjecutarAsync(default!, default, default, default!, default);
+    }
+
+    [Fact]
     public async Task Una_pregunta_ambigua_se_aclara_con_la_pregunta_de_Claude_y_queda_como_ambigua()
     {
         Guion(Uso("pedir_aclaracion", "{\"pregunta\":\"¿De cuál cliente?\"}"));
