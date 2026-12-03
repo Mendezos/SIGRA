@@ -9,6 +9,7 @@ public interface IGirasFlujo
     Task CrearVehiculoAsync(CrearVehiculoGiraDto vehiculo, int idUsuario);
     Task<List<GiraListadoDto>> ListarAsync(int idUsuario, bool soloAsignadas, bool historial);
     Task<int> CrearAsync(CrearGiraDto dto, int idCoordinador);
+    Task<List<InstalacionPreviaGiraDto>> HistorialInstalacionesAsync(decimal? latitud, decimal? longitud);
     Task CancelarAsync(int idGira, int idUsuario, string motivo);
     Task<List<OpcionGiraDto>> ClientesAsync();
     Task<List<OpcionGiraDto>> TecnicosGiraAsync(int idGira);

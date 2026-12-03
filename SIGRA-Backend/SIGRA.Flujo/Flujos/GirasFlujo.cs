@@ -117,6 +117,41 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
         if (dto.Tecnicos is null || dto.Tecnicos.Count == 0) throw new ReglaNegocioException("Debe asignar al menos un técnico a la gira");
         if (dto.Tecnicos.Any(id => id <= 0) || dto.Tecnicos.Distinct().Count() != dto.Tecnicos.Count)
             throw new ReglaNegocioException("La lista de técnicos no es válida.");
+        if (dto.Tipo == "Instalacion")
+            ValidarSitioInstalacion(dto.SitioInstalacion);
+        else
+            dto.SitioInstalacion = null;
         return da.CrearAsync(dto, idCoordinador);
+    }
+
+    public Task<List<InstalacionPreviaGiraDto>> HistorialInstalacionesAsync(decimal? latitud, decimal? longitud)
+    {
+        var punto = NormalizarPunto(latitud, longitud);
+        return da.HistorialInstalacionesAsync(punto.Latitud, punto.Longitud);
+    }
+
+    private static void ValidarSitioInstalacion(SitioInstalacionGiraDto? sitio)
+    {
+        if (sitio is null) throw new ReglaNegocioException("Indique el sitio de instalación.");
+        (sitio.Latitud, sitio.Longitud) = NormalizarPunto(sitio.Latitud, sitio.Longitud);
+        sitio.Nombre = sitio.Nombre?.Trim();
+        sitio.ReferenciaAnalisis = sitio.ReferenciaAnalisis?.Trim();
+        sitio.ReferenciaPermiso = sitio.PropiedadRadifax == true ? null : sitio.ReferenciaPermiso?.Trim();
+        if (string.IsNullOrEmpty(sitio.Nombre) || sitio.Nombre.Length > 150 || sitio.PropiedadRadifax is null)
+            throw new ReglaNegocioException("Indique el nombre del sitio y si el terreno pertenece a Radifax.");
+        if (sitio.ResultadoCobertura is not (null or "Favorable" or "Desfavorable"))
+            throw new ReglaNegocioException("El resultado de cobertura no es válido.");
+        if (sitio.ResultadoCobertura == "Desfavorable")
+            throw new ReglaNegocioException("El punto no tiene cobertura viable. Seleccione otra ubicación.");
+        if (sitio.ReferenciaAnalisis?.Length > 300 || sitio.ReferenciaPermiso?.Length > 300)
+            throw new ReglaNegocioException("Use hasta 300 caracteres en cada referencia.");
+    }
+
+    private static (decimal Latitud, decimal Longitud) NormalizarPunto(decimal? latitud, decimal? longitud)
+    {
+        if (latitud is null or < -90 or > 90 || longitud is null or < -180 or > 180)
+            throw new ReglaNegocioException("Ingrese una latitud y longitud válidas para el sitio.");
+        return (decimal.Round(latitud.Value, 6, MidpointRounding.AwayFromZero),
+            decimal.Round(longitud.Value, 6, MidpointRounding.AwayFromZero));
     }
 }

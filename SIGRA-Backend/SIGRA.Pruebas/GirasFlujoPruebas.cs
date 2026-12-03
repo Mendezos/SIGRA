@@ -31,6 +31,41 @@ public class GirasFlujoPruebas
         await _da.Received(1).CrearAsync(Arg.Is<CrearGiraDto>(g => g.Nombre == "Mantenimiento zona norte" && g.Objetivo == "Revisión de radios"), 2);
     }
 
+    [Fact]
+    public async Task Instalacion_sin_sitio_o_con_cobertura_desfavorable_no_llega_a_la_base()
+    {
+        var gira = GiraValida();
+        gira.Tipo = "Instalacion";
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => Flujo().CrearAsync(gira, 2));
+        gira.SitioInstalacion = new()
+        {
+            Nombre = "Cerro B", Latitud = 9.5m, Longitud = -84m, PropiedadRadifax = true,
+            ResultadoCobertura = "Desfavorable",
+        };
+        await Assert.ThrowsAsync<ReglaNegocioException>(() => Flujo().CrearAsync(gira, 2));
+        await _da.DidNotReceiveWithAnyArgs().CrearAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Instalacion_en_terreno_de_radifax_descarta_permiso_y_normaliza_el_punto()
+    {
+        var gira = GiraValida();
+        gira.Tipo = "Instalacion";
+        gira.SitioInstalacion = new()
+        {
+            Nombre = "  Cerro B ", Latitud = 9.1234565m, Longitud = -84.1234565m,
+            PropiedadRadifax = true, ReferenciaPermiso = " No aplica ",
+        };
+
+        await Flujo().CrearAsync(gira, 2);
+        await Flujo().HistorialInstalacionesAsync(9.1234565m, -84.1234565m);
+
+        await _da.Received(1).CrearAsync(Arg.Is<CrearGiraDto>(dto => dto.SitioInstalacion!.Nombre == "Cerro B" &&
+            dto.SitioInstalacion.Latitud == 9.123457m && dto.SitioInstalacion.Longitud == -84.123457m &&
+            dto.SitioInstalacion.ReferenciaPermiso == null), 2);
+        await _da.Received(1).HistorialInstalacionesAsync(9.123457m, -84.123457m);
+    }
+
     [Theory]
     [InlineData("", "Ingrese un nombre")]
     [InlineData("   ", "Ingrese un nombre")]
