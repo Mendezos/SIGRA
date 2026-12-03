@@ -72,7 +72,8 @@ if (!probe.ok) {
     console.error("No se pudo conectar al servidor. Revise --servidor.\n" + probe.salida.trim().slice(0, 300));
     process.exit(2);
 }
-const existeBase = sqlcmd(["-h", "-1", "-W", "-Q", `SET NOCOUNT ON; SELECT ISNULL(DB_ID(N'${BASE}'), 0)`], { base: "master" }).salida.trim().split(/\r?\n/).pop();
+// En Azure SQL, DB_ID() no ve otras bases desde master: se consulta sys.databases.
+const existeBase = sqlcmd(["-h", "-1", "-W", "-Q", `SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = N'${BASE}'`], { base: "master" }).salida.trim().split(/\r?\n/).pop();
 if (existeBase === "0") {
     if (!CREAR) {
         console.error(`La base ${BASE} no existe. Use --crear para crearla.`);
@@ -211,13 +212,15 @@ titulo("Vistas, triggers y procedimientos");
 function recrear(dir, tipo, codigo, contador) {
     for (const f of sqlFiles(dir)) {
         const nom = nombre(f);
-        sqlcmd(["-Q", `IF OBJECT_ID(N'dbo.${nom}', N'${codigo}') IS NOT NULL DROP ${tipo} dbo.[${nom}]`]);
+        // codigo puede traer varios tipos separados por coma (las funciones pueden ser escalares FN, en línea IF o de tabla TF).
+        const tipos = codigo.split(",").map((c) => `N'${c}'`).join(", ");
+        sqlcmd(["-Q", `IF EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'dbo.${nom}') AND type IN (${tipos})) DROP ${tipo} dbo.[${nom}]`]);
         const r = sqlcmd(["-i", sinBom(f)]);
         if (r.ok) resumen[contador]++;
         else resumen.errores.push(`${tipo.toLowerCase()} ${nom}: ${r.errores[0] ?? ""}`);
     }
 }
-recrear("dbo/Functions", "FUNCTION", "FN", "funciones"); // antes que los procedimientos: algunos las usan
+recrear("dbo/Functions", "FUNCTION", "FN,IF,TF", "funciones"); // antes que los procedimientos: algunos las usan
 recrear("dbo/Views", "VIEW", "V", "vistas");
 recrear("dbo/Triggers", "TRIGGER", "TR", "triggers");
 recrear("dbo/Stored Procedures", "PROCEDURE", "P", "sp");

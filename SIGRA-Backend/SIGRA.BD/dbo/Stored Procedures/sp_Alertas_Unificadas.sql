@@ -2,14 +2,26 @@
 -- Cada alerta tiene una clave estable; las que ya se atendieron (AlertaAtencion) no se vuelven a mostrar. La clave incluye el dato
 -- que la originó (por ejemplo, la cantidad en stock): si la situación cambia, es una alerta nueva y reaparece.
 -- Urgencia: 3 alta, 2 media, 1 baja. IdModulo sirve para mostrar cada alerta solo a quien tiene permiso en ese módulo.
+-- AIA-006: cada alerta recibe además un puntaje y una prioridad (Critica, Alta, Media, Baja) calculados con la regla PRIORIDAD_ALERTAS
+-- (urgencia + días de atraso). El cálculo se guarda en AiaPuntaje; si una persona autorizada cambió la prioridad (NivelManual) esa es la
+-- que manda y la calculada se conserva. La lista sale de la más prioritaria a la menos, y a igual puntaje la más antigua primero.
 CREATE PROCEDURE [dbo].[sp_Alertas_Unificadas]
 AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @Hoy DATE = dbo.fn_HoyCR();
     DECLARE @CargaDias INT = ISNULL((SELECT TOP 1 DiasHabilesEstimados FROM ConfiguracionTickets), 5);
+    DECLARE @IdReglaPrio INT, @ParamPrio NVARCHAR(MAX);
+    SELECT @IdReglaPrio = IdRegla, @ParamPrio = ParametrosJson FROM AiaRegla WHERE Codigo = 'PRIORIDAD_ALERTAS';
+    DECLARE @PesoUrg INT = ISNULL(TRY_CONVERT(INT, JSON_VALUE(@ParamPrio, '$.pesoUrgencia')), 30),
+            @PesoDia INT = ISNULL(TRY_CONVERT(INT, JSON_VALUE(@ParamPrio, '$.pesoDiaAtraso')), 1),
+            @TopeDias INT = ISNULL(TRY_CONVERT(INT, JSON_VALUE(@ParamPrio, '$.topeDiasAtraso')), 30),
+            @UCritica INT = ISNULL(TRY_CONVERT(INT, JSON_VALUE(@ParamPrio, '$.umbralCritica')), 100),
+            @UAlta INT = ISNULL(TRY_CONVERT(INT, JSON_VALUE(@ParamPrio, '$.umbralAlta')), 70),
+            @UMedia INT = ISNULL(TRY_CONVERT(INT, JSON_VALUE(@ParamPrio, '$.umbralMedia')), 40);
 
-    CREATE TABLE #A (Clave NVARCHAR(120), IdModulo INT, Categoria NVARCHAR(40), Urgencia INT, Titulo NVARCHAR(200), Detalle NVARCHAR(300),
+    -- La clave se compara con tablas reales (AlertaAtencion, AiaPuntaje): lleva la collation de la base y no la de tempdb, que puede ser distinta.
+    CREATE TABLE #A (Clave NVARCHAR(120) COLLATE DATABASE_DEFAULT, IdModulo INT, Categoria NVARCHAR(40), Urgencia INT, Titulo NVARCHAR(200), Detalle NVARCHAR(300),
                      IdResponsable INT NULL, Fecha DATE NULL, Entidad NVARCHAR(20), IdEntidad INT NULL);
 
     -- Stock mínimo (inventario)
@@ -112,11 +124,42 @@ BEGIN
     WHERE f.EstadoCobro IN ('Irregular', 'Vencida')
        OR (f.EstadoCobro IN ('Pendiente', 'Parcial') AND f.FechaVencimientoPago < @Hoy);
 
-    SELECT a.Clave, a.IdModulo, a.Categoria, a.Urgencia, a.Titulo, a.Detalle, a.IdResponsable, u.Nombre AS Responsable, a.Fecha, a.Entidad, a.IdEntidad
+    -- Prioridad (AIA-006). Los días de atraso se cuentan desde la fecha de la alerta si ya pasó; una alerta con fecha futura no tiene atraso.
+    SELECT n.Clave, n.Urgencia, n.Dias, n.Categoria, f.Puntaje, f.Nivel
+    INTO #P
+    FROM (SELECT a.Clave, a.Urgencia, a.Categoria,
+                 CASE WHEN a.Fecha IS NULL OR a.Fecha >= @Hoy THEN 0 ELSE DATEDIFF(DAY, a.Fecha, @Hoy) END AS Dias,
+                 ROW_NUMBER() OVER (PARTITION BY a.Clave ORDER BY a.Urgencia DESC) AS Rn
+          FROM #A a) n
+    CROSS APPLY dbo.fn_AiaPrioridad(n.Urgencia, n.Dias, @PesoUrg, @PesoDia, @TopeDias, @UCritica, @UAlta, @UMedia) f
+    WHERE n.Rn = 1;
+
+    -- Se guarda el cálculo para poder conservarlo si alguien cambia la prioridad. Si otra consulta lo guarda al mismo tiempo (clave
+    -- repetida) no es un error: la lista se arma con el cálculo de arriba, no con lo guardado.
+    BEGIN TRY
+        UPDATE x SET Puntaje = p.Puntaje, Nivel = p.Nivel, IdRegla = @IdReglaPrio, FechaCalculo = SYSUTCDATETIME(),
+                     DetalleJson = CONCAT('{"urgencia":', p.Urgencia, ',"diasAtraso":', p.Dias, ',"categoria":"', STRING_ESCAPE(p.Categoria, 'json'), '"}')
+        FROM AiaPuntaje x INNER JOIN #P p ON p.Clave = x.ClaveAlerta
+        WHERE x.Puntaje <> p.Puntaje OR x.Nivel <> p.Nivel OR x.FechaCalculo < DATEADD(DAY, -1, SYSUTCDATETIME());
+
+        INSERT AiaPuntaje (ClaveAlerta, Puntaje, Nivel, DetalleJson, IdRegla)
+        SELECT p.Clave, p.Puntaje, p.Nivel,
+               CONCAT('{"urgencia":', p.Urgencia, ',"diasAtraso":', p.Dias, ',"categoria":"', STRING_ESCAPE(p.Categoria, 'json'), '"}'), @IdReglaPrio
+        FROM #P p WHERE NOT EXISTS (SELECT 1 FROM AiaPuntaje x WHERE x.ClaveAlerta = p.Clave);
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
+    END CATCH;
+
+    SELECT a.Clave, a.IdModulo, a.Categoria, a.Urgencia, a.Titulo, a.Detalle, a.IdResponsable, u.Nombre AS Responsable, a.Fecha, a.Entidad, a.IdEntidad,
+           p.Puntaje, p.Nivel AS NivelCalculado, m.NivelManual, m.MotivoManual, ISNULL(m.NivelManual, p.Nivel) AS Prioridad
     FROM #A a
     LEFT JOIN Usuario u ON u.IdUsuario = a.IdResponsable
+    LEFT JOIN #P p ON p.Clave = a.Clave
+    LEFT JOIN AiaPuntaje m ON m.ClaveAlerta = a.Clave
     WHERE a.Categoria = N'Gira pendiente' OR NOT EXISTS (SELECT 1 FROM AlertaAtencion x WHERE x.Clave = a.Clave)
-    ORDER BY a.Urgencia DESC, a.Fecha, a.Titulo;
+    ORDER BY CASE ISNULL(m.NivelManual, p.Nivel) WHEN 'Critica' THEN 4 WHEN 'Alta' THEN 3 WHEN 'Media' THEN 2 ELSE 1 END DESC,
+             p.Puntaje DESC, a.Fecha, a.Titulo;
 
     -- Últimas alertas atendidas
     SELECT TOP 15 x.Clave, x.IdModulo, x.Titulo, x.Nota, u.Nombre AS Usuario, DATEADD(HOUR, -6, x.Fecha) AS Fecha

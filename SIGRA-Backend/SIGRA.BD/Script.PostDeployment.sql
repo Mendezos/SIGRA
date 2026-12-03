@@ -440,3 +440,56 @@ UPDATE t SET t.PasswordHash = r.PasswordHash, t.IntentosFallidos = 0
 FROM Usuario t
 CROSS APPLY (SELECT TOP 1 PasswordHash FROM Usuario WHERE Correo = 'ricardo.infante@radifaxcr.com') r
 WHERE t.Correo = 'tomas.diaz@radifaxcr.com' AND t.PasswordHash LIKE '$2a$11$PLACE%';
+
+-- AIA-008: reglas iniciales del agente de IA. Los valores son PROVISIONALES: el cliente aún no definió los umbrales ni los períodos
+-- y el administrador puede cambiarlos desde la configuración (cada cambio crea una versión nueva). Solo se insertan si no existen,
+-- así un cambio hecho por el administrador no se pisa en cada despliegue.
+INSERT INTO AiaRegla (Codigo, IdHistoria, Nombre, Descripcion, Condicion, Accion, ResponsableEscalamiento, ParametrosJson)
+SELECT v.Codigo, v.IdHistoria, v.Nombre, v.Descripcion, v.Condicion, v.Accion, v.Responsable, v.Parametros
+FROM (VALUES
+    ('FALLAS_REPETIDAS_SERIE', 'AIA-005', N'Fallas repetidas por equipo',
+     N'Detecta equipos con varias fallas dentro de un período para avisar a quien decide continuar el servicio, dar de baja o pedir una revisión especial.',
+     N'Un mismo número de serie acumula al menos el umbral de fallas dentro del período de análisis.',
+     N'Crear un aviso para el responsable con el detalle de las fallas.', N'Coordinador técnico',
+     N'{"umbralFallas":3,"periodoAnalisisDias":90}'),
+    ('CLIENTE_ANOMALIAS', 'AIA-007', N'Cliente con muchos reportes',
+     N'Detecta clientes con una cantidad inusual de reportes en un período para avisar a su vendedor o ejecutivo de cuenta.',
+     N'El cliente acumula al menos el umbral de reportes dentro del período de análisis.',
+     N'Crear un aviso para el responsable con los reportes involucrados.', N'Vendedor / Ejecutivo de cuenta',
+     N'{"umbralTickets":4,"periodoAnalisisDias":30}'),
+    ('CLASIFICACION_TICKET', 'AIA-003', N'Clasificación sugerida de reportes',
+     N'Define desde qué confianza el agente propone una clasificación o una asignación; por debajo de ese nivel la sugerencia se marca para revisión.',
+     N'La confianza de la sugerencia es menor al umbral.',
+     N'Marcar la sugerencia para revisión del administrador.', N'Coordinador técnico',
+     N'{"umbralConfianza":70}'),
+    ('ASISTENTE_GENERAL', 'AIA-001', N'Asistente de consultas',
+     N'Define desde qué confianza las respuestas del asistente se consideran seguras; las de menor confianza quedan para revisión del administrador (AIA-009).',
+     N'La confianza de la respuesta es menor al umbral.',
+     N'Marcar la respuesta para revisión del administrador.', N'Administrador del sistema',
+     N'{"umbralConfianza":70}')
+) AS v(Codigo, IdHistoria, Nombre, Descripcion, Condicion, Accion, Responsable, Parametros)
+WHERE NOT EXISTS (SELECT 1 FROM AiaRegla ex WHERE ex.Codigo = v.Codigo);
+
+-- Versión 1 de cada regla (el historial de AIA-008 empieza con los valores iniciales).
+INSERT INTO AiaReglaVersion (IdRegla, Version, Condicion, Accion, ResponsableEscalamiento, ParametrosJson, Activa, Observacion)
+SELECT r.IdRegla, r.Version, r.Condicion, r.Accion, r.ResponsableEscalamiento, r.ParametrosJson, r.Activa, N'Valores iniciales (provisionales)'
+FROM AiaRegla r
+WHERE r.Codigo IN ('FALLAS_REPETIDAS_SERIE', 'CLIENTE_ANOMALIAS', 'CLASIFICACION_TICKET', 'ASISTENTE_GENERAL')
+  AND NOT EXISTS (SELECT 1 FROM AiaReglaVersion ex WHERE ex.IdRegla = r.IdRegla AND ex.Version = r.Version);
+
+-- AIA-006: regla de prioridad de alertas (valores PROVISIONALES: el cliente aún no definió los puntajes ni el desempate; el
+-- administrador los cambia desde la configuración). Puntaje = 30 por cada nivel de urgencia + 1 por cada día de atraso (hasta 30 días);
+-- Crítica desde 100, Alta desde 70, Media desde 40 y Baja por debajo.
+INSERT INTO AiaRegla (Codigo, IdHistoria, Nombre, Descripcion, Condicion, Accion, ResponsableEscalamiento, ParametrosJson)
+SELECT 'PRIORIDAD_ALERTAS', 'AIA-006', N'Prioridad de alertas',
+       N'Calcula qué tan urgente es cada alerta para ordenarlas de la más a la menos prioritaria.',
+       N'Cada alerta suma puntos por su urgencia y por los días de atraso (con un tope).',
+       N'Asignar prioridad Crítica, Alta, Media o Baja y ordenar las alertas.', N'Administrador del sistema',
+       N'{"pesoUrgencia":30,"pesoDiaAtraso":1,"topeDiasAtraso":30,"umbralCritica":100,"umbralAlta":70,"umbralMedia":40}'
+WHERE NOT EXISTS (SELECT 1 FROM AiaRegla ex WHERE ex.Codigo = 'PRIORIDAD_ALERTAS');
+
+INSERT INTO AiaReglaVersion (IdRegla, Version, Condicion, Accion, ResponsableEscalamiento, ParametrosJson, Activa, Observacion)
+SELECT r.IdRegla, r.Version, r.Condicion, r.Accion, r.ResponsableEscalamiento, r.ParametrosJson, r.Activa, N'Valores iniciales (provisionales)'
+FROM AiaRegla r
+WHERE r.Codigo = 'PRIORIDAD_ALERTAS'
+  AND NOT EXISTS (SELECT 1 FROM AiaReglaVersion ex WHERE ex.IdRegla = r.IdRegla AND ex.Version = r.Version);

@@ -1,7 +1,9 @@
 using System.Data;
 using Dapper;
 using SIGRA.Abstracciones.Conexion;
+using Microsoft.Data.SqlClient;
 using SIGRA.Abstracciones.Dtos;
+using SIGRA.Abstracciones.Excepciones;
 using SIGRA.Abstracciones.Interfaces.InterfacesDA;
 
 namespace SIGRA.DA.Repositorios;
@@ -29,6 +31,18 @@ public class AlertasDA(IConexionFactory factory) : IAlertasDA
             SELECT @clave, @idModulo, @titulo, @nota, @idUsuario
             WHERE NOT EXISTS (SELECT 1 FROM dbo.AlertaAtencion WHERE Clave = @clave)
             """, new { clave, idModulo, titulo, nota, idUsuario });
+    }
+
+    // AIA-006: cambio manual de prioridad; el procedimiento conserva la calculada y deja el motivo en el historial del agente.
+    public async Task AjustarPrioridadAsync(string clave, string nivel, string motivo, int idUsuario)
+    {
+        using var c = factory.CrearConexion();
+        try
+        {
+            await c.ExecuteAsync("sp_AiaPuntaje_AjusteManual", new { ClaveAlerta = clave, NivelManual = nivel, Motivo = motivo, IdUsuario = idUsuario },
+                commandType: CommandType.StoredProcedure);
+        }
+        catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
     }
 
     public async Task<List<VistaFavoritaDto>> ListarVistasAsync(int idUsuario)
