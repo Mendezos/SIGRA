@@ -4,8 +4,8 @@ import StatusBadge from "./StatusBadge";
 import { Paginacion } from "./ui";
 
 const COLORS = {
-    green: "#5EB453",
-    greenDark: "#4CA23D",
+    green: "#2F7D28",
+    greenDark: "#266A21",
     greenTint: "#EAF6E8",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -40,19 +40,12 @@ function TarjetaRegistro({ fila, columnas, maxCampos, onClick }) {
     const interactiva = !!onClick;
 
     return (
+        // El clic en la tarjeta es un atajo para el ratón; con teclado y lector de pantalla se usa el botón "Ver detalles".
         <div
-            role={interactiva ? "button" : undefined}
-            tabIndex={interactiva ? 0 : undefined}
             onClick={interactiva ? () => onClick(fila) : undefined}
-            onKeyDown={interactiva ? (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onClick(fila);
-                }
-            } : undefined}
             className={`group flex flex-col gap-3 rounded-2xl bg-white p-5 transition-all outline-none ${
                 interactiva
-                    ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(25,35,25,0.10)] focus-visible:shadow-[0_0_0_3px_#EAF6E8]"
+                    ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(25,35,25,0.10)] focus-within:shadow-[0_0_0_3px_#CFE3CB]"
                     : ""
             }`}
             style={{
@@ -91,12 +84,14 @@ function TarjetaRegistro({ fila, columnas, maxCampos, onClick }) {
             )}
 
             {interactiva && (
-                <span
-                    className="mt-auto inline-flex items-center gap-1 self-end text-xs transition-transform group-hover:translate-x-0.5"
-                    style={{ color: COLORS.greenDark, fontWeight: 600 }}
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onClick(fila); }}
+                    className="mt-auto inline-flex items-center gap-1 self-end text-xs rounded-md px-1.5 py-1 transition-transform group-hover:translate-x-0.5"
+                    style={{ color: COLORS.greenDark, fontWeight: 600, background: "none", border: "none" }}
                 >
-                    Ver detalles <ChevronRight size={14} />
-                </span>
+                    Ver detalles <ChevronRight size={14} aria-hidden="true" />
+                </button>
             )}
         </div>
     );

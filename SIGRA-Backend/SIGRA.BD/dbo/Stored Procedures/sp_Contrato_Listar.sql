@@ -13,24 +13,24 @@ BEGIN
     SELECT x.*
     FROM (
         SELECT c.IdContrato, cl.Empresa, c.Estado AS EstadoRegistrado, CASE
-        WHEN c.Estado IN ('Activo', 'Renovado') AND c.FechaVencimiento < CAST(GETDATE() AS DATE)
+        WHEN c.Estado IN ('Activo', 'Renovado') AND c.FechaVencimiento < dbo.fn_HoyCR()
              AND NOT (c.Estado = 'Renovado' AND EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato)) THEN 'Vencido'
-        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 30, CAST(GETDATE() AS DATE)) THEN N'Por vencer (30 días)'
-        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 90, CAST(GETDATE() AS DATE)) THEN N'Por vencer (90 días)'
+        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 30, dbo.fn_HoyCR()) THEN N'Por vencer (30 días)'
+        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 90, dbo.fn_HoyCR()) THEN N'Por vencer (90 días)'
         ELSE c.Estado
     END AS Estado,
-           c.FechaInicio, c.FechaVencimiento, c.MontoMensual, c.Moneda, c.Condiciones, c.CubreReparaciones, c.IdVendedor, v.Nombre AS Vendedor,
+           c.FechaInicio, c.FechaVencimiento, c.MontoMensual, c.Moneda, c.Condiciones, c.CubreReparaciones, c.MontoCobertura, c.IdVendedor, v.Nombre AS Vendedor,
            c.MotivoCancelacion, c.FechaCancelacion, c.IdPlantilla, c.VersionPlantilla, p.Nombre AS PlantillaNombre, c.FechaFirma,
            c.ClausulasAdicionales, c.Responsabilidades, c.Penalizacion, c.IdContratoOrigen,
            (SELECT TOP 1 s.IdContrato FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato ORDER BY s.IdContrato DESC) AS IdContratoSucesor,
            c.PenalizacionMonto, c.PenalizacionJustificacion, c.ObservacionesCancelacion,
            cl.Contacto, cl.Telefono, cl.Correo, cl.Direccion,
            CAST(CASE WHEN EXISTS (SELECT 1 FROM ContratoDocumento d WHERE d.IdContrato = c.IdContrato) THEN 1 ELSE 0 END AS BIT) AS TieneDocumento,
-               (SELECT COUNT(*) FROM ContratoEquipo ce WHERE ce.IdContrato = c.IdContrato AND ce.FechaDevolucion IS NULL)
+               (SELECT COUNT(*) FROM ContratoEquipo ce WHERE ce.IdContrato = c.IdContrato AND (ce.FechaDevolucion IS NULL OR (c.Estado = 'Vencido' AND ce.FechaDevolucion = CASE WHEN ce.FechaAsignacion > c.FechaVencimiento THEN ce.FechaAsignacion ELSE c.FechaVencimiento END)))
                + (SELECT COUNT(*) FROM ContratoEquipoBorrador b WHERE b.IdContrato = c.IdContrato) AS CantidadEquipos,
                ISNULL((SELECT STRING_AGG(q.NumeroSerie, ', ') FROM (
                            SELECT e.NumeroSerie FROM ContratoEquipo ce INNER JOIN Equipo e ON e.IdEquipo = ce.IdEquipo
-                           WHERE ce.IdContrato = c.IdContrato AND ce.FechaDevolucion IS NULL
+                           WHERE ce.IdContrato = c.IdContrato AND (ce.FechaDevolucion IS NULL OR (c.Estado = 'Vencido' AND ce.FechaDevolucion = CASE WHEN ce.FechaAsignacion > c.FechaVencimiento THEN ce.FechaAsignacion ELSE c.FechaVencimiento END))
                            UNION ALL
                            SELECT e.NumeroSerie FROM ContratoEquipoBorrador b INNER JOIN Equipo e ON e.IdEquipo = b.IdEquipo
                            WHERE b.IdContrato = c.IdContrato) q), '') AS Series

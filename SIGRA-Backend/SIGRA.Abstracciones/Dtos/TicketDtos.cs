@@ -93,8 +93,11 @@ public class ReferenciaFacturaDto : VersionTicketDto
 public class TicketDetalleDto
 {
     public int IdTicket { get; set; }
+    public int? IdGiraOrigen { get; set; }
     public long NumeroBoleta { get; set; }
     public string CodigoSeguimiento { get; set; } = "";
+    // Código corto y fácil de dictar; no guarda relación con el número de boleta.
+    public string CodigoCorto { get; set; } = "";
     public int IdCliente { get; set; }
     public string Empresa { get; set; } = "";
     public string Contacto { get; set; } = "";
@@ -162,6 +165,8 @@ public class FiltroTicketsDto
     public string? TipoServicio { get; set; }
     public string? Estado { get; set; }
     public string? Resolucion { get; set; }
+    /// <summary>Grupo que abre el dashboard: abiertas, mantenimiento, reparacion, espera o sinTecnico.</summary>
+    public string? Grupo { get; set; }
     public DateOnly? Desde { get; set; }
     public DateOnly? Hasta { get; set; }
     public bool IncluirInactivos { get; set; }

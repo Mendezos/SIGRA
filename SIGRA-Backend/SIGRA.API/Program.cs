@@ -37,6 +37,8 @@ builder.Services.AddScoped<IGestionCuentasDA, GestionCuentasDA>();
 builder.Services.AddScoped<IGestionCuentasFlujo, GestionCuentasFlujo>();
 builder.Services.AddScoped<ITicketsDA, TicketsDA>();
 builder.Services.AddScoped<ITicketsFlujo, TicketsFlujo>();
+builder.Services.AddScoped<IGirasDA, GirasDA>();
+builder.Services.AddScoped<IGirasFlujo, GirasFlujo>();
 builder.Services.AddScoped<INotificacionesDA, NotificacionesDA>();
 builder.Services.AddScoped<IExportacionService, ExportacionService>();
 builder.Services.AddScoped<ICorreosPendientesService, CorreosPendientesService>();
@@ -138,12 +140,25 @@ if (!builder.Configuration.GetValue<bool>("Pruebas:DesactivarServiciosEnSegundoP
 
     // CRM: servicio de recordatorios (seguimientos, baterías, contactos periódicos) - T-02.
     builder.Services.AddHostedService<RecordatoriosCrmHostedService>();
+
+    // Dashboard: envío semanal del reporte técnico (DAR-029).
+    builder.Services.AddHostedService<SIGRA.API.Servicios.ReportesProgramadosService>();
 }
 
 builder.Services.AddScoped<IFrecuenciaFlujo, FrecuenciaFlujo>();
 
 // CRM (Sprint 3): catálogos compartidos y los cuatro bloques de historias (módulo 9).
 builder.Services.AddScoped<ICrmCatalogosDA, CrmCatalogosDA>();
+builder.Services.AddScoped<IProgramacionReporteDA, ProgramacionReporteDA>();
+builder.Services.AddScoped<IReporteTecnicoFlujo, ReporteTecnicoFlujo>();
+builder.Services.AddScoped<IInicioDA, InicioDA>();
+builder.Services.AddScoped<IInicioFlujo, InicioFlujo>();
+builder.Services.AddScoped<IInformesDA, InformesDA>();
+builder.Services.AddScoped<IInformesFlujo, InformesFlujo>();
+builder.Services.AddScoped<IAlertasDA, AlertasDA>();
+builder.Services.AddScoped<IAlertasFlujo, AlertasFlujo>();
+builder.Services.AddScoped<IDashboardDA, DashboardDA>();
+builder.Services.AddScoped<IDashboardFlujo, DashboardFlujo>();
 builder.Services.AddScoped<ICrmAuditoriaDA, CrmAuditoriaDA>();
 builder.Services.AddScoped<ICrmAuditoriaFlujo, CrmAuditoriaFlujo>();
 builder.Services.AddScoped<ICrmClientesDA, CrmClientesDA>();

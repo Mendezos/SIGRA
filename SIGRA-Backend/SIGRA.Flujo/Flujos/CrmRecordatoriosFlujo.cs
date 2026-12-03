@@ -137,7 +137,7 @@ public class CrmRecordatoriosFlujo(ICrmRecordatoriosDA da, ICrmCatalogosDA catal
             $"recordatorio {Fecha(recordatorio.FechaRecordatorio)}, vendedor {recordatorio.Vendedor}");
         foreach (var anterior in cerrados)
             await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, EntidadAuditoria, anterior, "BATERIA_CERRADA",
-                $"{Codigo(anterior)}: Estado: «Abierto» → «Cerrado»; reemplazada por la compra nueva {Codigo(id)} del {Fecha(recordatorio.FechaCompra)}");
+                $"{Codigo(anterior)}: Estado: «Abierto» -> «Cerrado»; reemplazada por la compra nueva {Codigo(id)} del {Fecha(recordatorio.FechaCompra)}");
 
         return new BateriaRegistroResultadoDto
         {
@@ -200,7 +200,7 @@ public class CrmRecordatoriosFlujo(ICrmRecordatoriosDA da, ICrmCatalogosDA catal
         }
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, EntidadAuditoria, idRecordatorio, "BATERIA_ATENDIDA",
-            $"{recordatorio.Codigo}: Estado: «Abierto» → «Atendido»; Medio: «{medio}»; Resultado: «{resultado}»" +
+            $"{recordatorio.Codigo}: Estado: «Abierto» -> «Atendido»; Medio: «{medio}»; Resultado: «{resultado}»" +
             (observacion is null ? "" : $"; Observación: «{observacion}»") +
             (proximoPaso is null ? "" : $"; Próximo paso: «{proximoPaso}»"));
 

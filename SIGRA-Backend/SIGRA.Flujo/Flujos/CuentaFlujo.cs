@@ -99,8 +99,8 @@ public class CuentaFlujo : ICuentaFlujo
 
         try
         {
-            var cuerpo = $"<p>Hola {usuario.Nombre},</p><p>Tu cuenta de SIGRA fue desbloqueada por un administrador. Ya puedes iniciar sesión normalmente.</p>";
-            await _email.EnviarAsync(usuario.Correo, usuario.Nombre, "Tu cuenta de SIGRA fue desbloqueada", cuerpo);
+            var cuerpo = $"<p>Hola {usuario.Nombre},</p><p>Su cuenta de SIGRA fue desbloqueada por un administrador. Ya puede iniciar sesión normalmente.</p>";
+            await _email.EnviarAsync(usuario.Correo, usuario.Nombre, "Su cuenta de SIGRA fue desbloqueada", cuerpo);
             return true;
         }
         catch

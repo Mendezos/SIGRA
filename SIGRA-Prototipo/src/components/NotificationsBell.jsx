@@ -149,7 +149,7 @@ export default function NotificationsBell({ role, user, onNavigate }) {
                 aria-label={`Notificaciones: ${sinLeer} sin leer`}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className="relative w-11 h-11 rounded-full flex items-center justify-center bg-white border border-[#E3E3E3] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5EB453]"
+                className="relative w-11 h-11 rounded-full flex items-center justify-center bg-white border border-[#E3E3E3] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F7D28]"
             >
                 <Bell size={18} color={COLORS.charcoal} />
                 {contador && (
@@ -165,7 +165,7 @@ export default function NotificationsBell({ role, user, onNavigate }) {
                         <div>
                             <h2 className="text-sm font-semibold">Notificaciones</h2>
                             <p className="text-xs text-[#6E6E6E]">
-                                {sinLeer === 0 ? "No tenés avisos pendientes" : sinLeer === 1 ? "1 aviso sin leer" : `${sinLeer} avisos sin leer`}
+                                {sinLeer === 0 ? "No tiene avisos pendientes" : sinLeer === 1 ? "1 aviso sin leer" : `${sinLeer} avisos sin leer`}
                             </p>
                         </div>
                         <button
@@ -195,7 +195,7 @@ export default function NotificationsBell({ role, user, onNavigate }) {
                                 Cargando notificaciones...
                             </li>
                         )}
-                        {!cargando && !error && items.length === 0 && <li className="p-4 text-sm text-[#6E6E6E]">No tenés notificaciones.</li>}
+                        {!cargando && !error && items.length === 0 && <li className="p-4 text-sm text-[#6E6E6E]">No tiene notificaciones.</li>}
                         {items.map((n) => {
                             const tipo = tipoDeAviso(n);
                             const { Icono, color, fondo } = ICONOS[tipo];
@@ -213,7 +213,7 @@ export default function NotificationsBell({ role, user, onNavigate }) {
                                                 {!n.fechaLectura && <span className="sr-only"> (sin leer)</span>}
                                             </p>
                                             <h3 className="font-semibold break-words">
-                                                {!n.fechaLectura && <span className="inline-block w-2 h-2 rounded-full bg-[#5EB453] mr-1.5 align-middle" aria-hidden="true" />}
+                                                {!n.fechaLectura && <span className="inline-block w-2 h-2 rounded-full bg-[#2F7D28] mr-1.5 align-middle" aria-hidden="true" />}
                                                 {n.titulo}
                                             </h3>
                                             <p className="mt-1 whitespace-pre-line break-words">{n.mensaje}</p>

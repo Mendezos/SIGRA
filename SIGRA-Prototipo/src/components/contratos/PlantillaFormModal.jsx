@@ -6,6 +6,30 @@ import { inputClass, inputStyle } from "../uiTheme";
 import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/contratosService";
 
+// Así se leerá el contrato que use esta plantilla; se actualiza mientras se escribe.
+function VistaPrevia({ nombre, tipo, version, secciones }) {
+    return (
+        <aside aria-label="Vista previa del contrato" className="rounded-2xl overflow-hidden bg-white lg:sticky lg:top-0" style={{ border: "1px solid #E3E3E3", boxShadow: "0 10px 30px rgba(25,35,25,0.07)" }}>
+            <div style={{ height: 6, backgroundColor: "#266A21" }} />
+            <div className="px-6 py-5 max-h-[26rem] overflow-y-auto">
+                <p className="text-[11px] uppercase tracking-widest" style={{ color: "#6E6E6E" }}>Vista previa · versión {version}</p>
+                <h3 className="text-lg mt-1 break-words" style={{ color: "#323232", fontWeight: 700 }}>{nombre?.trim() || "Nombre de la plantilla"}</h3>
+                <p className="text-xs mb-4" style={{ color: "#6E6E6E" }}>Radifax S.A. · {tipo ?? "Cualquier equipo"}</p>
+                {secciones.map(([titulo, texto], i) => (
+                    <section key={titulo} className="mb-4">
+                        <h4 className="text-xs uppercase tracking-wide mb-1" style={{ color: "#266A21", fontWeight: 700 }}>{i + 1}. {titulo}</h4>
+                        <p className="text-sm whitespace-pre-wrap break-words" style={{ color: texto.trim() ? "#323232" : "#6E6E6E" }}>{texto.trim() || "Todavía sin contenido."}</p>
+                    </section>
+                ))}
+                <div className="grid grid-cols-2 gap-6 pt-6 text-xs text-center" style={{ color: "#6E6E6E" }}>
+                    <p style={{ borderTop: "1px solid #6E6E6E", paddingTop: 4 }}>Radifax S.A.</p>
+                    <p style={{ borderTop: "1px solid #6E6E6E", paddingTop: 4 }}>Cliente</p>
+                </div>
+            </div>
+        </aside>
+    );
+}
+
 /**
  * Con `plantilla` edita: el nombre y el tipo no cambian, y guardar crea una versión nueva con su motivo.
  * Sin `plantilla` registra una plantilla nueva en su versión 1.
@@ -68,7 +92,7 @@ export default function PlantillaFormModal({ plantilla, categorias, onClose, onS
             icon={FileText}
             title={edita ? `Editar plantilla: ${plantilla.nombre}` : "Nueva plantilla de contrato"}
             subtitle={edita ? `Se creará la versión ${plantilla.versionActual + 1}. Los contratos anteriores conservan su versión.` : "Cláusulas aprobadas por Radifax para reutilizar en los contratos."}
-            width="max-w-3xl"
+            width="max-w-6xl"
             footer={
                 <div className="flex justify-end gap-3">
                     <Button variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -79,6 +103,7 @@ export default function PlantillaFormModal({ plantilla, categorias, onClose, onS
             }
         >
             {error && <Notice tone="error">{error}</Notice>}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <form id="form-plantilla" onSubmit={guardar} className="space-y-4" noValidate>
                 {!edita && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -115,6 +140,17 @@ export default function PlantillaFormModal({ plantilla, categorias, onClose, onS
                     </label>
                 )}
             </form>
+                <VistaPrevia
+                    nombre={edita ? plantilla.nombre : form.nombre}
+                    tipo={categorias.find((c) => String(c.idCategoria ?? c.id) === form.idCategoria)?.nombre}
+                    version={edita ? plantilla.versionActual + 1 : 1}
+                    secciones={[
+                        ["Cláusulas", form.clausulas],
+                        ["Responsabilidades del cliente", form.responsabilidades],
+                        ["Cancelación anticipada", form.condicionesCancelacion],
+                    ]}
+                />
+            </div>
         </Modal>
     );
 }

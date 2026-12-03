@@ -9,7 +9,7 @@ using SIGRA.Abstracciones.Servicios;
 namespace SIGRA.Flujo.Servicios;
 
 /// <summary>Documentos tabulares compartidos, sin dependencias de un módulo ni de servicios externos.</summary>
-public class ExportacionService : IExportacionService
+public partial class ExportacionService : IExportacionService
 {
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-CR");
 
@@ -30,7 +30,7 @@ public class ExportacionService : IExportacionService
         var filas = new List<IReadOnlyList<string>>
         {
             new[] { "Boleta", original.NumeroBoleta.ToString(Cultura) },
-            new[] { "Código de seguimiento", original.CodigoSeguimiento },
+            new[] { "Código de seguimiento", string.IsNullOrEmpty(original.CodigoCorto) ? original.CodigoSeguimiento : original.CodigoCorto },
             new[] { "Fecha de ingreso", original.FechaRecepcion.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy HH:mm", Cultura) },
             new[] { "Empresa o cliente", original.Empresa },
             new[] { "Contacto", original.Contacto },
@@ -46,41 +46,51 @@ public class ExportacionService : IExportacionService
             filas.Add(new[] { "Accesorios", equipo.Accesorios.Count > 0 ? string.Join(", ", equipo.Accesorios) : "Sin accesorios" });
             filas.Add(new[] { "Falla indicada", equipo.Problema });
         }
-        filas.Add(new[] { "Seguimiento", "Conservá este comprobante. El número y el código identifican todos los equipos de esta visita." });
+        if (!string.IsNullOrEmpty(original.CodigoCorto)) filas.Add(new[] { "Código completo", original.CodigoSeguimiento });
+        filas.Add(new[] { "Seguimiento", "Conserve este comprobante. Para consultar el estado, comuníquese con Radifax e indique el código de seguimiento." });
         return Tabla("RADIFAX - Comprobante de recepción", ["Dato", "Información"], filas, "pdf", "comprobante-boleta-" + original.NumeroBoleta);
     }
 
-    private static byte[] Excel(IReadOnlyList<string> columnas, IReadOnlyList<IReadOnlyList<string>> filas)
+    private static byte[] Excel(IReadOnlyList<string> columnas, IReadOnlyList<IReadOnlyList<string>> filas) =>
+        Excel([new SeccionReporteDto { Titulo = "Reporte", Columnas = columnas.ToList(), Filas = filas.ToList() }]);
+
+    private static byte[] Excel(IReadOnlyList<SeccionReporteDto> hojas)
     {
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         XNamespace rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         using var memoria = new MemoryStream();
         using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, true))
         {
+            var nombres = NombresDeHoja(hojas);
             EscribirXml(zip, "[Content_Types].xml", new XDocument(new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Types",
                 new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Default", new XAttribute("Extension", "rels"), new XAttribute("ContentType", "application/vnd.openxmlformats-package.relationships+xml")),
                 new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Default", new XAttribute("Extension", "xml"), new XAttribute("ContentType", "application/xml")),
                 new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Override", new XAttribute("PartName", "/xl/workbook.xml"), new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")),
-                new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Override", new XAttribute("PartName", "/xl/worksheets/sheet1.xml"), new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml")),
+                Enumerable.Range(1, hojas.Count).Select(h => new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Override", new XAttribute("PartName", $"/xl/worksheets/sheet{h}.xml"), new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"))),
                 new XElement(XNamespace.Get("http://schemas.openxmlformats.org/package/2006/content-types") + "Override", new XAttribute("PartName", "/xl/styles.xml"), new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml")))));
             EscribirXml(zip, "_rels/.rels", Relaciones(("rId1", "officeDocument", "xl/workbook.xml")));
-            EscribirXml(zip, "xl/_rels/workbook.xml.rels", Relaciones(("rId1", "worksheet", "worksheets/sheet1.xml"), ("rId2", "styles", "styles.xml")));
+            EscribirXml(zip, "xl/_rels/workbook.xml.rels", Relaciones(Enumerable.Range(1, hojas.Count).Select(h => ("rId" + h, "worksheet", $"worksheets/sheet{h}.xml"))
+                .Append(("rId" + (hojas.Count + 1), "styles", "styles.xml")).ToArray()));
             EscribirXml(zip, "xl/workbook.xml", new XDocument(new XElement(ns + "workbook", new XAttribute(XNamespace.Xmlns + "r", rel),
-                new XElement(ns + "sheets", new XElement(ns + "sheet", new XAttribute("name", "Reporte"), new XAttribute("sheetId", "1"), new XAttribute(rel + "id", "rId1"))))));
-            var datos = new XElement(ns + "sheetData");
-            var todas = new List<IReadOnlyList<string>> { columnas }; todas.AddRange(filas);
-            for (var r = 0; r < todas.Count; r++)
+                new XElement(ns + "sheets", nombres.Select((n, i) => new XElement(ns + "sheet", new XAttribute("name", n), new XAttribute("sheetId", i + 1), new XAttribute(rel + "id", "rId" + (i + 1))))))));
+            for (var h = 0; h < hojas.Count; h++)
             {
-                var fila = new XElement(ns + "row", new XAttribute("r", r + 1));
-                for (var c = 0; c < columnas.Count; c++)
-                    fila.Add(new XElement(ns + "c", new XAttribute("r", Columna(c) + (r + 1)), new XAttribute("t", "inlineStr"), new XAttribute("s", r == 0 ? 1 : 0),
-                        new XElement(ns + "is", new XElement(ns + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), LimpiarXml(todas[r][c])))));
-                datos.Add(fila);
+                var columnas = hojas[h].Columnas;
+                var datos = new XElement(ns + "sheetData");
+                var todas = new List<IReadOnlyList<string>> { columnas }; todas.AddRange(hojas[h].Filas);
+                for (var r = 0; r < todas.Count; r++)
+                {
+                    var fila = new XElement(ns + "row", new XAttribute("r", r + 1));
+                    for (var c = 0; c < columnas.Count; c++)
+                        fila.Add(new XElement(ns + "c", new XAttribute("r", Columna(c) + (r + 1)), new XAttribute("t", "inlineStr"), new XAttribute("s", r == 0 ? 1 : 0),
+                            new XElement(ns + "is", new XElement(ns + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), LimpiarXml(todas[r][c])))));
+                    datos.Add(fila);
+                }
+                EscribirXml(zip, $"xl/worksheets/sheet{h + 1}.xml", new XDocument(new XElement(ns + "worksheet",
+                    new XElement(ns + "sheetViews", new XElement(ns + "sheetView", new XAttribute("workbookViewId", "0"), new XElement(ns + "pane", new XAttribute("ySplit", "1"), new XAttribute("topLeftCell", "A2"), new XAttribute("state", "frozen")))),
+                    new XElement(ns + "cols", Enumerable.Range(1, columnas.Count).Select(c => new XElement(ns + "col", new XAttribute("min", c), new XAttribute("max", c), new XAttribute("width", "32"), new XAttribute("customWidth", "1")))),
+                    datos, new XElement(ns + "autoFilter", new XAttribute("ref", "A1:" + Columna(columnas.Count - 1) + todas.Count)))));
             }
-            EscribirXml(zip, "xl/worksheets/sheet1.xml", new XDocument(new XElement(ns + "worksheet",
-                new XElement(ns + "sheetViews", new XElement(ns + "sheetView", new XAttribute("workbookViewId", "0"), new XElement(ns + "pane", new XAttribute("ySplit", "1"), new XAttribute("topLeftCell", "A2"), new XAttribute("state", "frozen")))),
-                new XElement(ns + "cols", Enumerable.Range(1, columnas.Count).Select(c => new XElement(ns + "col", new XAttribute("min", c), new XAttribute("max", c), new XAttribute("width", "32"), new XAttribute("customWidth", "1")))),
-                datos, new XElement(ns + "autoFilter", new XAttribute("ref", "A1:" + Columna(columnas.Count - 1) + todas.Count)))));
             EscribirXml(zip, "xl/styles.xml", new XDocument(new XElement(ns + "styleSheet",
                 new XElement(ns + "fonts", new XAttribute("count", "2"), new XElement(ns + "font", new XElement(ns + "sz", new XAttribute("val", "11")), new XElement(ns + "name", new XAttribute("val", "Calibri"))), new XElement(ns + "font", new XElement(ns + "b"), new XElement(ns + "sz", new XAttribute("val", "11")))),
                 new XElement(ns + "fills", new XAttribute("count", "2"), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "none"))), new XElement(ns + "fill", new XElement(ns + "patternFill", new XAttribute("patternType", "gray125")))),
@@ -143,6 +153,14 @@ public class ExportacionService : IExportacionService
         }
         for (var p = 0; p < paginas.Count; p++)
         { pagina = paginas[p]; Texto(32, 22, $"RADIFAX | Página {p + 1} de {paginas.Count}", false, 8); }
+        return Ensamblar(paginas, ancho, alto);
+    }
+
+    private static byte[] Ensamblar(List<StringBuilder> paginas, double ancho, double alto)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var encoding = Encoding.GetEncoding(1252);
+        static string Numero(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
         var objetos = new List<byte[]> { encoding.GetBytes("<< /Type /Catalog /Pages 2 0 R >>"), Array.Empty<byte>(),
             encoding.GetBytes("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
             encoding.GetBytes("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>") };

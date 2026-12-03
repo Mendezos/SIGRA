@@ -53,8 +53,11 @@ public class PermisoModuloAttribute(int idModulo) : Attribute, IAsyncAuthorizati
 /// para que "Técnico" y "Tecnico" se traten igual en cualquier base de datos.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
-public class RolesPermitidosAttribute(string roles) : Attribute, IAuthorizationFilter
+public class RolesPermitidosAttribute(string roles) : Attribute, IAuthorizationFilter, IOrderedFilter
 {
+    public int Order { get; set; }
+    public string MensajeDenegado { get; set; } = "Su rol no tiene acceso a esta función.";
+
     private readonly HashSet<string> _roles = roles
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(NormalizadorRoles.Normalizar)
@@ -71,7 +74,7 @@ public class RolesPermitidosAttribute(string roles) : Attribute, IAuthorizationF
 
         if (!user.TieneAlgunRol(_roles))
         {
-            context.Result = new ObjectResult(new { mensaje = "Su rol no tiene acceso a esta función." }) { StatusCode = StatusCodes.Status403Forbidden };
+            context.Result = new ObjectResult(new { mensaje = MensajeDenegado }) { StatusCode = StatusCodes.Status403Forbidden };
         }
     }
 }

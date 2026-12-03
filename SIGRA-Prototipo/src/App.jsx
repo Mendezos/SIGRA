@@ -95,7 +95,7 @@ export default function App() {
         <div
             role="status"
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl text-sm shadow-lg"
-            style={{ backgroundColor: "#EAF6E8", color: "#323232", border: "1px solid #5EB453" }}
+            style={{ backgroundColor: "#EAF6E8", color: "#323232", border: "1px solid #2F7D28" }}
         >
             {avisoPestanas}
         </div>

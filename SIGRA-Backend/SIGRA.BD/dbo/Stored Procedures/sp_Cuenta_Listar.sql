@@ -63,7 +63,14 @@ BEGIN
         u.IntentosFallidos,
         u.BloqueadoHasta,
         v.FechaCreacion,
-        v.UltimoAcceso
+        v.UltimoAcceso,
+        -- Otra cuenta con el mismo nombre o el mismo teléfono: puede ser un registro repetido.
+        (SELECT TOP 1 CASE WHEN o.Nombre COLLATE Latin1_General_100_CI_AI = u.Nombre THEN N'Mismo nombre que ' ELSE N'Mismo teléfono que ' END + o.Correo
+         FROM dbo.Usuario o
+         WHERE o.IdUsuario <> u.IdUsuario
+           AND (o.Nombre COLLATE Latin1_General_100_CI_AI = u.Nombre
+                OR NULLIF(REPLACE(REPLACE(REPLACE(o.Telefono, '-', ''), ' ', ''), '+506', ''), '') = REPLACE(REPLACE(REPLACE(u.Telefono, '-', ''), ' ', ''), '+506', ''))
+         ORDER BY o.IdUsuario) AS PosibleDuplicado
     FROM dbo.vw_CuentaDetalle v
     INNER JOIN dbo.Usuario u ON u.IdUsuario = v.IdUsuario
     WHERE (

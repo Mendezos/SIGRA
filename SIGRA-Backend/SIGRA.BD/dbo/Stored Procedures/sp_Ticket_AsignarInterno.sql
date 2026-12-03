@@ -50,7 +50,7 @@ BEGIN
                                       AND NOT EXISTS (SELECT 1 FROM UsuarioEspecialidad ue WHERE ue.IdUsuario=u.IdUsuario AND ue.Especialidad=te.Especialidad));
                 OPEN elegibles; FETCH NEXT FROM elegibles INTO @Elegible;
                 SET @Titulo=CONCAT(N'Boleta ',@Numero,N' disponible para tomar');
-                SET @Mensaje=CONCAT(N'Cliente: ',@Empresa,N'. Servicio: ',@Servicio,N'. Podés tomarla desde las boletas disponibles.');
+                SET @Mensaje=CONCAT(N'Cliente: ',@Empresa,N'. Servicio: ',@Servicio,N'. Puede tomarla desde las boletas disponibles.');
                 WHILE @@FETCH_STATUS=0
                 BEGIN
                     EXEC sp_Notificacion_Registrar @Elegible,2,@Titulo,@Mensaje,N'Ticket',@IdTicket;
@@ -67,7 +67,7 @@ BEGIN
                       AND r.Nombre COLLATE Latin1_General_100_CI_AI IN ('Coordinador tecnico','Administrador del sistema');
                 OPEN coordinadores; FETCH NEXT FROM coordinadores INTO @Coordinador;
                 SET @Titulo=CONCAT(N'Boleta ',@Numero,N' pendiente de asignación');
-                SET @Mensaje=CONCAT(N'Cliente: ',@Empresa,N'. No hay un técnico activo con todas las especialidades necesarias y carga disponible. Revisá la asignación.');
+                SET @Mensaje=CONCAT(N'Cliente: ',@Empresa,N'. No hay un técnico activo con todas las especialidades necesarias y carga disponible. Revise la asignación.');
                 WHILE @@FETCH_STATUS=0
                 BEGIN
                     EXEC sp_Notificacion_Registrar @Coordinador,2,@Titulo,@Mensaje,N'Ticket',@IdTicket;
@@ -78,7 +78,7 @@ BEGIN
             IF @Anterior IS NOT NULL
             BEGIN
                 SET @Titulo=CONCAT(N'Boleta ',@Numero,N' pendiente de nueva asignación');
-                SET @Mensaje=CONCAT(N'La reparación de ',@Empresa,N' está pendiente de asignación por coordinación. La boleta ya no figura entre tus trabajos asignados.');
+                SET @Mensaje=CONCAT(N'La reparación de ',@Empresa,N' está pendiente de asignación por coordinación. La boleta ya no figura entre sus trabajos asignados.');
                 EXEC sp_Notificacion_Registrar @Anterior,2,@Titulo,@Mensaje,N'Ticket',@IdTicket;
             END;
             UPDATE TicketGestion SET EstadoAsignacion=N'Pendiente de asignación',IdTecnicoAsignado=NULL,FechaAsignacion=NULL WHERE IdTicket=@IdTicket;
@@ -97,10 +97,10 @@ BEGIN
             IF @Anterior IS NOT NULL THROW 50001, 'Esta boleta ya fue tomada por otro técnico.', 1;
             IF EXISTS (SELECT 1 FROM TicketEquipo te WHERE te.IdTicket=@IdTicket
                           AND NOT EXISTS (SELECT 1 FROM UsuarioEspecialidad ue WHERE ue.IdUsuario=@IdTecnico AND ue.Especialidad=te.Especialidad))
-                THROW 50001, 'La boleta incluye equipos de una especialidad que no tenés registrada.', 1;
+                THROW 50001, 'La boleta incluye equipos de una especialidad que no tiene registrada.', 1;
             IF (SELECT COUNT(*) FROM TicketGestion g INNER JOIN Ticket t ON t.IdTicket=g.IdTicket
                 WHERE g.IdTecnicoAsignado=@IdTecnico AND t.Activo=1 AND t.Estado IN ('Asignada','En proceso') AND t.IdTicket<>@IdTicket)>=@Limite
-                THROW 50001, 'Alcanzaste tu carga máxima de boletas abiertas. Terminá alguna antes de tomar otra.', 1;
+                THROW 50001, 'Alcanzó su carga máxima de boletas abiertas. Termine alguna antes de tomar otra.', 1;
         END;
         IF @Anterior=@IdTecnico THROW 50001, 'Este técnico ya es responsable de la boleta.', 1;
         IF @ConfirmarSobrecarga=0 AND (SELECT COUNT(*) FROM TicketGestion g INNER JOIN Ticket t ON t.IdTicket=g.IdTicket
@@ -129,7 +129,7 @@ BEGIN
     IF @Anterior IS NOT NULL AND @Anterior<>@IdTecnico
     BEGIN
         SET @Titulo=CONCAT(N'Reasignación de boleta ',@Numero);
-        SET @Mensaje=CONCAT(N'La boleta de ',@Empresa,N' fue reasignada a otro técnico. Ya no figura entre tus trabajos pendientes.');
+        SET @Mensaje=CONCAT(N'La boleta de ',@Empresa,N' fue reasignada a otro técnico. Ya no figura entre sus trabajos pendientes.');
         EXEC sp_Notificacion_Registrar @Anterior,2,@Titulo,@Mensaje,N'Ticket',@IdTicket;
     END;
     DECLARE @Auditoria NVARCHAR(MAX)=(SELECT

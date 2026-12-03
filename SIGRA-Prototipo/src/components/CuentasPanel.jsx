@@ -243,7 +243,7 @@ function DetalleAuditoria({ registro }) {
             {info?.motivo && (
                 <div
                     className="rounded-xl p-4 mb-5 text-sm"
-                    style={{ backgroundColor: "#FBF3DE", color: "#9C7A17" }}
+                    style={{ backgroundColor: "#FBF3DE", color: "#7A5E10" }}
                 >
                     <b>Motivo:</b> {info.motivo}
                 </div>
@@ -392,17 +392,25 @@ function DetalleCuentaModal({ cuenta, open, onClose, abrir }) {
     );
 }
 
+// El listado muestra solo lo necesario para ubicar una cuenta; los datos personales quedan en el detalle.
 const columnasCuentas = [
     {
         key: "nombre",
         label: "Nombre",
-        nowrap: true,
-        render: (c) => <span style={{ fontWeight: 600 }}>{c.nombre}</span>,
+        render: (c) => (
+            <>
+                <span style={{ fontWeight: 600 }}>{c.nombre}</span>
+                {c.posibleDuplicado && (
+                    <span className="block mt-1">
+                        <Pill tone="warning">Posible duplicado</Pill>
+                        <span className="block text-xs mt-0.5" style={{ color: COLORS.muted }}>{c.posibleDuplicado}</span>
+                    </span>
+                )}
+            </>
+        ),
     },
-    { key: "cedula", label: "Cédula", nowrap: true },
-    { key: "correo", label: "Correo", nowrap: true },
-    { key: "telefono", label: "Teléfono", nowrap: true },
-    { key: "rol", label: "Rol", nowrap: true },
+    { key: "correo", label: "Correo" },
+    { key: "rol", label: "Rol" },
     {
         key: "estadoTexto",
         label: "Estado",
@@ -421,21 +429,7 @@ const columnasCuentas = [
             </span>
         ),
     },
-    { key: "fechaNacimientoTexto", label: "Nacimiento", nowrap: true, cardHide: true },
-    { key: "estadoCivil", label: "Estado civil", nowrap: true },
-    { key: "gradoAcademico", label: "Grado académico", nowrap: true },
-    {
-        key: "direccion",
-        label: "Dirección",
-        render: (c) => (
-            <span className="block max-w-[16rem] truncate" title={c.direccion ?? undefined}>
-                {c.direccion || "—"}
-            </span>
-        ),
-    },
-    { key: "salarioTexto", label: "Salario", nowrap: true, align: "right" },
-    { key: "fechaCreacionTexto", label: "Creación", nowrap: true },
-    { key: "ultimoAccesoTexto", label: "Último acceso", nowrap: true },
+    { key: "ultimoAccesoTexto", label: "Último acceso" },
 ];
 
 const FILTROS_INICIALES = { texto: "", idRol: "", activo: "", bloqueada: "" };
@@ -817,7 +811,7 @@ export default function CuentasPanel({ user, onChanged }) {
         reactivar: `Se reactivará la cuenta de ${seleccionada?.nombre} con el rol ${rolSeleccionado?.nombre}.`,
         inactivar: `Se inactivará la cuenta de ${seleccionada?.nombre} y se cerrarán sus sesiones.`,
         desbloquear: `Se desbloqueará la cuenta de ${seleccionada?.nombre}.`,
-    }[pendiente?.tipo] ?? "¿Confirmás que los datos son correctos?";
+    }[pendiente?.tipo] ?? "¿Confirma que los datos son correctos?";
 
     return (
         <div>
@@ -887,12 +881,19 @@ export default function CuentasPanel({ user, onChanged }) {
                     </div>
 
                     <DataTable
-                        columns={columnasCuentas}
+                        layout="table"
+                        columns={[...columnasCuentas, {
+                            key: "acciones",
+                            label: "Acciones",
+                            render: (c) => (
+                                <Button onClick={(e) => { e.stopPropagation(); setSeleccionada(c); }} aria-label={`Ver detalle de ${c.nombre}`}>
+                                    Ver detalle
+                                </Button>
+                            ),
+                        }]}
                         rows={filas}
                         onRowClick={setSeleccionada}
                         loading={cargando}
-                        stickyFirstColumn
-                        compact
                         serverPagination={{
                             page: pagina,
                             pageSize: tamano,

@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import DataTable from "../DataTable";
 import { Button, Notice } from "../ui";
-import { COLORS } from "../uiTheme";
 import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/frecuenciasService";
 import SolicitudDetalleModal from "./SolicitudDetalleModal";
@@ -11,21 +9,8 @@ import CancelarSolicitudModal from "./CancelarSolicitudModal";
 import OtorgamientoFormModal from "./OtorgamientoFormModal";
 import SolicitudFormModal from "./SolicitudFormModal";
 import FiltrosSolicitudes from "./FiltrosSolicitudes";
+import TablaUrgencia, { FiltrosPorEstado } from "./TablaUrgencia";
 import { esVendedor, fechaCorta, puedeRegistrarSolicitud } from "./helpers";
-
-const columnas = [
-    { key: "codigo", label: "Solicitud" },
-    { key: "empresa", label: "Cliente" },
-    { key: "repetidora", label: "Repetidora" },
-    { key: "frecuencia", label: "Frecuencia" },
-    { key: "banda", label: "Banda" },
-    { key: "presentacion", label: "Presentada" },
-    // "vence" guarda la fecha ISO (la tabla la usa para su filtro "vence hasta"); se muestra con formato legible.
-    { key: "vence", label: "Vence", render: (fila) => (fila.vence === "—" ? "—" : fechaCorta(`${fila.vence}T00:00:00`)) },
-    { key: "vendedor", label: "Vendedor responsable" },
-    { key: "documentos", label: "Documentos" },
-    { key: "estado", label: "Estado" },
-];
 
 const FILTROS_VACIOS = { texto: "", cliente: "", estado: "", idVendedor: "", zona: "" };
 const hayCriterios = (f) => Object.values(f).some((v) => String(v).trim() !== "");
@@ -56,7 +41,7 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
         return () => clearTimeout(espera);
     }, [filtros]);
 
-    // "todas" alimenta las tarjetas de resumen; "solicitudes" es lo que muestra la tabla con los filtros aplicados.
+    // "todas" alimenta los contadores por estado; "solicitudes" es lo que muestra la tabla con los filtros aplicados.
     const cargar = useCallback(async () => {
         setBuscando(true);
         try {
@@ -98,44 +83,8 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
         };
     }, [abrirId, onAbierta]);
 
-    const filas = useMemo(
-        () =>
-            solicitudes.map((s) => ({
-                id: s.idSolicitud,
-                codigo: api.codigoSolicitud(s.idSolicitud),
-                empresa: s.empresa,
-                repetidora: s.numeroSerie,
-                frecuencia: s.frecuencia || "—",
-                banda: s.banda || "—",
-                presentacion: fechaCorta(s.fechaPresentacion) || "—",
-                vence: s.fechaVencimiento ? s.fechaVencimiento.slice(0, 10) : "—",
-                vendedor: s.vendedor,
-                documentos: s.cantidadDocumentos === 0 ? "Sin documentos" : `${s.cantidadDocumentos} adjunto(s)`,
-                estado: s.estado,
-            })),
-        [solicitudes]
-    );
-
-    const resumen = useMemo(
-        () => [
-            { label: "Solicitudes registradas", value: todas.length },
-            { label: "Vigentes", value: todas.filter((s) => s.estado === "Vigente").length },
-            { label: "Por renovar", value: todas.filter((s) => s.estado === "Por renovar").length },
-        ],
-        [todas]
-    );
-
     return (
         <div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                {resumen.map((m) => (
-                    <div key={m.label} className="rounded-lg p-4" style={{ backgroundColor: COLORS.greenTint }}>
-                        <p className="text-xs mb-1" style={{ color: COLORS.muted }}>{m.label}</p>
-                        <p className="text-2xl" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{m.value}</p>
-                    </div>
-                ))}
-            </div>
-
             {mensaje && <Notice>{mensaje}</Notice>}
             {error && <Notice tone="error">{error}</Notice>}
 
@@ -147,6 +96,9 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
                 </div>
             )}
 
+            {/* Los botones por estado y el filtro "Estado del trámite" son el mismo criterio. */}
+            <FiltrosPorEstado todas={todas} estado={filtros.estado} onElegir={(estado) => setFiltros((f) => ({ ...f, estado }))} />
+
             <FiltrosSolicitudes
                 filtros={filtros}
                 onChange={setFiltros}
@@ -156,21 +108,12 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
                 total={solicitudes.length}
             />
 
-            {cargando ? (
-                <p className="text-sm" style={{ color: COLORS.muted }}>Cargando solicitudes...</p>
-            ) : (
-                <DataTable
-                    cardMax={6}
-                    columns={columnas}
-                    rows={filas}
-                    onRowClick={(fila) => setDetalle(solicitudes.find((s) => s.idSolicitud === fila.id) ?? null)}
-                    showSearch={false}
-                    showEstadoFilter={false}
-                    loading={buscando}
-                    hideInactiveToggle
-                    emptyMessage={hayFiltros ? api.MENSAJE_SIN_RESULTADOS : "Todavía no hay solicitudes de frecuencia registradas."}
-                />
-            )}
+            <TablaUrgencia
+                solicitudes={solicitudes}
+                cargando={cargando || buscando}
+                onVer={setDetalle}
+                mensajeVacio={hayFiltros ? api.MENSAJE_SIN_RESULTADOS : "Todavía no hay solicitudes de frecuencia registradas."}
+            />
 
             {(registrando || renovando) && (
                 <SolicitudFormModal

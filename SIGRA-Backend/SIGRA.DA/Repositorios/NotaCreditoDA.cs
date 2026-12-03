@@ -11,7 +11,9 @@ public class NotaCreditoDA(IConexionFactory factory) : INotaCreditoDA
     public async Task<NotaCreditoDto> RegistrarAsync(NotaCreditoDto nota)
     {
         using var connection = factory.CrearConexion();
-        var numero = $"NC-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+        var numero = await NumeracionDocumentos.SiguienteAsync(connection, transaction, "dbo.NotaCredito", "NumeroNota", "NC", nota.FechaEmision.Year);
         var id = await connection.ExecuteScalarAsync<int>(
             """
             INSERT INTO dbo.NotaCredito
@@ -27,7 +29,8 @@ public class NotaCreditoDA(IConexionFactory factory) : INotaCreditoDA
                 nota.Monto,
                 nota.Motivo,
                 nota.IdUsuario
-            });
+            }, transaction);
+        transaction.Commit();
         nota.IdNotaCredito = id;
         nota.Numero = numero;
         return nota;

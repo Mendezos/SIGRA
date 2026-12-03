@@ -44,6 +44,9 @@ BEGIN
         INNER JOIN Equipo e ON e.IdEquipo = b.IdEquipo
         WHERE b.IdContrato = @IdContrato
           AND NOT (e.Estado = 'Disponible' AND e.Propietario = 'Radifax')
+          -- Renovación de un contrato vencido: sus equipos ya se liberaron, pero pueden volver al mismo cliente.
+          AND NOT (@Origen IS NOT NULL AND e.Estado = 'Disponible' AND EXISTS (
+                SELECT 1 FROM ContratoEquipo ce WHERE ce.IdContrato = @Origen AND ce.IdEquipo = e.IdEquipo))
           AND NOT (@Origen IS NOT NULL AND e.Estado = 'Alquilado' AND EXISTS (
                 SELECT 1 FROM ContratoEquipo ce WHERE ce.IdContrato = @Origen AND ce.IdEquipo = e.IdEquipo AND ce.FechaDevolucion IS NULL))
         ORDER BY e.NumeroSerie);

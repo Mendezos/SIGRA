@@ -13,8 +13,12 @@ public class ContratosVencimientoService : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ContratosVencimientoService> _logger;
 
-    public ContratosVencimientoService(IServiceScopeFactory scopeFactory, ILogger<ContratosVencimientoService> logger)
+    private readonly TimeSpan _esperaInicial;
+
+    public ContratosVencimientoService(IServiceScopeFactory scopeFactory, ILogger<ContratosVencimientoService> logger, IConfiguration configuracion)
     {
+        // La carga de la demostración la alarga: así el contrato de ejemplo no vence a medio cargar.
+        _esperaInicial = TimeSpan.FromSeconds(configuracion.GetValue("Vencimientos:EsperaInicialSegundos", 20));
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -23,7 +27,7 @@ public class ContratosVencimientoService : BackgroundService
     {
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken);
+            await Task.Delay(_esperaInicial, stoppingToken);
 
             while (!stoppingToken.IsCancellationRequested)
             {

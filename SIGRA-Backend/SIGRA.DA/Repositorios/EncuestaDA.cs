@@ -91,7 +91,7 @@ public class EncuestaDA(IConexionFactory factory) : IEncuestaDA
         return new RespuestaEncuestaResultadoDto
         {
             Mensaje = alerta
-                ? "Gracias por responder. Registramos una alerta para dar seguimiento a tu satisfacción."
+                ? "Gracias por responder. Registramos una alerta para dar seguimiento a su satisfacción."
                 : "Gracias por responder la encuesta.",
             AlertaBajaSatisfaccion = alerta
         };

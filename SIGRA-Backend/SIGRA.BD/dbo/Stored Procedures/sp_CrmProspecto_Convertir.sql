@@ -70,7 +70,7 @@ BEGIN
     -- Aviso a la coordinación de ventas (administradores)
     SELECT @VendedorNombre = Nombre FROM Usuario WHERE IdUsuario = @IdVendedor;
     DECLARE @Titulo NVARCHAR(200) = N'Prospecto convertido en cliente: ' + @Empresa;
-    DECLARE @Mensaje NVARCHAR(MAX) = N'Prospecto PR-' + RIGHT('0000' + CAST(@IdProspecto AS VARCHAR(10)), 4) + N' → cliente CL-' + RIGHT('0000' + CAST(@IdCliente AS VARCHAR(10)), 4)
+    DECLARE @Mensaje NVARCHAR(MAX) = N'Prospecto PR-' + RIGHT('0000' + CAST(@IdProspecto AS VARCHAR(10)), 4) + N' -> cliente CL-' + RIGHT('0000' + CAST(@IdCliente AS VARCHAR(10)), 4)
         + N'. Vendedor: ' + ISNULL(@VendedorNombre, N'sin asignar') + N'. Fecha: ' + CONVERT(NVARCHAR(10), @Fecha, 103)
         + N'. Venta inicial: ' + CAST(@Cantidad AS NVARCHAR(10)) + N' × ' + @Producto + N' por ' + @Moneda + N' ' + CONVERT(NVARCHAR(30), @Monto) + N'.';
     DECLARE @Admin INT;

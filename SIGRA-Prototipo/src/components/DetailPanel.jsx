@@ -13,7 +13,7 @@ const COLORS = {
     charcoal: "#323232",
     muted: "#6E6E6E",
     border: "#E3E3E3",
-    green: "#5EB453",
+    green: "#2F7D28",
 };
 
 function buildAuditTrail(record) {
@@ -149,7 +149,7 @@ export default function DetailPanel({
                         color: COLORS.muted,
                     }}
                 >
-                    Este registro está inactivo. Podés consultarlo,
+                    Este registro está inactivo. Puede consultarlo,
                     pero no aparece por defecto en el listado.
                 </div>
             )}
@@ -240,7 +240,7 @@ export default function DetailPanel({
                             className="px-4 py-2.5 rounded-lg text-sm"
                             style={{
                                 color: isInactive
-                                    ? "#4CA23D"
+                                    ? "#266A21"
                                     : "#C0392B",
                                 border: `1px solid ${COLORS.border}`,
                             }}

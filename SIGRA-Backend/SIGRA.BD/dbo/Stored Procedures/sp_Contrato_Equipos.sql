@@ -12,7 +12,11 @@ BEGIN
         INNER JOIN Equipo e ON e.IdEquipo = ce.IdEquipo
         INNER JOIN ModeloEquipo m ON m.IdModelo = e.IdModelo
         INNER JOIN CategoriaEquipo cat ON cat.IdCategoria = m.IdCategoria
-        WHERE ce.IdContrato = @IdContrato AND ce.FechaDevolucion IS NULL
+        INNER JOIN Contrato k ON k.IdContrato = ce.IdContrato
+        WHERE ce.IdContrato = @IdContrato
+          AND (ce.FechaDevolucion IS NULL
+               -- Devueltos por vencimiento: siguen siendo los equipos del contrato vencido.
+               OR (k.Estado = 'Vencido' AND ce.FechaDevolucion = CASE WHEN ce.FechaAsignacion > k.FechaVencimiento THEN ce.FechaAsignacion ELSE k.FechaVencimiento END))
         UNION ALL
         SELECT e.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo, cat.Nombre, e.Estado, c.FechaInicio
         FROM ContratoEquipoBorrador b

@@ -56,7 +56,7 @@ public class RecuperacionPasswordFlujo : IRecuperacionPasswordFlujo
         try
         {
             var enlace = $"{_frontendBaseUrl}/restablecer-password?token={Uri.EscapeDataString(token)}";
-            var cuerpo = $"<p>Hola {usuario.Nombre},</p><p>Recibimos una solicitud para restablecer tu contraseña de SIGRA.</p><p><a href=\"{enlace}\">Haz clic aquí para crear una nueva contraseña</a></p><p>Este enlace vence en {politica.VigenciaEnlaceMinutos} minutos y solo puede usarse una vez.</p><p>Si no solicitaste esto, ignora este correo.</p>";
+            var cuerpo = $"<p>Hola {usuario.Nombre},</p><p>Recibimos una solicitud para restablecer su contraseña de SIGRA.</p><p><a href=\"{enlace}\">Haga clic aquí para crear una nueva contraseña</a></p><p>Este enlace vence en {politica.VigenciaEnlaceMinutos} minutos y solo puede usarse una vez.</p><p>Si no solicitaste esto, ignora este correo.</p>";
             await _email.EnviarAsync(usuario.Correo, usuario.Nombre, "Recuperación de contraseña - SIGRA", cuerpo);
         }
         catch

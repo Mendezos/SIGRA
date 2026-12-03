@@ -46,7 +46,7 @@ export async function apiRequest(path, { method = "GET", body, auth = true } = {
             body: body === undefined ? undefined : esFormulario ? body : JSON.stringify(body),
         });
     } catch {
-        throw new ApiError("No se pudo conectar con el servidor. Verificá tu conexión.", { status: 0 });
+        throw new ApiError("No se pudo conectar con el servidor. Verifique su conexión.", { status: 0 });
     }
 
     const texto = await response.text();
@@ -76,15 +76,16 @@ export async function apiRequest(path, { method = "GET", body, auth = true } = {
     return data;
 }
 
-export async function apiDownload(path) {
+export async function apiDownload(path, { method = "GET", body } = {}) {
     const token = getToken();
+    const headers = { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { "Content-Type": "application/json" } : {}) };
     let response;
-    try { response = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); }
+    try { response = await fetch(`${BASE_URL}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
     catch { throw new ApiError("No se pudo conectar con el servidor.", { status: 0 }); }
     if (!response.ok) {
         const data = await response.json().catch(() => null);
         if (response.status === 401) { clearToken(); onSesionInvalida?.(data?.mensaje); }
-        throw new ApiError(data?.mensaje ?? "No se pudo generar el documento.", { status: response.status, codigo: data?.codigo });
+        throw new ApiError(data?.mensaje ?? "No se pudo generar el documento.", { status: response.status, errores: data?.errores, codigo: data?.codigo });
     }
     return response.blob();
 }
@@ -96,7 +97,7 @@ export async function apiBlob(path) {
     try {
         response = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     } catch {
-        throw new ApiError("No se pudo conectar con el servidor. Verifica tu conexión.", { status: 0 });
+        throw new ApiError("No se pudo conectar con el servidor. Verifique su conexión.", { status: 0 });
     }
 
     if (response.status === 401) {

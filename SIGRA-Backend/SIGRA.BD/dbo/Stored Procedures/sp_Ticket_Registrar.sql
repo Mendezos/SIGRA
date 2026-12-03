@@ -38,11 +38,12 @@ BEGIN
             INNER JOIN ContratoEquipo ce ON ce.IdEquipo=e.IdEquipo AND ce.FechaDevolucion IS NULL
             INNER JOIN Contrato c ON c.IdContrato=ce.IdContrato AND c.Estado IN ('Activo','Renovado','Vencido')
             WHERE c.IdCliente<>@IdCliente)
-            THROW 50004, 'Uno de los equipos está alquilado a otro cliente. Confirmá si deseás continuar con el registro.', 1;
+            THROW 50004, 'Uno de los equipos está alquilado a otro cliente. Confirme si desea continuar con el registro.', 1;
         EXEC sp_Correlativo_Siguiente 'GTST',@Numero OUTPUT;
         SET @Codigo=LOWER(REPLACE(CONVERT(VARCHAR(36),NEWID()),'-',''));
         DECLARE @Problemas VARCHAR(MAX);
         SELECT @Problemas=STRING_AGG(CONVERT(NVARCHAR(MAX),CONCAT(JSON_VALUE(j.value,'$.numeroSerie'),': ',problema.Texto)),CHAR(10)) FROM OPENJSON(@Datos,'$.equipos') j OUTER APPLY OPENJSON(j.value) WITH(Texto NVARCHAR(MAX) '$.problema') problema;
+        SET @Problemas=COALESCE(@Problemas,JSON_VALUE(@Datos,'$.motivoGira'));
         INSERT Ticket (IdCliente,TecnicoReceptor,CodigoSeguimiento,TipoServicio,Estado,FechaRecepcion,DescripcionProblema)
         VALUES (@IdCliente,NULL,@Codigo,@Tipo,'Creada',@Fecha,@Problemas);
         SET @IdTicket=SCOPE_IDENTITY();
@@ -60,7 +61,8 @@ BEGIN
         INSERT TicketEstadoHistorial (IdTicket,IdUsuario,Estado,FechaInicio) VALUES (@IdTicket,@IdUsuario,'Creada',@Fecha);
         IF @Tipo IN (N'Reparación',N'Revisión diagnóstica')
             INSERT Reparacion (IdTicket,TecnicoResponsable) VALUES (@IdTicket,NULL);
-        DECLARE @Comprobante NVARCHAR(MAX)=(SELECT @Numero AS numeroBoleta,@Codigo AS codigoSeguimiento,@Empresa AS empresa,@Contacto AS contacto,
+        DECLARE @Corto CHAR(9)=(SELECT CodigoCorto FROM Ticket WHERE IdTicket=@IdTicket);
+        DECLARE @Comprobante NVARCHAR(MAX)=(SELECT @Numero AS numeroBoleta,@Codigo AS codigoSeguimiento,@Corto AS codigoCorto,@Empresa AS empresa,@Contacto AS contacto,
             @Telefono AS telefono,@Correo AS correo,@Cargo AS cargo,@Tipo AS tipoServicio,TODATETIMEOFFSET(@Fecha,'+00:00') AS fechaRecepcion,
             (SELECT Nombre FROM Usuario WHERE IdUsuario=@IdUsuario) AS registradoPor,
             JSON_QUERY((SELECT Marca AS marca,Modelo AS modelo,Tipo AS tipo,NumeroSerie AS numeroSerie,

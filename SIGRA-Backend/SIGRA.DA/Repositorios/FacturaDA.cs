@@ -22,7 +22,7 @@ public class FacturaDA(IConexionFactory factory) : IFacturaDA
         if (cliente.IdCliente == 0)
             throw new ReglaNegocioException("El cliente seleccionado no existe o está inactivo.");
 
-        var numero = $"FA-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+        var numero = await NumeracionDocumentos.SiguienteAsync(connection, transaction, "dbo.Factura", "NumeroFactura", "FA", factura.FechaEmision.Year);
         var id = await connection.ExecuteScalarAsync<int>(
             """
             INSERT INTO dbo.Factura
@@ -66,12 +66,18 @@ public class FacturaDA(IConexionFactory factory) : IFacturaDA
         using var connection = factory.CrearConexion();
         var facturas = (await connection.QueryAsync<FacturaDto>(
             """
-            SELECT f.IdFactura, f.NumeroFactura AS Numero, c.Empresa AS Cliente,
+            SELECT f.IdFactura, f.IdCliente, f.NumeroFactura AS Numero, c.Empresa AS Cliente,
                    c.Correo AS CorreoCliente, f.Tipo, f.Fecha AS FechaEmision,
                    f.Subtotal, f.Impuesto, f.Total,
-                   CASE WHEN f.EstadoCobro = 'Vencida' THEN 'Irregular' ELSE f.EstadoCobro END AS EstadoCobro
+                   CASE WHEN f.EstadoCobro = 'Vencida' THEN 'Irregular' ELSE f.EstadoCobro END AS EstadoCobro,
+                   CASE WHEN f.EstadoCobro = 'Pagada' THEN cb.FechaCobro END AS FechaPago,
+                   ISNULL(cb.MedioPago, '') AS MetodoPago, ISNULL(cb.Referencia, '') AS ReferenciaPago,
+                   cb.FechaEsperadaPago, cb.Monto AS MontoPendiente, cb.ProximaFechaRevision,
+                   ISNULL(cb.Observacion, '') AS ObservacionCobro, ISNULL(cb.Motivo, '') AS MotivoIrregularidad
             FROM dbo.Factura f
             INNER JOIN dbo.Cliente c ON c.IdCliente = f.IdCliente
+            OUTER APPLY (SELECT TOP 1 x.FechaCobro, x.MedioPago, x.Referencia, x.Observacion, x.Monto, x.Motivo, x.FechaEsperadaPago, x.ProximaFechaRevision
+                         FROM dbo.CobroFactura x WHERE x.IdFactura = f.IdFactura ORDER BY x.IdCobro DESC) cb
             ORDER BY f.Fecha DESC, f.IdFactura DESC
             """)).ToList();
         foreach (var factura in facturas)
@@ -108,6 +114,7 @@ public class FacturaDA(IConexionFactory factory) : IFacturaDA
             UPDATE CobroFactura
             SET Monto = @Monto, FechaCobro = COALESCE(@FechaCobro, FechaCobro),
                 MedioPago = @MedioPago, Referencia = @Referencia, Observacion = @Observacion,
+                Motivo = @Motivo, FechaEsperadaPago = @FechaEsperada, ProximaFechaRevision = @ProximaRevision,
                 IdUsuario = @IdUsuario
             WHERE IdCobro = (
                 SELECT TOP 1 IdCobro FROM CobroFactura
@@ -122,6 +129,9 @@ public class FacturaDA(IConexionFactory factory) : IFacturaDA
                 MedioPago = string.IsNullOrWhiteSpace(dto.MetodoPago) ? null : dto.MetodoPago.Trim(),
                 Referencia = string.IsNullOrWhiteSpace(dto.ReferenciaPago) ? null : dto.ReferenciaPago.Trim(),
                 Observacion = string.IsNullOrWhiteSpace(dto.Observacion) ? null : dto.Observacion.Trim(),
+                Motivo = string.IsNullOrWhiteSpace(dto.Motivo) ? null : dto.Motivo.Trim(),
+                FechaEsperada = dto.FechaEsperadaPago,
+                ProximaRevision = dto.ProximaFechaRevision,
                 IdUsuario = idUsuario
             });
     }

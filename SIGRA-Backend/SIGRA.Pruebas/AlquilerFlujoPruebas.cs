@@ -39,8 +39,8 @@ public class AlquilerFlujoPruebas
         Empresa = "Hotel Los Sueños",
         Estado = estado,
         EstadoRegistrado = estado is "Cancelado" or "Vencido" ? estado : "Activo",
-        FechaInicio = DateTime.Today.AddYears(-1),
-        FechaVencimiento = vence ?? DateTime.Today.AddDays(20),
+        FechaInicio = FechaCostaRica.Hoy.AddYears(-1),
+        FechaVencimiento = vence ?? FechaCostaRica.Hoy.AddDays(20),
         MontoMensual = 85000,
         Moneda = "CRC",
         IdVendedor = vendedor
@@ -54,8 +54,8 @@ public class AlquilerFlujoPruebas
         Correo = "laura@hotel.example",
         Direccion = "Jacó, Puntarenas",
         IdPlantilla = 1,
-        FechaInicio = DateTime.Today,
-        FechaVencimiento = DateTime.Today.AddYears(1),
+        FechaInicio = FechaCostaRica.Hoy,
+        FechaVencimiento = FechaCostaRica.Hoy.AddYears(1),
         MontoMensual = 50000,
         Moneda = "CRC",
         IdVendedor = 6,
@@ -73,6 +73,23 @@ public class AlquilerFlujoPruebas
         Assert.Contains("Precio mensual", ex.Errores);
         Assert.Contains("Plantilla de contrato", ex.Errores);
         Assert.Contains("Fecha de inicio", ex.Errores);
+    }
+
+    // Corrección de la profesora (12 de noviembre): la cobertura de mantenimiento y reparación se cobra como un monto adicional.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task RegistrarContrato_con_cobertura_exige_un_monto_adicional_mayor_a_cero(int? monto)
+    {
+        var dto = ContratoValido();
+        dto.CubreReparaciones = true;
+        dto.MontoCobertura = monto;
+
+        var ex = await Assert.ThrowsAsync<ValidacionException>(() => _flujo.RegistrarContratoAsync(dto, null, 1));
+
+        Assert.Contains("Monto adicional de la cobertura", ex.Errores);
+        await _alquilerDA.DidNotReceiveWithAnyArgs().InsertarContratoAsync(default!, default!, default!, default);
     }
 
     [Fact]
@@ -180,8 +197,8 @@ public class AlquilerFlujoPruebas
         Empresa = "Hotel Los Sueños",
         Estado = "Borrador",
         EstadoRegistrado = "Borrador",
-        FechaInicio = inicio ?? DateTime.Today.AddDays(10),
-        FechaVencimiento = DateTime.Today.AddYears(1),
+        FechaInicio = inicio ?? FechaCostaRica.Hoy.AddDays(10),
+        FechaVencimiento = FechaCostaRica.Hoy.AddYears(1),
         MontoMensual = 85000,
         Moneda = "CRC",
         IdVendedor = 6
@@ -192,7 +209,7 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Editar_un_contrato_activo_se_rechaza_y_ofrece_la_renovacion()
     {
-        PrepararContrato(Contrato("Activo", DateTime.Today.AddDays(200)));
+        PrepararContrato(Contrato("Activo", FechaCostaRica.Hoy.AddDays(200)));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => _flujo.EditarContratoAsync(3, ContratoValido(), 6, true));
 
@@ -206,7 +223,7 @@ public class AlquilerFlujoPruebas
         PrepararContrato(Borrador());
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.ActivarContratoAsync(3, DateTime.Today, null, null, null, 6, true));
+            _flujo.ActivarContratoAsync(3, FechaCostaRica.Hoy, null, null, null, 6, true));
 
         Assert.Contains("Adjunte el documento firmado", ex.Message);
         await _alquilerDA.DidNotReceiveWithAnyArgs().ActivarContratoAsync(default, default, default, default!, default!, default);
@@ -220,7 +237,7 @@ public class AlquilerFlujoPruebas
         PrepararContrato(Borrador());
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.ActivarContratoAsync(3, DateTime.Today, null, nombre, Pdf, 6, true));
+            _flujo.ActivarContratoAsync(3, FechaCostaRica.Hoy, null, nombre, Pdf, 6, true));
 
         Assert.Contains("solo se aceptan documentos PDF", ex.Message);
     }
@@ -231,7 +248,7 @@ public class AlquilerFlujoPruebas
         PrepararContrato(Borrador());
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.ActivarContratoAsync(3, DateTime.Today, null, "falso.pdf", new byte[] { 1, 2, 3, 4, 5, 6 }, 6, true));
+            _flujo.ActivarContratoAsync(3, FechaCostaRica.Hoy, null, "falso.pdf", new byte[] { 1, 2, 3, 4, 5, 6 }, 6, true));
 
         Assert.Contains("solo se aceptan documentos PDF", ex.Message);
     }
@@ -239,10 +256,10 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Activar_con_fecha_de_inicio_pasada_pide_confirmar_la_fecha_real()
     {
-        PrepararContrato(Borrador(DateTime.Today.AddDays(-20)));
+        PrepararContrato(Borrador(FechaCostaRica.Hoy.AddDays(-20)));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.ActivarContratoAsync(3, DateTime.Today, null, "firmado.pdf", Pdf, 6, true));
+            _flujo.ActivarContratoAsync(3, FechaCostaRica.Hoy, null, "firmado.pdf", Pdf, 6, true));
 
         Assert.Contains("fecha real de vigencia", ex.Message);
     }
@@ -250,10 +267,10 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Activar_un_contrato_que_no_es_borrador_se_rechaza()
     {
-        PrepararContrato(Contrato("Activo", DateTime.Today.AddDays(200)));
+        PrepararContrato(Contrato("Activo", FechaCostaRica.Hoy.AddDays(200)));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.ActivarContratoAsync(3, DateTime.Today, null, "firmado.pdf", Pdf, 6, true));
+            _flujo.ActivarContratoAsync(3, FechaCostaRica.Hoy, null, "firmado.pdf", Pdf, 6, true));
 
         Assert.Contains("solo se activan contratos en borrador", ex.Message);
     }
@@ -263,9 +280,9 @@ public class AlquilerFlujoPruebas
     {
         PrepararContrato(Borrador());
 
-        await _flujo.ActivarContratoAsync(3, DateTime.Today, null, "firmado.pdf", Pdf, 6, true);
+        await _flujo.ActivarContratoAsync(3, FechaCostaRica.Hoy, null, "firmado.pdf", Pdf, 6, true);
 
-        await _alquilerDA.Received(1).ActivarContratoAsync(3, DateTime.Today, null, "firmado.pdf", Pdf, 6);
+        await _alquilerDA.Received(1).ActivarContratoAsync(3, FechaCostaRica.Hoy, null, "firmado.pdf", Pdf, 6);
         await _auditoriaDA.Received().RegistrarAsync(6, "Alquiler", "Contrato", 3, "CONTRATO_ACTIVADO", Arg.Any<string?>());
     }
 
@@ -273,7 +290,7 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Cancelar_con_condicion_de_penalizacion_sin_monto_ni_justificacion_se_rechaza()
     {
-        var contrato = Contrato("Activo", DateTime.Today.AddDays(200));
+        var contrato = Contrato("Activo", FechaCostaRica.Hoy.AddDays(200));
         contrato.Penalizacion = "Un mes de renta";
         PrepararContrato(contrato);
 
@@ -287,11 +304,11 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Cancelar_con_fecha_posterior_al_vencimiento_se_rechaza()
     {
-        var contrato = Contrato("Activo", DateTime.Today.AddDays(30));
+        var contrato = Contrato("Activo", FechaCostaRica.Hoy.AddDays(30));
         PrepararContrato(contrato);
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.CancelarContratoAsync(3, new CancelarContratoDto { Motivo = "Cierre", FechaCancelacion = DateTime.Today.AddDays(60) }, 1, true));
+            _flujo.CancelarContratoAsync(3, new CancelarContratoDto { Motivo = "Cierre", FechaCancelacion = FechaCostaRica.Hoy.AddDays(60) }, 1, true));
 
         Assert.Contains("posterior al vencimiento", ex.Message);
     }
@@ -321,10 +338,10 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Renovar_un_contrato_que_aun_no_esta_en_periodo_de_renovacion_se_rechaza()
     {
-        PrepararContrato(Contrato("Activo", DateTime.Today.AddDays(200)));
+        PrepararContrato(Contrato("Activo", FechaCostaRica.Hoy.AddDays(200)));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = DateTime.Today.AddYears(2) }, 1, true));
+            _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = FechaCostaRica.Hoy.AddYears(2) }, 1, true));
 
         Assert.Equal("El contrato aún no se encuentra en periodo de renovación.", ex.Message);
     }
@@ -335,7 +352,7 @@ public class AlquilerFlujoPruebas
         PrepararContrato(Contrato("Cancelado"));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = DateTime.Today.AddYears(2) }, 1, true));
+            _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = FechaCostaRica.Hoy.AddYears(2) }, 1, true));
 
         Assert.Equal("No es posible renovar un contrato cancelado.", ex.Message);
     }
@@ -343,7 +360,7 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Renovar_con_fecha_que_no_supera_el_vencimiento_se_rechaza()
     {
-        var contrato = Contrato("Por vencer (30 días)", DateTime.Today.AddDays(10));
+        var contrato = Contrato("Por vencer (30 días)", FechaCostaRica.Hoy.AddDays(10));
         PrepararContrato(contrato);
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
@@ -358,7 +375,7 @@ public class AlquilerFlujoPruebas
         PrepararContrato(Contrato("Por vencer (30 días)", vendedor: 99));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
-            _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = DateTime.Today.AddYears(1) }, 6, false));
+            _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = FechaCostaRica.Hoy.AddYears(1) }, 6, false));
 
         Assert.Contains("que usted registró", ex.Message);
     }
@@ -366,11 +383,11 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Renovar_valido_registra_la_renovacion_y_la_auditoria()
     {
-        PrepararContrato(Contrato("Por vencer (30 días)", DateTime.Today.AddDays(10)));
+        PrepararContrato(Contrato("Por vencer (30 días)", FechaCostaRica.Hoy.AddDays(10)));
 
         _alquilerDA.InsertarContratoAsync(default!, default!, default!, default).ReturnsForAnyArgs(3);
 
-        await _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = DateTime.Today.AddYears(1) }, 1, true);
+        await _flujo.RenovarContratoAsync(3, new RenovarContratoDto { NuevaFechaVencimiento = FechaCostaRica.Hoy.AddYears(1) }, 1, true);
 
         // La renovación crea un borrador vinculado al contrato actual; no cambia el contrato hasta activarlo con el PDF firmado.
         await _alquilerDA.Received(1).InsertarContratoAsync(Arg.Is<SIGRA.Abstracciones.Modelos.DatosContratoModel>(d => d.IdContratoOrigen == 3),
@@ -386,7 +403,7 @@ public class AlquilerFlujoPruebas
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
             _flujo.RenovarContratoAsync(3, new RenovarContratoDto
             {
-                NuevaFechaVencimiento = DateTime.Today.AddYears(1),
+                NuevaFechaVencimiento = FechaCostaRica.Hoy.AddYears(1),
                 IdsRetirar = new List<int> { 1 }
             }, 1, true));
 
@@ -397,7 +414,7 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Cancelar_sin_motivo_se_rechaza()
     {
-        PrepararContrato(Contrato("Activo", DateTime.Today.AddDays(200)));
+        PrepararContrato(Contrato("Activo", FechaCostaRica.Hoy.AddDays(200)));
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => _flujo.CancelarContratoAsync(3, new CancelarContratoDto(), 1, true));
 
@@ -420,7 +437,7 @@ public class AlquilerFlujoPruebas
     [Fact]
     public async Task Cancelar_valido_libera_equipos_y_deja_auditoria()
     {
-        PrepararContrato(Contrato("Activo", DateTime.Today.AddDays(200)));
+        PrepararContrato(Contrato("Activo", FechaCostaRica.Hoy.AddDays(200)));
 
         await _flujo.CancelarContratoAsync(3, new CancelarContratoDto { Motivo = "El cliente no continúa" }, 1, true);
 
@@ -580,7 +597,7 @@ public class AlquilerFlujoPruebas
     public async Task Contacto_repetido_en_24_horas_pide_confirmacion_y_no_se_guarda()
     {
         _alquilerDA.ObtenerContactoRecienteAsync("Marina Pez Vela")
-            .Returns(new ContactoRecienteDto { IdContacto = 4, Empresa = "Marina Pez Vela", FechaRegistro = DateTime.Now.AddHours(-3) });
+            .Returns(new ContactoRecienteDto { IdContacto = 4, Empresa = "Marina Pez Vela", FechaRegistro = FechaCostaRica.Ahora.AddHours(-3) });
 
         var resultado = await _flujo.RegistrarContactoAsync(ContactoValido(), 1);
 
@@ -615,7 +632,7 @@ public class AlquilerFlujoPruebas
             {
                 IdEquipo = 7,
                 NumeroSerieBateria = "KNB45-1",
-                FechaCambio = DateTime.Today.AddDays(2)
+                FechaCambio = FechaCostaRica.Hoy.AddDays(2)
             }, 1));
 
         Assert.Equal("La fecha del cambio no puede ser futura.", ex.Message);
@@ -628,7 +645,7 @@ public class AlquilerFlujoPruebas
         _alquilerDA.MarcarContratosVencidosAsync().Returns(0);
         _alquilerDA.ListarAlertasPendientesAsync().Returns(new List<AlertaContratoDto>
         {
-            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "30 dias", FechaVencimiento = DateTime.Today.AddDays(20) }
+            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "30 dias", FechaVencimiento = FechaCostaRica.Hoy.AddDays(20) }
         });
         _alquilerDA.ListarAdministradoresAsync().Returns(new List<AdministradorDto>());
 
@@ -645,7 +662,7 @@ public class AlquilerFlujoPruebas
         _alquilerDA.MarcarContratosVencidosAsync().Returns(0);
         _alquilerDA.ListarAlertasPendientesAsync().Returns(new List<AlertaContratoDto>
         {
-            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "90 dias", FechaVencimiento = DateTime.Today.AddDays(80), IdVendedor = 6 }
+            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "90 dias", FechaVencimiento = FechaCostaRica.Hoy.AddDays(80), IdVendedor = 6 }
         });
         _alquilerDA.ListarAdministradoresAsync().Returns(new List<AdministradorDto> { new() { IdUsuario = 1, Nombre = "Admin", Correo = "a@x.cr" } });
 
@@ -660,8 +677,8 @@ public class AlquilerFlujoPruebas
     {
         _alquilerDA.ListarAlertasPendientesAsync().Returns(new List<AlertaContratoDto>
         {
-            new() { IdContrato = 3, Empresa = "Hotel", Tipo = "30 dias", FechaVencimiento = DateTime.Today.AddDays(10), IdVendedor = 1 },
-            new() { IdContrato = 4, Empresa = "Marina", Tipo = "3 anios", FechaVencimiento = DateTime.Today.AddDays(200), IdVendedor = null }
+            new() { IdContrato = 3, Empresa = "Hotel", Tipo = "30 dias", FechaVencimiento = FechaCostaRica.Hoy.AddDays(10), IdVendedor = 1 },
+            new() { IdContrato = 4, Empresa = "Marina", Tipo = "3 anios", FechaVencimiento = FechaCostaRica.Hoy.AddDays(200), IdVendedor = null }
         });
         _alquilerDA.ListarAdministradoresAsync().Returns(new List<AdministradorDto> { new() { IdUsuario = 1, Nombre = "Admin", Correo = "a@x.cr" } });
 
@@ -677,7 +694,7 @@ public class AlquilerFlujoPruebas
     {
         _alquilerDA.ListarAlertasPendientesAsync().Returns(new List<AlertaContratoDto>
         {
-            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "30 dias", FechaVencimiento = DateTime.Today.AddDays(10), IdVendedor = 6 }
+            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "30 dias", FechaVencimiento = FechaCostaRica.Hoy.AddDays(10), IdVendedor = 6 }
         });
         _alquilerDA.ListarAdministradoresAsync().Returns(new List<AdministradorDto>());
         _notificaciones.RegistrarAsync(default, default, default!, default!, default, default, default!, default, default)
@@ -694,7 +711,7 @@ public class AlquilerFlujoPruebas
     {
         _alquilerDA.ListarAlertasPendientesAsync().Returns(new List<AlertaContratoDto>
         {
-            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "90 dias", FechaVencimiento = DateTime.Today.AddDays(80) }
+            new() { IdContrato = 3, Empresa = "Hotel", CorreoCliente = "c@hotel.example", Tipo = "90 dias", FechaVencimiento = FechaCostaRica.Hoy.AddDays(80) }
         });
         _alquilerDA.ListarAdministradoresAsync().Returns(new List<AdministradorDto>());
         _email.EnviarAsync(default!, default!, default!, default!).ReturnsForAnyArgs(Task.FromException(new InvalidOperationException("sin clave")));

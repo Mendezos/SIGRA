@@ -432,6 +432,9 @@ CROSS APPLY (SELECT TOP 1 PasswordHash FROM Usuario WHERE Correo = 'kimberly.san
 WHERE r.Nombre COLLATE Latin1_General_CI_AI = N'Vendedor / Ejecutivo de cuenta'
   AND NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Correo = 'henry.ortiz@radifaxcr.com');
 
+IF NOT EXISTS (SELECT 1 FROM dbo.ConfiguracionGiras WHERE Id=1)
+    INSERT dbo.ConfiguracionGiras (Id, MinutosJornada) VALUES (1, 480);
+
 -- Si Tomás ya existía con una contraseña de relleno que no permite iniciar sesión, se le asigna la de Ricardo.
 UPDATE t SET t.PasswordHash = r.PasswordHash, t.IntentosFallidos = 0
 FROM Usuario t

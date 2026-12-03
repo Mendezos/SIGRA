@@ -103,7 +103,7 @@ public class CotizacionFlujoPruebas
         {
             IdCotizacion = 4,
             IdProspecto = 10,
-            Fecha = DateOnly.FromDateTime(DateTime.Today),
+            Fecha = DateOnly.FromDateTime(FechaCostaRica.Hoy),
             Estado = "Borrador",
             Activa = true,
         };
@@ -156,7 +156,7 @@ public class CotizacionFlujoPruebas
         var dto = new RegistrarCotizacionDto
         {
             IdProspecto = 10,
-            Fecha = DateOnly.FromDateTime(DateTime.Today.AddDays(-1)),
+            Fecha = DateOnly.FromDateTime(FechaCostaRica.Hoy.AddDays(-1)),
             Lineas =
             [
                 new LineaCotizacionDto

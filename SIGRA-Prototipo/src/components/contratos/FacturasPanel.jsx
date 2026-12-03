@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Eye, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Download, Eye, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import Modal from "../Modal";
 import StatusBadge from "../StatusBadge";
-import { Button, FieldLabel, Notice } from "../ui";
+import { Button, FieldLabel, Notice, Paginacion } from "../ui";
 import { COLORS } from "../uiTheme";
 import {
     cambiarEstadoCobro,
     listarFacturas,
     registrarFactura,
 } from "../../services/facturasService";
+import { pdfFactura } from "../../services/facturasService";
+import { guardarArchivo } from "../../services/inicioService";
+import { Hoja, Partes, Resumen, Totales } from "./Documento";
 import { listarClientes } from "../../services/crmClientesService";
+import { listarVentasGiras } from "../../services/girasService";
 
 function fechaLocal() {
     const ahora = new Date();
@@ -23,12 +27,18 @@ function lineaVacia() {
     return { descripcion: "", cantidad: "1", precioUnitario: "" };
 }
 
+const dia = (v) => String(v ?? "").slice(0, 10).split("-").reverse().join("/");
+
 function dinero(valor) {
     return new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC" }).format(valor);
 }
 
-export default function FacturasPanel() {
+export default function FacturasPanel({ puedeCrear = false, puedeEditar = false }) {
     const [facturas, setFacturas] = useState([]);
+    const [ventasGiras, setVentasGiras] = useState([]);
+    const [errorVentasGiras, setErrorVentasGiras] = useState("");
+    const [pagina, setPagina] = useState(1);
+    const [tamano, setTamano] = useState(10);
     const [clientesDisponibles, setClientesDisponibles] = useState([]);
     const [form, setForm] = useState({
         cliente: "",
@@ -67,6 +77,13 @@ export default function FacturasPanel() {
             setCargando(false);
         }
     }
+
+    useEffect(() => {
+        let activa = true;
+        listarVentasGiras().then(ventas => { if (activa) setVentasGiras(ventas); })
+            .catch(error => { if (activa) setErrorVentasGiras(error.message); });
+        return () => { activa = false; };
+    }, []);
 
     useEffect(() => {
         let vigente = true;
@@ -139,7 +156,7 @@ export default function FacturasPanel() {
     function abrirGestionCobro(factura) {
         setFacturaAcciones(factura);
         setCobroForm({
-            estadoCobro: factura.estadoCobro === "Pagada" ? "Pagada" : "Pendiente",
+            estadoCobro: ESTADOS.includes(factura.estadoCobro) ? factura.estadoCobro : "Pendiente",
             fechaPago: factura.fechaPago ?? "",
             metodoPago: factura.metodoPago ?? "",
             referenciaPago: factura.referenciaPago ?? "",
@@ -185,19 +202,47 @@ export default function FacturasPanel() {
     const inputClass = "w-full px-3 py-2.5 rounded-lg text-sm bg-white";
     const inputStyle = { border: `1px solid ${COLORS.border}`, color: COLORS.charcoal };
 
+    const suma = (lista) => lista.reduce((n, f) => n + f.total, 0);
+    const porEstado = (e) => facturas.filter((f) => f.estadoCobro === e);
+    const resumenFacturas = [
+        { label: "Facturado en total", value: dinero(suma(facturas)), detalle: `${facturas.length} factura(s)` },
+        { label: "Cobrado", value: dinero(suma(porEstado("Pagada"))), detalle: `${porEstado("Pagada").length} pagada(s)` },
+        { label: "Pendiente o parcial", value: dinero(suma([...porEstado("Pendiente"), ...porEstado("Parcial")])), detalle: `${porEstado("Pendiente").length + porEstado("Parcial").length} sin pagar por completo`, color: "#B7791F" },
+        { label: "Irregular", value: dinero(suma(porEstado("Irregular"))), detalle: `${porEstado("Irregular").length} con problema`, color: COLORS.red },
+    ];
+
+    async function descargar(factura) {
+        try {
+            guardarArchivo(await pdfFactura(factura.idFactura), `factura-${factura.numero}.pdf`);
+        } catch (error) {
+            setMensaje({ tone: "error", text: error.message || "No se pudo generar el PDF." });
+            setFacturaDetalle(null);
+        }
+    }
+
+    const paginaSegura = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / tamano)));
+    const paginaActual = visibles.slice((paginaSegura - 1) * tamano, paginaSegura * tamano);
     return (
         <section>
+            <div className="mb-6 rounded-xl border border-gray-200 p-4">
+                <h2 className="font-semibold">Ventas registradas en giras</h2>
+                {errorVentasGiras && <Notice tone="error">{errorVentasGiras}</Notice>}
+                {!errorVentasGiras && ventasGiras.length === 0 && <p className="text-sm mt-2">No hay ventas registradas en giras.</p>}
+                {ventasGiras.map(venta => <p key={venta.idGiraVenta} className="text-sm mt-2">
+                    GIR-{venta.idGira} · {venta.cliente} · {venta.equipo} · {venta.cantidad} · {dinero(venta.monto)} · {venta.estado}
+                </p>)}
+            </div>
             {mensaje && (!registrarAbierto || mensaje.tone !== "error") && (
                 <Notice tone={mensaje.tone}>{mensaje.text}</Notice>
             )}
             <div className="mb-5 flex items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-semibold" style={{ color: COLORS.charcoal }}>Facturas registradas</h2>
-                    <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>Consultá y gestioná los estados de cobro.</p>
+                    <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>Consulte y gestione los estados de cobro.</p>
                 </div>
-                <Button variant="primary" onClick={() => setRegistrarAbierto(true)} className="inline-flex items-center gap-2 whitespace-nowrap">
+                {puedeCrear && (<Button variant="primary" onClick={() => setRegistrarAbierto(true)} className="inline-flex items-center gap-2 whitespace-nowrap">
                     <Plus size={16} /> Registrar factura
-                </Button>
+                </Button>)}
             </div>
             <div>
                 {registrarAbierto && <Modal open onClose={() => setRegistrarAbierto(false)} title="Registrar factura" subtitle="Venta, servicio o alquiler" icon={Plus} width="max-w-3xl">
@@ -244,9 +289,9 @@ export default function FacturasPanel() {
                         </div>
                         {form.lineas.map((linea, indice) => (
                             <div key={indice} className="grid grid-cols-[1fr_70px_100px_28px] gap-2 mb-2 items-end">
-                                <input required placeholder="Descripción" className={inputClass} style={inputStyle} value={linea.descripcion} onChange={(e) => actualizarLinea(indice, "descripcion", e.target.value)} />
-                                <input required min="0.01" step="0.01" type="number" placeholder="Cant." className={inputClass} style={inputStyle} value={linea.cantidad} onChange={(e) => actualizarLinea(indice, "cantidad", e.target.value)} />
-                                <input required min="0" step="0.01" type="number" placeholder="Precio" className={inputClass} style={inputStyle} value={linea.precioUnitario} onChange={(e) => actualizarLinea(indice, "precioUnitario", e.target.value)} />
+                                <input required placeholder="Descripción" aria-label={`Descripción de la línea ${indice + 1}`} className={inputClass} style={inputStyle} value={linea.descripcion} onChange={(e) => actualizarLinea(indice, "descripcion", e.target.value)} />
+                                <input required min="0.01" step="0.01" type="number" placeholder="Cant." aria-label={`Cantidad de la línea ${indice + 1}`} className={inputClass} style={inputStyle} value={linea.cantidad} onChange={(e) => actualizarLinea(indice, "cantidad", e.target.value)} />
+                                <input required min="0" step="0.01" type="number" placeholder="Precio" aria-label={`Precio unitario de la línea ${indice + 1}`} className={inputClass} style={inputStyle} value={linea.precioUnitario} onChange={(e) => actualizarLinea(indice, "precioUnitario", e.target.value)} />
                                 <button type="button" aria-label="Eliminar línea" disabled={form.lineas.length === 1} onClick={() => setForm({ ...form, lineas: form.lineas.filter((_, posicion) => posicion !== indice) })}><Trash2 size={16} color={form.lineas.length === 1 ? "#E8A6A1" : COLORS.red} /></button>
                             </div>
                         ))}
@@ -261,8 +306,9 @@ export default function FacturasPanel() {
                 </Modal>}
 
                 <div>
-                    <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-                        <div><h2 className="text-base font-semibold" style={{ color: COLORS.charcoal }}>Facturas registradas</h2><p className="text-xs mt-1" style={{ color: COLORS.muted }}>{visibles.length} registros</p></div>
+                    {!cargando && facturas.length > 0 && <Resumen items={resumenFacturas} />}
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <p className="text-xs" style={{ color: COLORS.muted }}>{visibles.length} registro(s)</p>
                         <div className="flex flex-wrap gap-2">
                             <input
                                 className="px-3 py-2 rounded-lg text-sm bg-white min-w-[220px]"
@@ -272,14 +318,15 @@ export default function FacturasPanel() {
                                 onChange={(e) => setBusqueda(e.target.value)}
                                 aria-label="Buscar facturas"
                             />
-                            <select className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}><option>Todos</option><option>Venta</option><option>Servicio</option><option>Alquiler</option></select>
-                            <select className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={filtro} onChange={(e) => setFiltro(e.target.value)}><option>Todas</option>{ESTADOS.map((estado) => <option key={estado}>{estado}</option>)}</select>
+                            <select aria-label="Filtrar por tipo" className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}><option>Todos</option><option>Venta</option><option>Servicio</option><option>Alquiler</option></select>
+                            <select aria-label="Filtrar por estado de cobro" className="px-3 py-2 rounded-lg text-sm bg-white" style={inputStyle} value={filtro} onChange={(e) => setFiltro(e.target.value)}><option>Todas</option>{ESTADOS.map((estado) => <option key={estado}>{estado}</option>)}</select>
                         </div>
                     </div>
                     <div className="overflow-x-auto rounded-xl" style={{ border: `1px solid ${COLORS.border}` }}>
-                        <table className="w-full text-sm"><thead><tr className="text-left" style={{ backgroundColor: COLORS.greenTint, color: COLORS.charcoal }}><th className="px-4 py-3">Factura</th><th className="px-4 py-3">Cliente</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Cobro</th><th className="px-4 py-3 min-w-[190px]">Acción</th></tr></thead>
-                            <tbody>{visibles.map((factura) => <tr key={factura.idFactura} style={{ borderTop: `1px solid ${COLORS.border}` }}><td className="px-4 py-3 font-medium">{factura.numero}</td><td className="px-4 py-3">{factura.cliente}</td><td className="px-4 py-3">{factura.tipo}</td><td className="px-4 py-3">{dinero(factura.total)}</td><td className="px-4 py-3"><StatusBadge value={factura.estadoCobro} /></td>                            <td className="px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Button className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2" onClick={() => setFacturaDetalle(factura)} aria-label={`Ver detalle de ${factura.numero}`} title="Ver detalle"><Eye size={15} /> <span>Detalle</span></Button><Button className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2" onClick={() => abrirGestionCobro(factura)} aria-label={`Gestionar cobro de ${factura.numero}`} title="Gestionar cobro"><MoreHorizontal size={15} /> <span>Gestionar cobro</span></Button></div></td></tr>)}</tbody>
+                        <table className="w-full text-sm"><thead><tr className="text-left" style={{ backgroundColor: COLORS.greenTint, color: COLORS.charcoal }}><th className="px-4 py-3">Factura</th><th className="px-4 py-3">Cliente</th><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Cobro</th><th className="px-4 py-3 min-w-[190px]">Acción</th></tr></thead>
+                            <tbody>{paginaActual.map((factura) => <tr key={factura.idFactura} style={{ borderTop: `1px solid ${COLORS.border}` }}><td className="px-4 py-3 font-medium">{factura.numero}</td><td className="px-4 py-3">{factura.cliente}</td><td className="px-4 py-3 whitespace-nowrap">{dia(factura.fechaEmision)}</td><td className="px-4 py-3">{factura.tipo}</td><td className="px-4 py-3">{dinero(factura.total)}</td><td className="px-4 py-3"><StatusBadge value={factura.estadoCobro} /></td>                            <td className="px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Button className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2" onClick={() => setFacturaDetalle(factura)} aria-label={`Ver detalle de ${factura.numero}`} title="Ver detalle"><Eye size={15} /> <span>Detalle</span></Button>{puedeEditar && (<Button className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2" onClick={() => abrirGestionCobro(factura)} aria-label={`Gestionar cobro de ${factura.numero}`} title="Gestionar cobro"><MoreHorizontal size={15} /> <span>Gestionar cobro</span></Button>)}</div></td></tr>)}</tbody>
                         </table>
+                        {visibles.length > 0 && <Paginacion total={visibles.length} page={paginaSegura} pageSize={tamano} onPageChange={setPagina} onPageSizeChange={(n) => { setTamano(n); setPagina(1); }} sizes={[10, 25, 50]} itemLabel="facturas" />}
                         {!cargando && visibles.length === 0 && <p className="text-sm text-center py-8" style={{ color: COLORS.muted }}>No hay facturas para este filtro.</p>}
                     </div>
                 </div>
@@ -287,18 +334,55 @@ export default function FacturasPanel() {
             <Modal
                 open={Boolean(facturaDetalle)}
                 onClose={() => setFacturaDetalle(null)}
-                title={facturaDetalle?.numero ?? "Detalle de factura"}
-                subtitle="Información completa de la factura"
+                title="Detalle de la factura"
                 icon={Eye}
-                footer={<Button onClick={() => setFacturaDetalle(null)}>Cerrar</Button>}
+                width="max-w-2xl"
+                footer={<>
+                    <Button onClick={() => setFacturaDetalle(null)}>Cerrar</Button>
+                    <Button variant="primary" onClick={() => descargar(facturaDetalle)}><Download size={14} className="inline mr-1.5" />Descargar PDF</Button>
+                </>}
             >
-                {facturaDetalle && <div className="space-y-4 text-sm">
-                    <div className="grid grid-cols-2 gap-3"><div><p style={{ color: COLORS.muted }}>Cliente</p><strong>{facturaDetalle.cliente}</strong></div><div><p style={{ color: COLORS.muted }}>Tipo</p><strong>{facturaDetalle.tipo}</strong></div><div><p style={{ color: COLORS.muted }}>Emisión</p><strong>{facturaDetalle.fechaEmision}</strong></div><div><p style={{ color: COLORS.muted }}>Estado</p><StatusBadge value={facturaDetalle.estadoCobro} /></div></div>
-                    <div className="rounded-lg p-3" style={{ backgroundColor: "#FAFCF9" }}>{facturaDetalle.lineas?.map((linea, indice) => <div key={indice} className="flex justify-between border-b last:border-0 py-2" style={{ borderColor: COLORS.border }}><span>{linea.descripcion} x {linea.cantidad}</span><strong>{dinero(linea.total ?? linea.cantidad * linea.precioUnitario)}</strong></div>)}</div>
-                    <div className="text-right space-y-1"><div>Subtotal: <strong>{dinero(facturaDetalle.subtotal)}</strong></div><div>Impuesto: <strong>{dinero(facturaDetalle.impuesto)}</strong></div><div className="text-base">Total: <strong style={{ color: COLORS.greenDark }}>{dinero(facturaDetalle.total)}</strong></div></div>
-                </div>}
+                {facturaDetalle && <Hoja tipo="Factura" numero={facturaDetalle.numero} estado={facturaDetalle.estadoCobro} fecha={dia(facturaDetalle.fechaEmision)}>
+                    <Partes items={[
+                        { label: "Facturado a", value: facturaDetalle.cliente },
+                        { label: "Correo", value: facturaDetalle.correoCliente },
+                        { label: "Tipo", value: facturaDetalle.tipo },
+                    ]} />
+                    <table className="w-full text-sm">
+                        <thead>
+                            <tr className="text-left" style={{ borderBottom: `2px solid ${COLORS.greenDark}`, color: COLORS.muted }}>
+                                <th scope="col" className="py-2 text-xs">Descripción</th>
+                                <th scope="col" className="py-2 text-xs text-right">Cant.</th>
+                                <th scope="col" className="py-2 text-xs text-right">Precio</th>
+                                <th scope="col" className="py-2 text-xs text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {(facturaDetalle.lineas ?? []).map((linea, indice) => (
+                                <tr key={indice} style={{ borderBottom: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
+                                    <td className="py-2.5 pr-3">{linea.descripcion}</td>
+                                    <td className="py-2.5 text-right tabular-nums">{linea.cantidad}</td>
+                                    <td className="py-2.5 text-right tabular-nums whitespace-nowrap">{dinero(linea.precioUnitario)}</td>
+                                    <td className="py-2.5 text-right tabular-nums whitespace-nowrap" style={{ fontWeight: 600 }}>{dinero(linea.total ?? linea.cantidad * linea.precioUnitario)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <Totales filas={[{ label: "Subtotal", value: dinero(facturaDetalle.subtotal) }, { label: "Impuesto (13%)", value: dinero(facturaDetalle.impuesto) }]}
+                        total={{ label: "Total", value: dinero(facturaDetalle.total) }} />
+                    {facturaDetalle.estadoCobro === "Irregular" && <div className="rounded-xl p-3 text-sm" style={{ backgroundColor: COLORS.redTint, color: COLORS.red }}>
+                        <p><strong>Motivo de la irregularidad:</strong> {facturaDetalle.motivoIrregularidad || "Sin motivo registrado. Use “Gestionar cobro” para anotarlo."}</p>
+                        {facturaDetalle.montoPendiente != null && <p>Monto pendiente: {dinero(facturaDetalle.montoPendiente)}</p>}
+                        {facturaDetalle.proximaFechaRevision && <p>Próxima revisión: {dia(facturaDetalle.proximaFechaRevision)}</p>}
+                    </div>}
+                    {facturaDetalle.estadoCobro === "Pagada" && facturaDetalle.fechaPago && (
+                        <p className="text-sm rounded-xl p-3" style={{ backgroundColor: COLORS.greenTint, color: COLORS.charcoal }}>
+                            Pagada el {dia(facturaDetalle.fechaPago)} · {facturaDetalle.metodoPago} · referencia {facturaDetalle.referenciaPago}
+                        </p>
+                    )}
+                </Hoja>}
             </Modal>
-            <Modal open={Boolean(facturaAcciones)} onClose={() => setFacturaAcciones(null)} title={`Gestionar cobro · ${facturaAcciones?.numero ?? ""}`} subtitle="Seleccioná el estado y completá la información correspondiente" icon={MoreHorizontal} width="max-w-xl">
+            <Modal open={Boolean(facturaAcciones)} onClose={() => setFacturaAcciones(null)} title={`Gestionar cobro · ${facturaAcciones?.numero ?? ""}`} subtitle="Seleccione el estado y complete la información correspondiente" icon={MoreHorizontal} width="max-w-xl">
                 <form onSubmit={guardarEstadoCobro} className="space-y-4">
                     <FieldLabel label="Estado de cobro">
                         <select className={inputClass} style={inputStyle} value={cobroForm.estadoCobro} onChange={(e) => setCobroForm({ ...cobroForm, estadoCobro: e.target.value })}>
@@ -307,7 +391,7 @@ export default function FacturasPanel() {
                     </FieldLabel>
                     {cobroForm.estadoCobro === "Pagada" && <div className="grid gap-4 sm:grid-cols-2">
                         <FieldLabel label="Fecha de pago"><input required type="date" max={HOY} className={inputClass} style={inputStyle} value={cobroForm.fechaPago} onChange={(e) => setCobroForm({ ...cobroForm, fechaPago: e.target.value })} /></FieldLabel>
-                        <FieldLabel label="Método de pago"><select required className={inputClass} style={inputStyle} value={cobroForm.metodoPago} onChange={(e) => setCobroForm({ ...cobroForm, metodoPago: e.target.value })}><option value="">Seleccioná un método</option><option>Transferencia bancaria</option><option>Tarjeta</option><option>Efectivo</option><option>Cheque</option><option>Sinpe Móvil</option></select></FieldLabel>
+                        <FieldLabel label="Método de pago"><select required className={inputClass} style={inputStyle} value={cobroForm.metodoPago} onChange={(e) => setCobroForm({ ...cobroForm, metodoPago: e.target.value })}><option value="">Seleccione un método</option><option>Transferencia bancaria</option><option>Tarjeta</option><option>Efectivo</option><option>Cheque</option><option>Sinpe Móvil</option></select></FieldLabel>
                         <FieldLabel label="Referencia"><input required className={inputClass} style={inputStyle} value={cobroForm.referenciaPago} onChange={(e) => setCobroForm({ ...cobroForm, referenciaPago: e.target.value })} /></FieldLabel>
                         <FieldLabel label="Observación"><input className={inputClass} style={inputStyle} value={cobroForm.observacion} onChange={(e) => setCobroForm({ ...cobroForm, observacion: e.target.value })} /></FieldLabel>
                     </div>}

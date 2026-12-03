@@ -79,7 +79,7 @@ public class CrmSeguimientosFlujo(ICrmSeguimientosDA da, ICrmCatalogosDA catalog
 
     private static string Texto(DateTime fecha) => fecha.ToString("dd/MM/yyyy HH:mm", Invariante);
 
-    private static string Cambio(string campo, string? anterior, string? nuevo) => $"{campo}: «{anterior ?? "sin dato"}» → «{nuevo ?? "sin dato"}»";
+    private static string Cambio(string campo, string? anterior, string? nuevo) => $"{campo}: «{anterior ?? "sin dato"}» -> «{nuevo ?? "sin dato"}»";
 
     private static void ValidarLongitud(string? valor, int maximo, string campo)
     {

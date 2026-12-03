@@ -272,8 +272,8 @@ export default function GirasCalendar({
                                                 }}
                                                 title={
                                                     canReschedule
-                                                        ? "Arrastrá para reprogramar o hacé clic para consultar"
-                                                        : "Hacé clic para consultar la gira"
+                                                        ? "Arrastre para reprogramar o haga clic para consultar"
+                                                        : "Haga clic para consultar la gira"
                                                 }
                                             >
                                                 <p
@@ -314,8 +314,8 @@ export default function GirasCalendar({
                     style={{ color: COLORS.muted }}
                 >
                     {canReschedule
-                        ? "Podés arrastrar una gira a otro día para reprogramarla."
-                        : "Tu rol puede consultar las giras, pero no reprogramarlas."}
+                        ? "Puede arrastrar una gira a otro día para reprogramarla."
+                        : "Su rol puede consultar las giras, pero no reprogramarlas."}
                 </p>
             </div>
         </div>

@@ -45,7 +45,7 @@ public class InventarioFlujoPruebas
         NumeroSerie = "SN-NUEVO",
         IdProveedor = 1,
         Propietario = "Radifax",
-        FechaAdquisicion = DateTime.Today,
+        FechaAdquisicion = FechaCostaRica.Hoy,
         CostoCompra = 100000
     };
 

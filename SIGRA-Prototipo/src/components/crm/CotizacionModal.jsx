@@ -11,7 +11,7 @@ import StatusBadge from "../StatusBadge";
 import { actualizarCotizacion } from "../../services/cotizacionesService";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     greenTint: "#EAF6E8",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -45,7 +45,7 @@ function fechaHoy() {
 }
 
 function erroresDeLineas(lineas) {
-    if (!lineas.length) return "Agregá al menos una línea.";
+    if (!lineas.length) return "Agregue al menos una línea.";
     if (
         lineas.some(
             (linea) =>
@@ -54,7 +54,7 @@ function erroresDeLineas(lineas) {
                 Number(linea.precioUnitario) < 0
         )
     ) {
-        return "Revisá el producto, la cantidad y el precio de cada línea.";
+        return "Revise el producto, la cantidad y el precio de cada línea.";
     }
     return "";
 }
@@ -149,6 +149,7 @@ export function CotizacionDetalleModal({
     onChangeState,
     onDeactivate,
     busy,
+    puedeEditar = false,
 }) {
     if (!cotizacion) return null;
     const siguientesEstados = SIGUIENTES_ESTADOS[cotizacion.estado] ?? [];
@@ -163,7 +164,7 @@ export function CotizacionDetalleModal({
             width="max-w-2xl"
             footer={
                 <div className="flex justify-end gap-2">
-                    {cotizacion.estado === "Borrador" && cotizacion.activa && (
+                    {puedeEditar && cotizacion.estado === "Borrador" && cotizacion.activa && (
                         <button
                             type="button"
                             onClick={onEdit}
@@ -174,7 +175,7 @@ export function CotizacionDetalleModal({
                             Editar borrador
                         </button>
                     )}
-                    {cotizacion.activa && siguientesEstados.map((estado) => (
+                    {puedeEditar && cotizacion.activa && siguientesEstados.map((estado) => (
                         <button
                             key={estado}
                             type="button"
@@ -189,7 +190,7 @@ export function CotizacionDetalleModal({
                             {estado === "Anulada" ? "Anular" : `Cambiar a ${estado}`}
                         </button>
                     ))}
-                    {cotizacion.estado === "Anulada" && cotizacion.activa && (
+                    {puedeEditar && cotizacion.estado === "Anulada" && cotizacion.activa && (
                         <button
                             type="button"
                             onClick={onDeactivate}
@@ -270,7 +271,7 @@ export function CotizacionEdicionModal({ cotizacion, prospecto, productos = [], 
         evento.preventDefault();
         const errorLineas = erroresDeLineas(lineas);
         if (!idProspecto) {
-            setError("Seleccioná un prospecto.");
+            setError("Seleccione un prospecto.");
             return;
         }
         if (errorLineas) {

@@ -13,7 +13,6 @@ import {
     canAccessModule,
     canRescheduleGiras,
     getModulePermissions,
-    getReportTypes,
 } from "../data/roleCapabilities";
 import RolesPanel from "./RolesPanel";
 import CuentasPanel from "./CuentasPanel";
@@ -33,8 +32,12 @@ import {
 import TicketsPanel from "./tickets/TicketsPanel";
 import FrecuenciasPanel from "./frecuencias/FrecuenciasPanel";
 import CrmPanel from "./crm/CrmPanel";
+import DashboardPanel from "./dashboard/DashboardPanel";
+import GirasPanel from "./giras/GirasPanel";
 import ClientesTab from "./crm/ClientesTab";
 import FrecuenciasDashboardWidget from "./frecuencias/FrecuenciasDashboardWidget";
+import Informes from "./informes/Informes";
+import { colones, useIndicadores } from "./inicio/useIndicadores";
 import FacturasPanel from "./contratos/FacturasPanel";
 import NotasCreditoPanel from "./contratos/NotasCreditoPanel";
 import EncuestasPanel from "./contratos/EncuestasPanel";
@@ -42,7 +45,7 @@ import { puedeVerResumenFrecuencias } from "./frecuencias/helpers";
 import { obtenerResumen } from "../services/cuentasService";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     greenTint: "#EAF6E8",
     charcoal: "#323232",
     muted: "#6E6E6E",
@@ -71,137 +74,6 @@ function TabSwitcher({ tabs, active, onSelect }) {
     return <Tabs tabs={tabs} active={active} onSelect={onSelect} className="mb-6" />;
 }
 
-function GenerateReportWidget({ role, onGenerate }) {
-    const options = getReportTypes(role);
-
-    const [type, setType] = useState(
-        options[0] ?? ""
-    );
-    const [period, setPeriod] = useState("");
-    const [format, setFormat] = useState("PDF");
-
-    if (options.length === 0) return null;
-
-    function handleSubmit(event) {
-        event.preventDefault();
-
-        if (!type || !period.trim()) return;
-
-        onGenerate({
-            tipo: type,
-            periodo: period.trim(),
-            formato: format,
-        });
-
-        setPeriod("");
-    }
-
-    return (
-        <form
-            onSubmit={handleSubmit}
-            className="rounded-xl p-4 mb-6 flex flex-wrap items-end gap-3"
-            style={{
-                border: `1px solid ${COLORS.border}`,
-            }}
-        >
-            <label className="block">
-                <span
-                    className="block text-xs mb-1.5"
-                    style={{ color: COLORS.charcoal }}
-                >
-                    Tipo de informe
-                </span>
-
-                <select
-                    value={type}
-                    onChange={(event) =>
-                        setType(event.target.value)
-                    }
-                    className="px-3.5 py-2.5 rounded-lg text-sm"
-                    style={{
-                        border: `1px solid ${COLORS.border}`,
-                        color: COLORS.charcoal,
-                    }}
-                >
-                    {options.map((option) => (
-                        <option
-                            key={option}
-                            value={option}
-                        >
-                            {option}
-                        </option>
-                    ))}
-                </select>
-            </label>
-
-            <label className="block">
-                <span
-                    className="block text-xs mb-1.5"
-                    style={{ color: COLORS.charcoal }}
-                >
-                    Período
-                </span>
-
-                <input
-                    value={period}
-                    onChange={(event) =>
-                        setPeriod(event.target.value)
-                    }
-                    placeholder="Ej. Agosto 2026"
-                    className="px-3.5 py-2.5 rounded-lg text-sm"
-                    style={{
-                        border: `1px solid ${COLORS.border}`,
-                        color: COLORS.charcoal,
-                    }}
-                />
-            </label>
-
-            <label className="block">
-                <span
-                    className="block text-xs mb-1.5"
-                    style={{ color: COLORS.charcoal }}
-                >
-                    Formato
-                </span>
-
-                <select
-                    value={format}
-                    onChange={(event) =>
-                        setFormat(event.target.value)
-                    }
-                    className="px-3.5 py-2.5 rounded-lg text-sm"
-                    style={{
-                        border: `1px solid ${COLORS.border}`,
-                        color: COLORS.charcoal,
-                    }}
-                >
-                    <option>PDF</option>
-                    <option>Excel</option>
-                </select>
-            </label>
-
-            <button
-                type="submit"
-                className="px-4 py-2.5 rounded-lg text-sm font-medium"
-                style={{
-                    backgroundColor: COLORS.green,
-                    color: "#FFFFFF",
-                    border: "none",
-                }}
-            >
-                Generar informe
-            </button>
-
-            <p
-                className="w-full text-xs mt-1"
-                style={{ color: COLORS.muted }}
-            >
-                El informe generado aparecerá en el listado de informes disponibles para tu rol.
-            </p>
-        </form>
-    );
-}
-
 function LimitedRentalNotice() {
     return (
         <div
@@ -225,7 +97,7 @@ function LimitedRentalNotice() {
                 className="text-xs mt-1"
                 style={{ color: COLORS.muted }}
             >
-                Como técnico podés consultar los equipos
+                Como técnico puede consultar los equipos
                 alquilados y sus fechas. La creación,
                 renovación o cancelación del contrato
                 corresponde a otros roles.
@@ -317,6 +189,49 @@ function TemplateDocumentModal({
     );
 }
 
+function ModuleLayout({ module, Icon, children }) {
+    return (
+        <main className="flex-1 min-w-0 px-5 pt-24 pb-28 md:px-10 md:pt-10 md:pb-28 overflow-x-auto">
+            <div className="flex items-start justify-between mb-1">
+                <div className="flex items-center gap-3">
+                    <div
+                        className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                        style={{
+                            backgroundColor:
+                                COLORS.greenTint,
+                        }}
+                    >
+                        <Icon
+                            size={18}
+                            color={COLORS.green}
+                        />
+                    </div>
+
+                    <div>
+                        <h1
+                            className="text-xl"
+                            style={{
+                                color: COLORS.charcoal,
+                                fontWeight: 600,
+                            }}
+                        >
+                            {module.label}
+                        </h1>
+
+                        <p
+                            className="text-xs mt-0.5"
+                            style={{ color: COLORS.muted }}
+                        >
+                            {module.subtitle}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {children}
+        </main>
+    );
+}
+
 export default function ModuleView({
     module,
     Icon,
@@ -324,6 +239,7 @@ export default function ModuleView({
     moduleData,
     onModuleDataChange,
     navTarget,
+    onNavigate,
 }) {
     const hasTabs =
         Array.isArray(module.tabs) &&
@@ -365,6 +281,9 @@ export default function ModuleView({
             vigente = false;
         };
     }, [esAdminUsuarios, resumenVersion]);
+
+    // Encabezados de Contratos y Clientes: salen de la base de datos; sin respuesta quedan como "Sin datos".
+    const { datos: indicadores } = useIndicadores(module.id === "contratos" || module.id === "clientes");
 
     const permissions = getModulePermissions(
         user.role,
@@ -436,12 +355,20 @@ export default function ModuleView({
                             className="text-sm mt-1"
                             style={{ color: COLORS.muted }}
                         >
-                            Tu rol no tiene acceso a este
+                            Su rol no tiene acceso a este
                             módulo.
                         </p>
                     </div>
                 </div>
             </main>
+        );
+    }
+
+    if (module.id === "giras") {
+        return (
+            <ModuleLayout module={module} Icon={Icon}>
+                <GirasPanel user={user} onNavigate={onNavigate} />
+            </ModuleLayout>
         );
     }
 
@@ -452,6 +379,7 @@ export default function ModuleView({
         module.id !== "alquiler" &&
         module.id !== "frecuencias" &&
         module.id !== "crm" &&
+        module.id !== "dashboard" &&
         (module.id !== "usuarios" || !!resumenUsuarios) &&
         (!module.metricsRoles ||
             module.metricsRoles.includes(user.role));
@@ -475,6 +403,22 @@ export default function ModuleView({
                 value: String(resumenUsuarios.sesionesHoy),
                 hint: "Inicios de sesión de hoy",
             },
+        ];
+    }
+    const f = indicadores?.facturacion;
+    const c = indicadores?.clientes;
+    if (module.id === "contratos" && f) {
+        displayMetrics = [
+            { label: "Facturado este mes", value: f.facturasMes === 0 ? "Sin datos" : colones(f.totalMes), hint: `${f.facturasMes} factura(s) emitida(s)` },
+            { label: "Equipos en garantía", value: String(f.equiposEnGarantia) },
+            { label: "Pagos pendientes", value: String(f.pagosPendientes), hint: "Facturas sin pagar" },
+        ];
+    }
+    if (module.id === "clientes" && c) {
+        displayMetrics = [
+            { label: "Clientes activos", value: String(c.activos) },
+            { label: "Con contrato vigente", value: String(c.conContrato) },
+            { label: "Nuevos este trimestre", value: String(c.nuevosTrimestre) },
         ];
     }
     let rowFilter;
@@ -519,34 +463,6 @@ export default function ModuleView({
                 value: String(assignedRows.length),
             },
         ];
-    }
-
-    if (module.id === "dashboard") {
-        rowFilter = (row) =>
-            !row.rolesVisibles ||
-            row.rolesVisibles.includes(user.role);
-    }
-
-    function handleGenerateReport({
-        tipo,
-        periodo,
-        formato,
-    }) {
-        const newReport = {
-            id: `${tipo} — ${periodo}`,
-            tipo,
-            periodo,
-            formato,
-            estado: "Generado",
-            rolesVisibles: [user.role],
-            creadoPor: user.name,
-            activo: true,
-        };
-
-        setSingleRows((rows) => [
-            newReport,
-            ...rows,
-        ]);
     }
 
     function handleCreateFromTemplate(values) {
@@ -645,10 +561,7 @@ export default function ModuleView({
                 {puedeVerResumenFrecuencias(user) && (
                     <FrecuenciasDashboardWidget />
                 )}
-                <GenerateReportWidget
-                    role={user.role}
-                    onGenerate={handleGenerateReport}
-                />
+                <div className="max-w-xl"><Informes /></div>
             </>
         );
     }
@@ -661,42 +574,7 @@ export default function ModuleView({
     }
 
     return (
-        <main className="flex-1 min-w-0 px-5 pt-24 pb-28 md:px-10 md:pt-10 md:pb-28 overflow-x-auto">
-            <div className="flex items-start justify-between mb-1">
-                <div className="flex items-center gap-3">
-                    <div
-                        className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-                        style={{
-                            backgroundColor:
-                                COLORS.greenTint,
-                        }}
-                    >
-                        <Icon
-                            size={18}
-                            color={COLORS.green}
-                        />
-                    </div>
-
-                    <div>
-                        <h1
-                            className="text-xl"
-                            style={{
-                                color: COLORS.charcoal,
-                                fontWeight: 600,
-                            }}
-                        >
-                            {module.label}
-                        </h1>
-
-                        <p
-                            className="text-xs mt-0.5"
-                            style={{ color: COLORS.muted }}
-                        >
-                            {module.subtitle}
-                        </p>
-                    </div>
-                </div>
-            </div>
+        <ModuleLayout module={module} Icon={Icon}>
 
             {showMetrics && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 mt-6">
@@ -832,6 +710,10 @@ export default function ModuleView({
                         <PlantillasTab canAdministrar={puedeAdministrarPlantillas(user)} />
                     ) : module.id === "contratos" &&
                       currentTab.key === "contratos" ? (
+                        <>
+                        <p className="text-xs mb-3" style={{ color: COLORS.muted }}>
+                            Son los mismos contratos de “Alquiler de radios y repetidoras”. Aquí se administran junto con sus plantillas y facturas.
+                        </p>
                         <ContratosTab
                             canRegister={puedeRegistrarContrato(user)}
                             canAsignarRadio={puedeAsignarRadio(user)}
@@ -841,6 +723,7 @@ export default function ModuleView({
                             canVerAuditoria={puedeVerAuditoria(user)}
                             esAdmin={esAdministrador(user)}
                         />
+                        </>
                     ) : module.id === "usuarios" &&
                       currentTab.key === "cuentas" ? (
                         <CuentasPanel
@@ -849,14 +732,13 @@ export default function ModuleView({
                         />
                     ) : module.id === "contratos" &&
                       currentTab.key === "facturas" ? (
-                        <FacturasPanel
-                        />
+                        <FacturasPanel puedeCrear={permissions.create} puedeEditar={permissions.edit} />
                     ) : module.id === "contratos" &&
                       currentTab.key === "notasCredito" ? (
-                        <NotasCreditoPanel />
+                        <NotasCreditoPanel puedeCrear={permissions.create} />
                     ) : module.id === "contratos" &&
                       currentTab.key === "encuestas" ? (
-                        <EncuestasPanel />
+                        <EncuestasPanel puedeCrear={permissions.create} />
                     ) : (
                     <EntityPanel
                         key={currentTab.key}
@@ -900,6 +782,8 @@ export default function ModuleView({
                 <AlquilerPanel user={user} navTarget={navTarget} />
             ) : module.id === "frecuencias" ? (
                 <FrecuenciasPanel user={user} navTarget={navTarget} />
+            ) : module.id === "dashboard" ? (
+                <DashboardPanel reportes={extraContent} onNavegar={onNavigate} puedeRegistrarBateria={puedeAsignarRadio(user)} correoUsuario={user.correo} />
             ) : module.id === "crm" ? (
                 <CrmPanel user={user} navTarget={navTarget} />
             ) : module.id === "clientes" ? (
@@ -1134,6 +1018,6 @@ export default function ModuleView({
                     </div>
                 )}
             </Modal>
-        </main>
+        </ModuleLayout>
     );
 }

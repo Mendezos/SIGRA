@@ -37,10 +37,10 @@ export default function TrabajoTicketModal({ boleta, onClose, onSaved }) {
         return <FieldLabel label={label}><textarea className={inputClass + " w-full"} style={inputStyle} rows={3} maxLength={5000} value={trabajo[key] ?? ""} required={required} disabled={guardando || facturada} onChange={e => campo(key, e.target.value)} /></FieldLabel>;
     }
     return (<>
-        <Modal open icon={Wrench} title={`Trabajo técnico - boleta ${boleta.numeroBoleta}`} subtitle="Guardá avances como borrador o confirmá el cierre definitivo." onClose={() => { if (!guardando) { if (confirmar) setConfirmar(null); else onClose(); } }} width="max-w-3xl"
+        <Modal open icon={Wrench} title={`Trabajo técnico - boleta ${boleta.numeroBoleta}`} subtitle="Guarde avances como borrador o confirme el cierre definitivo." onClose={() => { if (!guardando) { if (confirmar) setConfirmar(null); else onClose(); } }} width="max-w-3xl"
             footer={<><Button variant="ghost" disabled={guardando} onClick={onClose}>Cancelar</Button>{!facturada && <Button disabled={guardando} onClick={() => guardar("borrador")}>Guardar borrador</Button>}<Button variant="primary" disabled={guardando} type="submit" form="trabajo-ticket">{guardando ? "Guardando..." : "Cerrar boleta"}</Button></>}>
             {error && <Notice tone="error">{error}</Notice>}
-            {facturada && <Notice>La factura está confirmada. Los datos están protegidos; podés completar el cierre.</Notice>}
+            {facturada && <Notice>La factura está confirmada. Los datos están protegidos; puede completar el cierre.</Notice>}
             {boleta.esReparacion && !facturada && <div className="mb-4"><RepuestosUsados boleta={boleta} editable /></div>}
             <form id="trabajo-ticket" onSubmit={pedirCierre} className="space-y-4">
                 <fieldset disabled={guardando || facturada} className="space-y-4">
@@ -56,7 +56,7 @@ export default function TrabajoTicketModal({ boleta, onClose, onSaved }) {
                     {texto("detallesTrabajo", "Detalles del trabajo" + (!boleta.esReparacion ? " *" : ""), !boleta.esReparacion)}
                     {texto("observaciones", "Observaciones generales")}
                     {garantia ? <section className="p-4 bg-[#EAF6E8] rounded-xl space-y-3"><p className="text-sm">El caso quedará registrado automáticamente en la bitácora de garantías.</p><div className="grid sm:grid-cols-2 gap-3">{[["proveedor", "Proveedor *", 150], ["casoProveedor", "Número de caso del proveedor *", 100]].map(([key, label, max]) => <FieldLabel key={key} label={label}><input className={inputClass + " w-full"} style={inputStyle} required maxLength={max} value={trabajo[key] ?? ""} onChange={e => campo(key, e.target.value)} /></FieldLabel>)}</div></section> : <section className="border border-[#E3E3E3] rounded-xl p-4 space-y-3">
-                        {cubierto && <p className="text-sm text-[#4CA23D]">Los equipos tienen cobertura de reparación por contrato. La factura es necesaria si hay un cobro adicional.</p>}
+                        {cubierto && <p className="text-sm text-[#266A21]">Los equipos tienen cobertura de reparación por contrato. La factura es necesaria si hay un cobro adicional.</p>}
                         <label className="text-sm flex gap-2 items-center"><input type="checkbox" checked={cobra} disabled={boleta.esReparacion && trabajo.resolucion === "Reparado" && !cubierto} onChange={e => campo("tieneCobro", e.target.checked)} />Este servicio tiene un cobro</label>
                         {cobra && <div className="grid sm:grid-cols-2 gap-3"><FieldLabel label="Número de factura *"><input className={inputClass + " w-full"} style={inputStyle} required maxLength={30} value={trabajo.numeroFactura ?? ""} onChange={e => campo("numeroFactura", e.target.value)} /></FieldLabel><FieldLabel label="Monto en colones *"><input className={inputClass + " w-full"} style={inputStyle} type="number" required min="0.01" max="9999999999.99" step="0.01" value={trabajo.monto} onChange={e => campo("monto", e.target.value)} /></FieldLabel></div>}
                         {cobra && <Button onClick={() => { const form = document.getElementById("trabajo-ticket"); if (form.reportValidity()) setConfirmar("factura"); }}>Confirmar factura emitida</Button>}
@@ -65,7 +65,7 @@ export default function TrabajoTicketModal({ boleta, onClose, onSaved }) {
             </form>
         </Modal>
         <ConfirmModal open={!!confirmar} title={confirmar === "factura" ? "Confirmar factura emitida" : "Cerrar boleta"}
-            message={confirmar === "factura" ? "Confirmá que la factura ya fue emitida. Los datos quedarán protegidos y su corrección corresponderá a facturación." : "Se guardará la resolución final de todos los equipos y la boleta quedará de solo lectura."}
+            message={confirmar === "factura" ? "Confirme que la factura ya fue emitida. Los datos quedarán protegidos y su corrección corresponderá a facturación." : "Se guardará la resolución final de todos los equipos y la boleta quedará de solo lectura."}
             confirmLabel={guardando ? "Guardando..." : "Confirmar"} onCancel={() => !guardando && setConfirmar(null)} onConfirm={() => !guardando && guardar(confirmar)} />
     </>);
 }

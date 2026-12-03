@@ -7,7 +7,7 @@ import DetailPanel from "./DetailPanel";
 import { Notice } from "./ui";
 
 const COLORS = {
-    green: "#5EB453",
+    green: "#2F7D28",
     white: "#FFFFFF",
 };
 

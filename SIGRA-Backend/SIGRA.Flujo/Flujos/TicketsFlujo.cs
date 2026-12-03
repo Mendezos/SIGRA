@@ -21,7 +21,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
         var actor = await da.AccesoAsync(idUsuario) ?? throw new SesionInvalidaException("La cuenta o su rol ya no están activos.");
         ReglasTickets.Exigir(actor.Interno, "Esta consulta está disponible únicamente para usuarios internos de Radifax.");
         var permitido = permiso switch { "Escritura" => actor.Escritura, "Edicion" => actor.Edicion, "Eliminacion" => actor.Eliminacion, _ => actor.Lectura };
-        ReglasTickets.Exigir(soloInterno || permitido || ReglasTickets.Administrador(actor), "Tu rol no tiene permiso para realizar esta operación.");
+        ReglasTickets.Exigir(soloInterno || permitido || ReglasTickets.Administrador(actor), "Su rol no tiene permiso para realizar esta operación.");
         return actor;
     }
 
@@ -62,14 +62,14 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     public async Task<SeguimientoTicketDto> SeguimientoAsync(string codigo, int idUsuario)
     {
         await Actor(idUsuario, soloInterno: true);
-        if (!Guid.TryParseExact(codigo, "N", out var guid)) throw new ReglaNegocioException("El código ingresado no es válido");
-        return await da.SeguimientoAsync(guid.ToString("N")) ?? throw new ReglaNegocioException("El código ingresado no es válido");
+        var buscado = ReglasTickets.CodigoBuscado(codigo) ?? throw new ReglaNegocioException("El código ingresado no es válido");
+        return await da.SeguimientoAsync(buscado) ?? throw new ReglaNegocioException("El código ingresado no es válido");
     }
 
     public async Task<List<SeguimientoTicketDto>> SeguimientoClienteAsync(string empresa, int idUsuario)
     {
         await Actor(idUsuario, soloInterno: true);
-        if (string.IsNullOrWhiteSpace(empresa) || empresa.Trim().Length < 2) throw new ReglaNegocioException("Ingresá al menos dos letras del nombre del cliente.");
+        if (string.IsNullOrWhiteSpace(empresa) || empresa.Trim().Length < 2) throw new ReglaNegocioException("Ingrese al menos dos letras del nombre del cliente.");
         return await da.SeguimientoClienteAsync(empresa.Trim());
     }
 
@@ -142,7 +142,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
                 o.NumeroSerie == e.NumeroSerie && o.Marca == e.Marca && o.Modelo == e.Modelo && o.Tipo == e.Tipo && o.Especialidad == e.Especialidad && o.Problema == e.Problema));
             ReglasTickets.Exigir(generalesIguales && equiposIguales, "El técnico puede editar los accesorios y datos técnicos; los datos de empresa y contacto corresponden a recepción o coordinación.");
         }
-        else ReglasTickets.Exigir(ReglasTickets.Recepcionista(a) || ReglasTickets.Gestion(a), "Tu rol no puede editar los datos generales.");
+        else ReglasTickets.Exigir(ReglasTickets.Recepcionista(a) || ReglasTickets.Gestion(a), "Su rol no puede editar los datos generales.");
         if (dto.TipoServicio != actual.TipoServicio && (actual.Estado != "Creada" || actual.IdTecnicoAsignado is not null))
             throw new ReglaNegocioException("El tipo de servicio solo puede corregirse en una boleta creada sin asignar.");
         await ValidarClienteEquipos(dto);
@@ -179,6 +179,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
         ReglasTickets.Exigir(ReglasTickets.Gestion(a), "Solo el coordinador o administrador puede asignar y reasignar técnicos.");
         if (!dto.IdTecnico.HasValue) throw new ReglaNegocioException("Debe seleccionar un técnico responsable");
         if (actual.Estado == "En proceso" && !actual.EsReparacion) throw new ReglaNegocioException("El mantenimiento solo puede reasignarse antes de iniciar el trabajo.");
+        if (dto.FechaEstimada.HasValue) ReglasTickets.ValidarPlazo(dto.FechaEstimada.Value, reloj.GetUtcNow());
         return await Cambiar(actual, dto.Version, idUsuario, "Asignar", new { dto.IdTecnico, dto.ConfirmarSobrecarga,
             fechaEstimada = dto.FechaEstimada.HasValue ? ReglasTickets.FechaManual(dto.FechaEstimada.Value) : (DateTimeOffset?)null });
     }
@@ -197,7 +198,8 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     {
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual); Responsable(a, actual);
         if (actual.Estado != "Asignada") throw new ReglaNegocioException("Solo se puede iniciar una boleta asignada.");
-        if (!actual.FechaRecepcionFisica.HasValue) throw new ReglaNegocioException("Primero debe confirmarse la recepción física de los equipos.");
+        if (!actual.FechaRecepcionFisica.HasValue && !actual.IdGiraOrigen.HasValue)
+            throw new ReglaNegocioException("Primero debe confirmarse la recepción física de los equipos.");
         return await Cambiar(actual, dto.Version, idUsuario, "Iniciar", new { });
     }
 
@@ -213,7 +215,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     public async Task<TicketDetalleDto> GuardarTrabajoAsync(int idTicket, GuardarTrabajoTicketDto dto, int idUsuario)
     {
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual); Responsable(a, actual);
-        if (actual.Estado != "En proceso") throw new ReglaNegocioException("Iniciá el trabajo antes de guardar hallazgos o el borrador de cierre.");
+        if (actual.Estado != "En proceso") throw new ReglaNegocioException("Inicie el trabajo antes de guardar hallazgos o el borrador de cierre.");
         ReglasTickets.ValidarTrabajo(dto.Trabajo, actual.EsReparacion, false, false);
         return await Cambiar(actual, dto.Version, idUsuario, "Borrador", new { dto.Trabajo }, "Campos técnicos actualizados: hallazgos, acciones, etapa y borrador de cierre");
     }
@@ -229,13 +231,13 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     private async Task ValidarUsoRepuestosAsync(int idTicket, int idUsuario)
     {
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual); Responsable(a, actual);
-        if (actual.Estado != "En proceso") throw new ReglaNegocioException("Iniciá el trabajo antes de registrar los repuestos usados.");
+        if (actual.Estado != "En proceso") throw new ReglaNegocioException("Inicie el trabajo antes de registrar los repuestos usados.");
     }
 
     public async Task<List<RepuestoTicketDto>> UsarRepuestoAsync(int idTicket, UsarRepuestoTicketDto dto, int idUsuario)
     {
         await ValidarUsoRepuestosAsync(idTicket, idUsuario);
-        if (dto.IdRepuesto < 1) throw new ReglaNegocioException("Seleccioná el repuesto que se usó.");
+        if (dto.IdRepuesto < 1) throw new ReglaNegocioException("Seleccione el repuesto que se usó.");
         if (dto.Cantidad is < 1 or > 1000) throw new ReglaNegocioException("La cantidad de repuestos debe estar entre 1 y 1000.");
         await da.UsarRepuestoAsync(idTicket, dto, idUsuario);
         return await da.RepuestosUsadosAsync(idTicket);
@@ -252,8 +254,8 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     {
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual); Responsable(a, actual);
         if (actual.EsReparacion) throw new ReglaNegocioException("La boleta ya tiene una reparación asociada.");
-        if (actual.Estado != "En proceso") throw new ReglaNegocioException("Iniciá la revisión antes de derivar el equipo a reparación.");
-        if (actual.Equipos.Any(e => e.Problema.Trim().Length < 10)) throw new ReglaNegocioException("Completá la descripción de la falla con al menos 10 caracteres antes de generar la reparación.");
+        if (actual.Estado != "En proceso") throw new ReglaNegocioException("Inicie la revisión antes de derivar el equipo a reparación.");
+        if (actual.Equipos.Any(e => e.Problema.Trim().Length < 10)) throw new ReglaNegocioException("Complete la descripción de la falla con al menos 10 caracteres antes de generar la reparación.");
         return await Cambiar(actual, dto.Version, idUsuario, "Derivar", new { });
     }
 
@@ -300,7 +302,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     private async Task<TicketDetalleDto> Cambiar(TicketDetalleDto actual, string version, int idUsuario, string operacion, object datos, string? resumen = null)
     {
         var bytes = ReglasTickets.Version(version);
-        if (actual.Version != version) throw new ConflictoDatosException("Otra persona actualizó la boleta. Actualizá el detalle antes de guardar.");
+        if (actual.Version != version) throw new ConflictoDatosException("Otra persona actualizó la boleta. Actualice el detalle antes de guardar.");
         await da.CambiarAsync(new() { IdTicket = actual.IdTicket, IdUsuario = idUsuario, Operacion = operacion, Version = bytes,
             Datos = JsonSerializer.Serialize(datos, Json), Antes = JsonSerializer.Serialize(ResumenAuditoria(actual), Json), Resumen = resumen });
         return await Ticket(actual.IdTicket);
@@ -339,7 +341,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     {
         var a = await Actor(idUsuario, "Edicion"); ReglasTickets.Exigir(ReglasTickets.Gestion(a), "Solo coordinación o administración puede agregar un seguimiento de garantía.");
         dto.Estado = ReglasTickets.Canonico(dto.Estado, ["En trámite", "Resuelto por el proveedor", "Rechazado por el proveedor"], "estado de garantía");
-        if (string.IsNullOrWhiteSpace(dto.Nota) || dto.Nota.Length > 1000) throw new ReglaNegocioException("Agregá una nota de hasta 1000 caracteres.");
+        if (string.IsNullOrWhiteSpace(dto.Nota) || dto.Nota.Length > 1000) throw new ReglaNegocioException("Agregue una nota de hasta 1000 caracteres.");
         dto.Nota = dto.Nota.Trim(); await da.AgregarSeguimientoAsync(idGarantia, dto, idUsuario);
     }
 
@@ -355,21 +357,21 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     {
         var a = await Actor(idUsuario);
         ReglasTickets.Exigir(ReglasTickets.Recepcionista(a) || ReglasTickets.Gestion(a), "El envío del comprobante corresponde a recepción o coordinación.");
-        if (!dto.Confirmado) throw new ReglaNegocioException("Confirmá la dirección de correo antes de enviar el comprobante.");
-        if (!ReglasTickets.CorreoValido(dto.Correo.Trim())) throw new ReglaNegocioException("El correo está vacío o no es válido. Podés imprimir el comprobante.");
+        if (!dto.Confirmado) throw new ReglaNegocioException("Confirme la dirección de correo antes de enviar el comprobante.");
+        if (!ReglasTickets.CorreoValido(dto.Correo.Trim())) throw new ReglaNegocioException("El correo está vacío o no es válido. Puede imprimir el comprobante.");
         var t = await Ticket(idTicket); var archivo = await ComprobanteAsync(idTicket, idUsuario);
         var idCorreo = await notificaciones.EncolarCorreoAsync(new() { Destinatario = dto.Correo.Trim(), Nombre = t.Contacto,
-            Asunto = "RADIFAX - Comprobante de boleta " + t.NumeroBoleta, Cuerpo = "Adjuntamos el comprobante original de recepción de tus equipos. Conservá el número y el código de seguimiento.",
+            Asunto = "RADIFAX - Comprobante de boleta " + t.NumeroBoleta, Cuerpo = "Adjuntamos el comprobante original de recepción de sus equipos. Conserve el número y el código de seguimiento.",
             AdjuntosJson = JsonSerializer.Serialize(new[] { new AdjuntoCorreoDto { Nombre = archivo.Nombre, TipoContenido = archivo.TipoContenido, Contenido = archivo.Contenido } }, Json) });
-        if (!await correos.EnviarAhoraAsync(idCorreo)) throw new ReglaNegocioException("El correo no pudo enviarse ahora y quedó pendiente de reintento. Podés imprimir el comprobante.");
+        if (!await correos.EnviarAhoraAsync(idCorreo)) throw new ReglaNegocioException("El correo no pudo enviarse ahora y quedó pendiente de reintento. Puede imprimir el comprobante.");
     }
 
     public async Task<ArchivoExportadoDto> ExportarHistorialAsync(FiltroHistorialTicketsDto filtro, string formato, int idUsuario)
     {
         var a = await Actor(idUsuario);
-        ReglasTickets.Exigir(ReglasTickets.Gestion(a) || ReglasTickets.Tecnico(a) || ReglasTickets.Recepcionista(a), "Tu rol no tiene acceso a esta exportación.");
+        ReglasTickets.Exigir(ReglasTickets.Gestion(a) || ReglasTickets.Tecnico(a) || ReglasTickets.Recepcionista(a), "Su rol no tiene acceso a esta exportación.");
         if (ReglasTickets.Recepcionista(a) && filtro.IdTicket is null && filtro.IdCliente is null && string.IsNullOrWhiteSpace(filtro.NumeroSerie))
-            throw new ReglaNegocioException("Seleccioná una boleta, cliente o equipo antes de exportar.");
+            throw new ReglaNegocioException("Seleccione una boleta, cliente o equipo antes de exportar.");
         var filas = await HistorialAsync(filtro, idUsuario);
         return exportacion.Tabla("RADIFAX - Historial de servicio técnico", ["Fecha", "Boleta", "Servicio", "Técnico", "Resolución", "Observaciones"],
             filas.Select(f => (IReadOnlyList<string>)new[] { Fecha(f.Fecha), f.NumeroBoleta.ToString(Cultura), f.TipoServicio, f.Tecnico ?? "Sin asignar", f.Resolucion ?? "Sin resolución", f.Observaciones ?? "Sin registro" }).ToList(), formato, "bitacora-servicio-tecnico");

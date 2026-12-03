@@ -86,6 +86,7 @@ public class CuentaDto
     public DateTime? BloqueadoHasta { get; set; }
     public DateTime? FechaCreacion { get; set; }
     public DateTime? UltimoAcceso { get; set; }
+    public string? PosibleDuplicado { get; set; }
 }
 
 public class RolCuentaDto

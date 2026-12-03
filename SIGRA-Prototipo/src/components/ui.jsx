@@ -33,7 +33,7 @@ export function Button({ variant = "secondary", className = "", style, children,
     return (
         <button
             type="button"
-            className={`px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-[filter,box-shadow] hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5EB453] ${className}`}
+            className={`px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-[filter,box-shadow] hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F7D28] ${className}`}
             style={{ ...VARIANTS[variant], ...style }}
             {...props}
         >
@@ -82,7 +82,7 @@ export function Tabs({ tabs, active, onSelect, className = "mb-5", label }) {
                         role="tab"
                         aria-selected={activa}
                         onClick={() => onSelect(tab.key)}
-                        className="pb-3 pt-1 text-sm whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#5EB453]"
+                        className="pb-3 pt-1 text-sm whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2F7D28]"
                         style={{
                             color: activa ? COLORS.greenDark : COLORS.muted,
                             fontWeight: activa ? 600 : 400,
@@ -222,9 +222,9 @@ export function DetailGrid({ title, items }) {
 }
 
 const PILL_TONES = {
-    positive: { backgroundColor: "#EAF6E8", color: "#4CA23D" },
+    positive: { backgroundColor: "#EAF6E8", color: "#266A21" },
     negative: { backgroundColor: "#FCEBEB", color: "#C0392B" },
-    warning: { backgroundColor: "#FBF3DE", color: "#9C7A17" },
+    warning: { backgroundColor: "#FBF3DE", color: "#7A5E10" },
     neutral: { backgroundColor: "#F1F1F1", color: "#6E6E6E" },
 };
 
