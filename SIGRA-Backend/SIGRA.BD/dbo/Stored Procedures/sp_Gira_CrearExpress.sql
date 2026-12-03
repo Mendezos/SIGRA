@@ -9,15 +9,15 @@ BEGIN
         DECLARE @Bloqueo INT, @IdGira INT, @IdTicket INT, @Datos NVARCHAR(MAX), @Solicitud UNIQUEIDENTIFIER=NEWID(),
                 @Empresa NVARCHAR(150), @Contacto NVARCHAR(150), @Telefono NVARCHAR(20), @Correo NVARCHAR(150);
         EXEC @Bloqueo=sp_getapplock @Resource='SIGRA_Gira_Crear',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
-        IF @Bloqueo<0 THROW 50002, 'No se pudo reservar la planificación. Intentá nuevamente.', 1;
+        IF @Bloqueo<0 THROW 50002, 'No se pudo reservar la planificación. Intente nuevamente.', 1;
         SELECT @Empresa=Empresa,@Contacto=COALESCE(NULLIF(Contacto,''),Empresa),
             @Telefono=COALESCE(NULLIF(Telefono,''),'Sin teléfono'),@Correo=Correo
         FROM Cliente WHERE IdCliente=@IdCliente AND Activo=1;
         IF @Empresa IS NULL THROW 50001, 'El cliente seleccionado está inactivo o no existe.', 1;
         IF NOT EXISTS (SELECT 1 FROM Usuario u JOIN Rol r ON r.IdRol=u.IdRol
                        WHERE u.IdUsuario=@IdTecnico AND u.Activo=1 AND r.Activo=1 AND r.Nombre COLLATE Latin1_General_100_CI_AI='Tecnico')
-            THROW 50001, 'Seleccioná un técnico activo válido.', 1;
-        IF NULLIF(LTRIM(RTRIM(@Motivo)),'') IS NULL THROW 50001, 'Ingresá el motivo de la emergencia.', 1;
+            THROW 50001, 'Seleccione un técnico activo válido.', 1;
+        IF NULLIF(LTRIM(RTRIM(@Motivo)),'') IS NULL THROW 50001, 'Ingrese el motivo de la emergencia.', 1;
         INSERT Gira (Nombre,FechaInicio,Estado,Tipo,Objetivo,MotivoExpress,IdCoordinador)
         VALUES ('Gira express',DATEADD(HOUR,-6,SYSUTCDATETIME()),'Planificada','Express',@Motivo,@Motivo,@IdUsuario);
         SET @IdGira=SCOPE_IDENTITY();

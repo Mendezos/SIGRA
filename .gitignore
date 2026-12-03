@@ -406,3 +406,6 @@ SIGRA-Backend/SIGRA.BD/Migraciones/*.zip
 
 # Archivos de ejemplo que genera Preparar-Demo.cjs
 SIGRA-Backend/SIGRA.BD/Demo/
+
+# Informe del paso 6 de AIA: trae datos reales del sistema
+resultado-chatbot.md

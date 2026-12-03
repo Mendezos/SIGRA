@@ -47,7 +47,7 @@ public partial class ExportacionService
         void Texto(double x, double filaY, string texto, bool negrita = false, double tamano = 9)
             => pagina.Append($"BT /{(negrita ? "F2" : "F1")} {N(tamano)} Tf 0.16 0.2 0.16 rg 1 0 0 1 {N(x)} {N(filaY)} Tm ({Escapar(texto)}) Tj ET\n");
         void Rectangulo(double x, double filaY, double w, double h, string color) => pagina.Append($"{color} rg {N(x)} {N(filaY)} {N(w)} {N(h)} re f\n");
-        void NuevaPagina() { pagina = new StringBuilder(); paginas.Add(pagina); y = alto - 40; }
+        void NuevaPagina() { pagina = new StringBuilder(); paginas.Add(pagina); Marca(pagina, ancho, alto); y = alto - 64; }
         void Asegurar(double necesario) { if (y - necesario < 45) NuevaPagina(); }
 
         NuevaPagina();

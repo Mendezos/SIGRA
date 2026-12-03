@@ -52,6 +52,27 @@ public class AlertasFlujo(IAlertasDA da, IUsuarioDA usuarios, IRolPermisoDA perm
         return await ListarAsync(idUsuario);
     }
 
+    private static readonly string[] Niveles = { "Critica", "Alta", "Media", "Baja" };
+
+    // AIA-006: quien puede atender las alertas de un módulo también puede corregir su prioridad, dejando el motivo.
+    public async Task<ListadoAlertasDto> AjustarPrioridadAsync(AjustarPrioridadAlertaDto dto, int idUsuario)
+    {
+        var nivel = Niveles.FirstOrDefault(n => string.Equals(n, dto.Nivel?.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new ReglaNegocioException("El nivel de prioridad debe ser Critica, Alta, Media o Baja.");
+        var motivo = dto.Motivo?.Trim();
+        if (string.IsNullOrEmpty(motivo))
+            throw new ValidacionException("Escriba el motivo del cambio de prioridad.", new List<string> { "Motivo" });
+        if (motivo.Length > 300) throw new ReglaNegocioException("El motivo no puede superar los 300 caracteres.");
+
+        var actual = await ListarAsync(idUsuario);
+        var alerta = actual.Alertas.FirstOrDefault(a => a.Clave == dto.Clave)
+            ?? throw new ReglaNegocioException("La alerta ya no está activa. Actualice el listado.");
+        if (!alerta.PuedeAtender) throw new AccesoDenegadoException("No tiene permiso para cambiar la prioridad de alertas de ese módulo.");
+
+        await da.AjustarPrioridadAsync(alerta.Clave, nivel, motivo, idUsuario);
+        return await ListarAsync(idUsuario);
+    }
+
     public async Task<List<VistaFavoritaDto>> ListarVistasAsync(int idUsuario)
     {
         await AccesoAsync(idUsuario);

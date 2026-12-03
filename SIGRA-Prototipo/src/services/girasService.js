@@ -6,6 +6,10 @@ export const obtenerTecnicos = () => apiRequest("/giras/tecnicos");
 export const obtenerVehiculos = () => apiRequest("/giras/vehiculos");
 export const crearVehiculoGira = (body) => apiRequest("/giras/vehiculos", { method: "POST", body });
 export const crearGira = (body) => apiRequest("/giras", { method: "POST", body });
+export const consultarHistorialSitioGira = (latitud, longitud) => {
+    const consulta = new URLSearchParams({ latitud, longitud });
+    return apiRequest(`/giras/sitios-instalacion/historial?${consulta}`);
+};
 export const crearGiraExpress = (body) => apiRequest("/giras/express", { method: "POST", body });
 export const formalizarGiraExpress = (id, body) => apiRequest(`/giras/${id}/formalizar`, { method: "PUT", body });
 export const listarGiras = (historial = false) => apiRequest(`/giras?historial=${historial}`);
@@ -24,6 +28,7 @@ export const quitarCliente = (id, parada) => apiRequest(`/giras/${id}/clientes/$
 export const obtenerChecklist = (id) => apiRequest(`/giras/${id}/checklist`);
 export const operarGiraTecnico = (id, operacion) => apiRequest(`/giras/${id}/operaciones-tecnico`, { method: "POST", body: operacion });
 export const cerrarGira = (id, body) => apiRequest(`/giras/${id}/cerrar`, { method: "POST", body });
+export const obtenerResumenEjecutivoGira = (id) => apiRequest(`/giras/${id}/resumen-ejecutivo`);
 export const obtenerVentasGira = (id) => apiRequest(`/giras/${id}/ventas`);
 export const listarVentasGiras = () => apiRequest("/giras-ventas");
 function auditoriaQuery(filtros) {

@@ -135,6 +135,30 @@ const detenerApi = () => {
     }
 
     if (!soloIniciar) {
+        // Las giras de ejemplo se crean hoy: las ya cerradas se reparten en los últimos meses y dos planificadas quedan sin ejecutarse,
+        // para que el panel muestre cumplimiento, productividad y cobertura con una historia creíble.
+        sqlArchivo(`USE [${BASE}];
+DECLARE @desp TABLE (Nombre VARCHAR(150), Dias INT);
+INSERT @desp VALUES ('Revisión de repetidoras Guanacaste', -34), ('Visita preventiva San José centro', -68), ('Visita correctiva Heredia', -97), ('Revisión de radios zona sur', -131);
+UPDATE g SET FechaInicio = DATEADD(DAY, d.Dias, g.FechaInicio), FechaFin = DATEADD(DAY, d.Dias, g.FechaFin),
+    FechaSalidaReal = DATEADD(DAY, d.Dias, g.FechaSalidaReal), FechaRegresoReal = DATEADD(DAY, d.Dias, g.FechaRegresoReal)
+FROM Gira g INNER JOIN @desp d ON d.Nombre = g.Nombre;
+UPDATE gc SET FechaLlegada = DATEADD(DAY, d.Dias, gc.FechaLlegada)
+FROM GiraCliente gc INNER JOIN Gira g ON g.IdGira = gc.IdGira INNER JOIN @desp d ON d.Nombre = g.Nombre WHERE gc.FechaLlegada IS NOT NULL;
+UPDATE gt SET FechaRegreso = DATEADD(DAY, d.Dias, gt.FechaRegreso)
+FROM GiraTecnico gt INNER JOIN Gira g ON g.IdGira = gt.IdGira INNER JOIN @desp d ON d.Nombre = g.Nombre WHERE gt.FechaRegreso IS NOT NULL;
+-- Duración realista de las giras cerradas (la carga las cierra en segundos)
+UPDATE Gira SET FechaRegresoReal = DATEADD(MINUTE, 150 + (IdGira * 41) % 200, FechaSalidaReal), FechaFin = DATEADD(MINUTE, 150 + (IdGira * 41) % 200, FechaSalidaReal) WHERE Estado = 'Cerrada' AND FechaSalidaReal IS NOT NULL;
+UPDATE gt SET FechaRegreso = g.FechaRegresoReal FROM GiraTecnico gt INNER JOIN Gira g ON g.IdGira = gt.IdGira WHERE g.Estado = 'Cerrada' AND gt.FechaRegreso IS NOT NULL;
+UPDATE gc SET FechaLlegada = DATEADD(MINUTE, 30 + (gc.IdGiraCliente * 17) % 60, g.FechaSalidaReal) FROM GiraCliente gc INNER JOIN Gira g ON g.IdGira = gc.IdGira WHERE g.Estado = 'Cerrada' AND gc.FechaLlegada IS NOT NULL;
+-- Planificadas que nunca se ejecutaron (bajan el cumplimiento de su mes)
+INSERT Gira (Nombre, FechaInicio, Estado, Tipo, Objetivo, IdVehiculo, IdCoordinador)
+SELECT N'Visita de seguimiento Cartago', DATEADD(DAY, -50, CAST(SYSDATETIME() AS DATE)), 'Planificada', 'Programada', N'Visita de seguimiento a clientes de la zona.', IdVehiculo, IdCoordinador FROM Gira WHERE Nombre = 'Mantenimiento zona norte';
+INSERT Gira (Nombre, FechaInicio, Estado, Tipo, Objetivo, IdVehiculo, IdCoordinador)
+SELECT N'Revisión de torres Limón', DATEADD(DAY, -112, CAST(SYSDATETIME() AS DATE)), 'Planificada', 'Programada', N'Revisión de sitios de repetición.', IdVehiculo, IdCoordinador FROM Gira WHERE Nombre = 'Mantenimiento zona norte';`);
+    }
+
+    if (!soloIniciar) {
         // Historial de boletas de ejemplo (dos años) y algunas abiertas con antigüedad, para el panel de taller del dashboard.
         sqlArchivo(`USE [${BASE}];
 SET NOCOUNT ON;

@@ -10,7 +10,7 @@ BEGIN
         SELECT @Estado = Estado FROM Gira WITH (UPDLOCK, HOLDLOCK) WHERE IdGira = @IdGira;
         IF @Estado IS NULL THROW 50001, 'La gira no existe.', 1;
         IF @Estado <> 'Planificada' THROW 50001, 'La gira ya no puede cancelarse por su estado actual', 1;
-        IF NULLIF(LTRIM(RTRIM(@Motivo)), '') IS NULL THROW 50001, 'Ingresá el motivo de cancelación.', 1;
+        IF NULLIF(LTRIM(RTRIM(@Motivo)), '') IS NULL THROW 50001, 'Ingrese el motivo de cancelación.', 1;
 
         DECLARE @IdTicket INT, @Version VARBINARY(8), @Datos NVARCHAR(MAX);
         SET @Datos = (SELECT @Motivo AS motivo FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);

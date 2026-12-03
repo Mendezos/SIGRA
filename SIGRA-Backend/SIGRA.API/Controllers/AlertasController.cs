@@ -17,6 +17,10 @@ public class AlertasController(IAlertasFlujo flujo) : ControllerBase
     [HttpPost("atender")]
     public Task<ListadoAlertasDto> Atender([FromBody] AtenderAlertaUnificadaDto dto) => flujo.AtenderAsync(dto, User.ObtenerIdUsuario());
 
+    // AIA-006: cambio manual de prioridad (conserva la calculada y el motivo).
+    [HttpPost("prioridad")]
+    public Task<ListadoAlertasDto> AjustarPrioridad([FromBody] AjustarPrioridadAlertaDto dto) => flujo.AjustarPrioridadAsync(dto, User.ObtenerIdUsuario());
+
     [HttpGet("vistas")]
     public Task<List<VistaFavoritaDto>> Vistas() => flujo.ListarVistasAsync(User.ObtenerIdUsuario());
 

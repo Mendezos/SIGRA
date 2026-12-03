@@ -5,7 +5,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     IF @Latitud NOT BETWEEN -90 AND 90 OR @Longitud NOT BETWEEN -180 AND 180
-        THROW 50001, 'Ingresá coordenadas válidas.', 1;
+        THROW 50001, 'Ingrese coordenadas válidas.', 1;
     BEGIN TRY
         BEGIN TRANSACTION;
         DECLARE @Estado VARCHAR(30), @IdCliente INT, @Antes NVARCHAR(MAX), @Despues NVARCHAR(MAX);

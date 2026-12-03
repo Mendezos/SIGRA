@@ -14,7 +14,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
         vehiculo.Placa = (vehiculo.Placa ?? "").Trim().ToUpperInvariant();
         vehiculo.Descripcion = string.IsNullOrWhiteSpace(vehiculo.Descripcion) ? null : vehiculo.Descripcion.Trim();
         if (vehiculo.Placa.Length is 0 or > 20 || vehiculo.Descripcion?.Length > 100)
-            throw new ReglaNegocioException("Ingresá una placa de hasta 20 caracteres y una descripción de hasta 100.");
+            throw new ReglaNegocioException("Ingrese una placa de hasta 20 caracteres y una descripción de hasta 100.");
         return da.CrearVehiculoAsync(vehiculo, idUsuario);
     }
     public Task<List<OpcionGiraDto>> ClientesAsync() => da.ClientesAsync();
@@ -30,7 +30,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
     public Task GuardarCoordenadasAsync(int idGira, int idGiraCliente, int idUsuario, CoordenadasGiraDto dto)
     {
         if (dto.Latitud is null or < -90 or > 90 || dto.Longitud is null or < -180 or > 180)
-            throw new ReglaNegocioException("Ingresá coordenadas válidas.");
+            throw new ReglaNegocioException("Ingrese coordenadas válidas.");
         return da.GuardarCoordenadasAsync(idGira, idGiraCliente, idUsuario, dto);
     }
     public Task<List<AuditoriaGiraDto>> AuditoriaAsync(FiltroAuditoriaGirasDto filtro)
@@ -43,14 +43,14 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
     public Task ActualizarEquiposAsync(int idGira, int idGiraCliente, int idUsuario, ActualizarEquiposGiraDto dto)
     {
         if (dto.IdTecnico <= 0 || dto.IdEquipoManual is <= 0)
-            throw new ReglaNegocioException("Seleccioná un técnico y un equipo válido.");
+            throw new ReglaNegocioException("Seleccione un técnico y un equipo válido.");
         return da.ActualizarEquiposAsync(idGira, idGiraCliente, idUsuario, dto);
     }
     public Task<int> CrearExpressAsync(CrearGiraExpressDto dto, int idUsuario)
     {
         dto.Motivo = dto.Motivo?.Trim() ?? "";
         if (dto.IdCliente <= 0 || dto.IdTecnico <= 0 || dto.Motivo.Length is 0 or > 500)
-            throw new ReglaNegocioException("Seleccioná cliente, técnico e ingresá un motivo de hasta 500 caracteres.");
+            throw new ReglaNegocioException("Seleccione cliente, técnico e ingrese un motivo de hasta 500 caracteres.");
         return da.CrearExpressAsync(dto, idUsuario);
     }
     public Task FormalizarExpressAsync(int idGira, FormalizarGiraExpressDto dto, int idUsuario)
@@ -58,9 +58,9 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
         dto.Nombre = dto.Nombre?.Trim() ?? "";
         dto.Objetivo = dto.Objetivo?.Trim() ?? "";
         if (dto.Nombre.Length is 0 or > 150 || dto.Objetivo.Length is 0 or > 1000)
-            throw new ReglaNegocioException("Ingresá un nombre y un objetivo válidos.");
+            throw new ReglaNegocioException("Ingrese un nombre y un objetivo válidos.");
         if (dto.Tecnicos is null || dto.Tecnicos.Count == 0 || dto.Tecnicos.Any(id => id <= 0) || dto.Tecnicos.Distinct().Count() != dto.Tecnicos.Count)
-            throw new ReglaNegocioException("Seleccioná al menos un técnico válido.");
+            throw new ReglaNegocioException("Seleccione al menos un técnico válido.");
         return da.FormalizarExpressAsync(idGira, dto, idUsuario);
     }
     public Task<List<OpcionGiraDto>> TecnicosGiraAsync(int idGira) => da.TecnicosGiraAsync(idGira);
@@ -79,7 +79,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
             if (texto?.Length > 2000) throw new ReglaNegocioException("Las observaciones no pueden superar 2000 caracteres.");
         if (dto.ExcepcionRegreso?.Length > 500) throw new ReglaNegocioException("La excepción no puede superar 500 caracteres.");
         if (dto.Ventas is null || dto.Ventas.Any(v => v.IdCliente <= 0 || v.IdEquipo <= 0 || v.Cantidad <= 0 || v.Monto <= 0))
-            throw new ReglaNegocioException("Revisá el cliente, equipo, cantidad y monto de cada venta.");
+            throw new ReglaNegocioException("Revise el cliente, equipo, cantidad y monto de cada venta.");
         if (dto.SalidaManual.HasValue) dto.SalidaManual = DateTime.SpecifyKind(dto.SalidaManual.Value, DateTimeKind.Unspecified).AddHours(6);
         if (dto.RegresoManual.HasValue) dto.RegresoManual = DateTime.SpecifyKind(dto.RegresoManual.Value, DateTimeKind.Unspecified).AddHours(6);
         return da.CerrarAsync(idGira, idUsuario, dto);
@@ -87,7 +87,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
     public Task AgregarClienteAsync(int idGira, AgregarClienteGiraDto dto, int idUsuario)
     {
         if (dto.IdCliente <= 0 || dto.IdTecnico <= 0 || dto.MinutosEstimados < 0)
-            throw new ReglaNegocioException("Seleccioná un cliente, un técnico y una duración válida.");
+            throw new ReglaNegocioException("Seleccione un cliente, un técnico y una duración válida.");
         return da.AgregarClienteAsync(idGira, dto, idUsuario);
     }
     public Task OrdenarParadasAsync(int idGira, List<int> paradas, int idUsuario)
@@ -102,7 +102,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
     public Task CancelarAsync(int idGira, int idUsuario, string motivo)
     {
         motivo = motivo?.Trim() ?? "";
-        if (motivo.Length is 0 or > 500) throw new ReglaNegocioException("Ingresá un motivo de hasta 500 caracteres.");
+        if (motivo.Length is 0 or > 500) throw new ReglaNegocioException("Ingrese un motivo de hasta 500 caracteres.");
         return da.CancelarAsync(idGira, idUsuario, motivo);
     }
 
@@ -110,13 +110,48 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
     {
         dto.Nombre = dto.Nombre?.Trim() ?? "";
         dto.Objetivo = dto.Objetivo?.Trim() ?? "";
-        if (dto.Nombre.Length is 0 or > 150) throw new ReglaNegocioException("Ingresá un nombre de hasta 150 caracteres.");
-        if (dto.Objetivo.Length is 0 or > 1000) throw new ReglaNegocioException("Ingresá un objetivo de hasta 1000 caracteres.");
-        if (dto.Tipo is not ("Programada" or "Instalacion")) throw new ReglaNegocioException("Seleccioná un tipo de gira válido.");
-        if (dto.FechaInicio is null || dto.FechaInicio.Value.Year < 1753) throw new ReglaNegocioException("Seleccioná una fecha válida.");
+        if (dto.Nombre.Length is 0 or > 150) throw new ReglaNegocioException("Ingrese un nombre de hasta 150 caracteres.");
+        if (dto.Objetivo.Length is 0 or > 1000) throw new ReglaNegocioException("Ingrese un objetivo de hasta 1000 caracteres.");
+        if (dto.Tipo is not ("Programada" or "Instalacion")) throw new ReglaNegocioException("Seleccione un tipo de gira válido.");
+        if (dto.FechaInicio is null || dto.FechaInicio.Value.Year < 1753) throw new ReglaNegocioException("Seleccione una fecha válida.");
         if (dto.Tecnicos is null || dto.Tecnicos.Count == 0) throw new ReglaNegocioException("Debe asignar al menos un técnico a la gira");
         if (dto.Tecnicos.Any(id => id <= 0) || dto.Tecnicos.Distinct().Count() != dto.Tecnicos.Count)
             throw new ReglaNegocioException("La lista de técnicos no es válida.");
+        if (dto.Tipo == "Instalacion")
+            ValidarSitioInstalacion(dto.SitioInstalacion);
+        else
+            dto.SitioInstalacion = null;
         return da.CrearAsync(dto, idCoordinador);
+    }
+
+    public Task<List<InstalacionPreviaGiraDto>> HistorialInstalacionesAsync(decimal? latitud, decimal? longitud)
+    {
+        var punto = NormalizarPunto(latitud, longitud);
+        return da.HistorialInstalacionesAsync(punto.Latitud, punto.Longitud);
+    }
+
+    private static void ValidarSitioInstalacion(SitioInstalacionGiraDto? sitio)
+    {
+        if (sitio is null) throw new ReglaNegocioException("Indique el sitio de instalación.");
+        (sitio.Latitud, sitio.Longitud) = NormalizarPunto(sitio.Latitud, sitio.Longitud);
+        sitio.Nombre = sitio.Nombre?.Trim();
+        sitio.ReferenciaAnalisis = sitio.ReferenciaAnalisis?.Trim();
+        sitio.ReferenciaPermiso = sitio.PropiedadRadifax == true ? null : sitio.ReferenciaPermiso?.Trim();
+        if (string.IsNullOrEmpty(sitio.Nombre) || sitio.Nombre.Length > 150 || sitio.PropiedadRadifax is null)
+            throw new ReglaNegocioException("Indique el nombre del sitio y si el terreno pertenece a Radifax.");
+        if (sitio.ResultadoCobertura is not (null or "Favorable" or "Desfavorable"))
+            throw new ReglaNegocioException("El resultado de cobertura no es válido.");
+        if (sitio.ResultadoCobertura == "Desfavorable")
+            throw new ReglaNegocioException("El punto no tiene cobertura viable. Seleccione otra ubicación.");
+        if (sitio.ReferenciaAnalisis?.Length > 300 || sitio.ReferenciaPermiso?.Length > 300)
+            throw new ReglaNegocioException("Use hasta 300 caracteres en cada referencia.");
+    }
+
+    private static (decimal Latitud, decimal Longitud) NormalizarPunto(decimal? latitud, decimal? longitud)
+    {
+        if (latitud is null or < -90 or > 90 || longitud is null or < -180 or > 180)
+            throw new ReglaNegocioException("Ingrese una latitud y longitud válidas para el sitio.");
+        return (decimal.Round(latitud.Value, 6, MidpointRounding.AwayFromZero),
+            decimal.Round(longitud.Value, 6, MidpointRounding.AwayFromZero));
     }
 }

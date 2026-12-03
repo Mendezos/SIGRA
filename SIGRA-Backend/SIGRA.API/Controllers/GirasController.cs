@@ -3,13 +3,14 @@ using SIGRA.Abstracciones.Dtos;
 using SIGRA.Abstracciones.Flujo;
 using SIGRA.API.Extensions;
 using SIGRA.API.Filters;
+using SIGRA.Flujo.Flujos;
 
 namespace SIGRA.API.Controllers;
 
 [ApiController]
 [Route("api/giras")]
 [PermisoModulo(8)]
-public class GirasController(IGirasFlujo flujo) : ControllerBase
+public class GirasController(IGirasFlujo flujo, ResumenGiraFlujo resumen, ILogger<GirasController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] bool historial = false) => Ok(await flujo.ListarAsync(
@@ -112,8 +113,25 @@ public class GirasController(IGirasFlujo flujo) : ControllerBase
     [RolesPermitidos("Coordinador tecnico", Order = -1, MensajeDenegado = "Solo el Coordinador Técnico puede validar el cierre formal de la gira")]
     public async Task<IActionResult> Cerrar(int id, CerrarGiraDto dto)
     {
+        using var limiteResumen = new CancellationTokenSource(TimeSpan.FromSeconds(26));
         await flujo.CerrarAsync(id, User.ObtenerIdUsuario(), dto);
+        try
+        {
+            await resumen.GenerarAlCierreAsync(id, limiteResumen.Token);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "La gira {IdGira} se cerró, pero no se pudo guardar su resumen ejecutivo.", id);
+        }
         return NoContent();
+    }
+
+    [HttpGet("{id:int}/resumen-ejecutivo")]
+    [RolesPermitidos("Coordinador tecnico,Administrador del sistema,Gerente")]
+    public async Task<IActionResult> ResumenEjecutivo(int id, CancellationToken cancelacion)
+    {
+        var resultado = await resumen.ConsultarAsync(id, cancelacion);
+        return resultado is null ? NotFound() : Ok(resultado);
     }
 
     [HttpPost]
@@ -123,6 +141,11 @@ public class GirasController(IGirasFlujo flujo) : ControllerBase
         var id = await flujo.CrearAsync(dto, User.ObtenerIdUsuario());
         return Ok(new { idGira = id, estado = "Planificada" });
     }
+
+    [HttpGet("sitios-instalacion/historial")]
+    [RolesPermitidos("Coordinador tecnico")]
+    public async Task<IActionResult> HistorialInstalaciones([FromQuery] decimal? latitud, [FromQuery] decimal? longitud)
+        => Ok(await flujo.HistorialInstalacionesAsync(latitud, longitud));
 
     [HttpPost("express")]
     [RolesPermitidos("Coordinador tecnico")]

@@ -30,6 +30,10 @@ public class InformesFlujo(IInformesDA da, IExportacionService exportacion, IUsu
         new("baterias-proximas", "Baterías próximas a vencer", [3, 4], [Tecnico, Coordinador, Vendedor], false, "No hay baterías próximas a vencer."),
         new("frecuencias-vencer", "Frecuencias próximas a vencer (6 meses)", [11], [Gerente, Vendedor], false, "No hay frecuencias próximas a vencer en el periodo seleccionado"),
         new("frecuencias-vencidas", "Frecuencias vencidas sin renovación", [11], [Gerente, Vendedor], false, "No hay frecuencias vencidas sin renovación."),
+        new("giras-historial", "Historial de giras realizadas", [8], [Gerente, Coordinador], true, "No hay giras realizadas en ese período."),
+        new("giras-productividad", "Productividad de giras por técnico", [8], [Gerente, Coordinador], true, "No hay técnicos para el informe."),
+        new("giras-cobertura", "Cobertura de visitas por cliente", [8], [Gerente, Coordinador], false, "No hay clientes activos."),
+        new("giras-cumplimiento", "Giras planificadas contra ejecutadas", [8], [Gerente, Coordinador], true, "No hay giras planificadas en ese período."),
         new("prospectos", "Seguimiento de prospectos", [9], [Gerente, Vendedor], true, "No hay prospectos ingresados en ese período."),
     ];
 

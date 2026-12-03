@@ -61,6 +61,7 @@
     <Folder Include="dbo\Stored Procedures\" />
     <Folder Include="dbo\Views\" />
     <Folder Include="dbo\Triggers\" />
+    <Folder Include="dbo\Functions\" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="dbo\Tables\Usuario.sql" />
@@ -89,6 +90,9 @@
     <Build Include="dbo\Tables\GiraCliente.sql" />
     <Build Include="dbo\Tables\GiraClienteEquipo.sql" />
     <Build Include="dbo\Tables\GiraChecklist.sql" />
+    <Build Include="dbo\Tables\GiraResumenEjecutivo.sql" />
+    <Build Include="dbo\Tables\GiraSitioInstalacion.sql" />
+    <Build Include="dbo\Views\vw_GiraInstalacionesPrevias.sql" />
     <Build Include="dbo\Tables\GiraVenta.sql" />
     <Build Include="dbo\Tables\ConfiguracionGiras.sql" />
     <Build Include="dbo\Stored Procedures\sp_Gira_AgregarCliente.sql" />
@@ -199,7 +203,6 @@
     <Build Include="dbo\Stored Procedures\sp_Frecuencia_Auditoria.sql" />
     <Build Include="dbo\Triggers\trg_Auditoria_SoloLectura.sql" />
   </ItemGroup>
-
   <ItemGroup>
     <Build Include="dbo\Stored Procedures\sp_Accesorio_Editar.sql" />
     <Build Include="dbo\Stored Procedures\sp_Accesorio_Existe.sql" />
@@ -276,7 +279,6 @@
     <Build Include="dbo\Tables\ContratoAccesorio.sql" />
     <Build Include="dbo\Tables\Repuesto.sql" />
   </ItemGroup>
-
   <ItemGroup>
     <Build Include="dbo\Stored Procedures\sp_Correlativo_Siguiente.sql" />
     <Build Include="dbo\Stored Procedures\sp_Notificacion_Registrar.sql" />
@@ -403,5 +405,40 @@
     <Build Include="dbo\Stored Procedures\sp_Inicio_Indicadores.sql" />
     <Build Include="dbo\Triggers\trg_ContratoEquipo_Ubicacion.sql" />
     <Build Include="dbo\Tables\ReporteProgramado.sql" />
+    <Build Include="dbo\Stored Procedures\sp_Dashboard_Giras.sql" />
+    <Build Include="dbo\Tables\AiaAccion.sql" />
+    <Build Include="dbo\Tables\AiaConsulta.sql" />
+    <Build Include="dbo\Tables\AiaPuntaje.sql" />
+    <Build Include="dbo\Tables\AiaRegla.sql" />
+    <Build Include="dbo\Tables\AiaReglaVersion.sql" />
+    <Build Include="dbo\Tables\AiaSugerencia.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaAccion_Consultar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaAccion_Detalle.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaAccion_Registrar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaConsulta_Registrar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaPuntaje_AjusteManual.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaPuntaje_Guardar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Guardar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Historial.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Listar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Crear.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Listar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Obtener.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_BoletaDetalle.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Boletas.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Cliente.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Equipo.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_EquipoFallas.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_CasosSimilares.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Giras.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_InventarioResumen.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_TecnicosDisponibles.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Resolver.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Revisar.sql" />
+    <Build Include="dbo\Functions\fn_AiaPrioridad.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_ValidarParametros.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Probar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaFallas_Detectar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaClienteAnomalias_Detectar.sql" />
   </ItemGroup>
 </Project>

@@ -16,15 +16,15 @@ BEGIN
         FROM Gira WITH (UPDLOCK,HOLDLOCK) WHERE IdGira=@IdGira;
         IF @Estado IS NULL THROW 50001, 'La gira no existe.', 1;
         IF @Estado<>'En curso' THROW 50001, 'Solo se puede cerrar una gira en curso.', 1;
-        IF @Salida IS NULL THROW 50001, 'Registrá la hora de salida de la gira.', 1;
+        IF @Salida IS NULL THROW 50001, 'Registre la hora de salida de la gira.', 1;
         IF @Regreso<@Salida THROW 50001, 'La hora de regreso no puede ser anterior a la salida.', 1;
         DECLARE @Antes NVARCHAR(MAX)=(SELECT Estado AS estado,FechaSalidaReal AS fechaSalidaReal,FechaRegresoReal AS fechaRegresoReal
             FROM Gira WHERE IdGira=@IdGira FOR JSON PATH,WITHOUT_ARRAY_WRAPPER,INCLUDE_NULL_VALUES);
         SELECT @SinRegreso=COUNT(*) FROM GiraTecnico WHERE IdGira=@IdGira AND FechaRegreso IS NULL;
         IF @SinRegreso>0 AND @ConfirmarRegresosPendientes=0
-            THROW 50004, 'Aún hay técnicos sin marcar su regreso. Confirmá que todos estén de vuelta o registrá la excepción.', 1;
+            THROW 50004, 'Aún hay técnicos sin marcar su regreso. Confirme que todos estén de vuelta o registre la excepción.', 1;
         IF @SinRegreso>0 AND NULLIF(LTRIM(RTRIM(@ExcepcionRegreso)),'') IS NULL
-            THROW 50001, 'Ingresá la excepción para cerrar la gira sin todos los regresos registrados.', 1;
+            THROW 50001, 'Ingrese la excepción para cerrar la gira sin todos los regresos registrados.', 1;
         SELECT @Pendientes=COUNT(*) FROM GiraTicket gt JOIN Ticket t ON t.IdTicket=gt.IdTicket
         WHERE gt.IdGira=@IdGira AND t.Activo=1 AND t.Estado NOT IN ('Cerrada','Cancelada');
         IF @Pendientes>0 AND @ConfirmarBoletasPendientes=0

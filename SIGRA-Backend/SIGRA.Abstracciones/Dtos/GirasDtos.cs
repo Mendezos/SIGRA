@@ -1,5 +1,25 @@
 namespace SIGRA.Abstracciones.Dtos;
 
+public sealed class BoletaFuenteResumenGiraDto
+{
+    public int IdTicket { get; init; }
+    public long? NumeroBoleta { get; init; }
+    public string TipoServicio { get; init; } = "";
+    public string? Resolucion { get; init; }
+    public string? Equipos { get; init; }
+    public string? Facturas { get; init; }
+    public string? Garantias { get; init; }
+}
+
+public sealed class ResumenEjecutivoGiraDto
+{
+    public string Estado { get; init; } = "";
+    public string? Texto { get; init; }
+    public string? Detalle { get; init; }
+    public int CantidadBoletas { get; init; }
+    public DateTime? FechaGeneracion { get; init; }
+}
+
 public class CrearGiraDto
 {
     public string Nombre { get; set; } = "";
@@ -9,6 +29,28 @@ public class CrearGiraDto
     public int? IdVehiculo { get; set; }
     public List<int> Tecnicos { get; set; } = new();
     public bool ConfirmarTecnicosOcupados { get; set; }
+    public SitioInstalacionGiraDto? SitioInstalacion { get; set; }
+}
+
+public sealed class SitioInstalacionGiraDto
+{
+    public string? Nombre { get; set; }
+    public decimal? Latitud { get; set; }
+    public decimal? Longitud { get; set; }
+    public bool? PropiedadRadifax { get; set; }
+    public string? ResultadoCobertura { get; set; }
+    public string? ReferenciaAnalisis { get; set; }
+    public string? ReferenciaPermiso { get; set; }
+}
+
+public sealed class InstalacionPreviaGiraDto
+{
+    public int? IdGira { get; init; }
+    public int? IdEquipo { get; init; }
+    public string? NombreGira { get; init; }
+    public string NombreSitio { get; init; } = "";
+    public DateTime FechaAntecedente { get; init; }
+    public bool? PropiedadRadifax { get; init; }
 }
 
 public class OpcionGiraDto
@@ -46,6 +88,13 @@ public class GiraListadoDto
     public string? IncidentesCierre { get; set; }
     public string? AtencionAdicional { get; set; }
     public string? ExcepcionRegreso { get; set; }
+    public string? NombreSitioInstalacion { get; set; }
+    public decimal? LatitudSitioInstalacion { get; set; }
+    public decimal? LongitudSitioInstalacion { get; set; }
+    public bool? PropiedadRadifaxSitio { get; set; }
+    public string? ReferenciaAnalisisSitio { get; set; }
+    public int? IdGiraPreviaSitio { get; set; }
+    public int? IdEquipoPrevioSitio { get; set; }
 }
 
 public class CancelarGiraDto

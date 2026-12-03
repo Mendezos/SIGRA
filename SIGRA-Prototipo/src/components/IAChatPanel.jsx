@@ -1,7 +1,7 @@
-
-import { useState } from "react";
-import { Sparkles, Send, X } from "lucide-react";
-
+import { useEffect, useRef, useState } from "react";
+import { RotateCcw, Sparkles, Send, X } from "lucide-react";
+import { ApiError } from "../services/apiClient";
+import { conversarAia } from "../services/aiaService";
 
 const COLORS = {
     green: "#2F7D28",
@@ -10,54 +10,65 @@ const COLORS = {
     charcoal: "#323232",
     muted: "#6E6E6E",
     border: "#E3E3E3",
+    errorTint: "#FDECEA",
+    error: "#B3261E",
 };
 
-const CANNED = [
-    {
-        match: ["contrato", "vencen", "vencer"],
-        question: "¿Qué contratos vencen este mes?",
-        answer: "El contrato CT-0041 de Bomberos de Costa Rica está por vencer el 02/08/2026 (3 repetidoras). Te recomiendo iniciar la renovación esta semana.",
-    },
-    {
-        match: ["resumen", "boleta"],
-        question: "Dame el resumen de la boleta BOL-00187",
-        answer: "BOL-00187 — Hotel Los Sueños, radio SN-88214. Reparación en proceso: la batería no retiene carga y está pendiente de repuesto. Técnico asignado: Ricardo Infante.",
-    },
-    {
-        match: ["boletas", "tecnico", "técnico", "ricardo"],
-        question: "¿Cuántas boletas tiene abiertas Ricardo Infante?",
-        answer: "Ricardo Infante tiene 2 boletas abiertas actualmente: BOL-00187 (en proceso) y BOL-00185 (asignada).",
-    },
-    {
-        match: ["facturacion", "facturación", "reporte"],
-        question: "Genera un reporte de facturación del trimestre",
-        answer: "Facturación estimada del trimestre: ₡3.1M este mes, con 3 facturas cobradas y 2 pendientes de cobro. ¿Desea que lo exporte a Excel desde el dashboard?",
-    },
+const SALUDO = "Hola, soy el asistente de Radifax. Puedo consultar boletas, equipos, inventario, giras, técnicos y clientes según su permiso. ¿En qué le ayudo?";
+
+// Preguntas de ejemplo: cada una se resuelve con una consulta real al sistema.
+const SUGERIDAS = [
+    "¿Qué boletas abiertas hay?",
+    "¿Qué boletas no tienen técnico asignado?",
+    "¿Qué técnicos están disponibles hoy?",
+    "Dame un resumen del inventario",
 ];
 
-const SUGGESTED = CANNED.map((c) => c.question);
-
-function findAnswer(text) {
-    const q = text.toLowerCase();
-    const hit = CANNED.find((c) => c.match.some((kw) => q.includes(kw)));
-    return hit
-        ? hit.answer
-        : "Puedo ayudarte a consultar contratos, boletas, inventario y reportes. Pruebe con una de las preguntas sugeridas o pregúnteme algo similar.";
-}
+const MAX_PREGUNTA = 1000;
+const MAX_HISTORIAL = 10;
 
 export default function IAChatPanel() {
-
     const [open, setOpen] = useState(false);
-    const [messages, setMessages] = useState([
-        { role: "ai", text: "Hola, soy el asistente de Radifax. Puedo resumirte boletas, contratos y reportes en lenguaje natural. ¿En qué te ayudo?" },
-    ]);
+    const [messages, setMessages] = useState([{ role: "ai", text: SALUDO, inicial: true }]);
     const [input, setInput] = useState("");
+    const [pensando, setPensando] = useState(false);
+    const [idConversacion, setIdConversacion] = useState(null);
+    const fin = useRef(null);
 
-    function send(text) {
-        const value = (text ?? input).trim();
-        if (!value) return;
-        setMessages((m) => [...m, { role: "user", text: value }, { role: "ai", text: findAnswer(value) }]);
+    useEffect(() => {
+        fin.current?.scrollIntoView?.({ block: "end" });
+    }, [messages, pensando, open]);
+
+    function nuevaConversacion() {
+        if (pensando) return;
+        setMessages([{ role: "ai", text: SALUDO, inicial: true }]);
+        setIdConversacion(null);
         setInput("");
+    }
+
+    async function send(text) {
+        const value = (text ?? input).trim();
+        if (!value || pensando) return;
+
+        // El servidor no guarda la conversación: se le manda el contexto reciente (solo texto, sin saludo ni errores).
+        const historial = messages
+            .filter((m) => !m.inicial && !m.error)
+            .slice(-MAX_HISTORIAL)
+            .map((m) => ({ rol: m.role === "user" ? "usuario" : "asistente", texto: m.text }));
+
+        setMessages((m) => [...m, { role: "user", text: value }]);
+        setInput("");
+        setPensando(true);
+        try {
+            const r = await conversarAia({ idConversacion, mensaje: value, historial });
+            setIdConversacion(r.idConversacion);
+            setMessages((m) => [...m, { role: "ai", text: r.respuesta }]);
+        } catch (e) {
+            const texto = e instanceof ApiError ? e.message : "No pude responder en este momento. Intente de nuevo.";
+            setMessages((m) => [...m, { role: "ai", text: texto, error: true }]);
+        } finally {
+            setPensando(false);
+        }
     }
 
     if (!open) {
@@ -86,31 +97,46 @@ export default function IAChatPanel() {
                         Asistente Radifax
                     </span>
                 </div>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar asistente" style={{ color: COLORS.muted }}>
-                    <X size={17} />
-                </button>
+                <div className="flex items-center gap-3">
+                    <button type="button" onClick={nuevaConversacion} disabled={pensando} aria-label="Nueva conversación" title="Nueva conversación" style={{ color: COLORS.muted }}>
+                        <RotateCcw size={15} />
+                    </button>
+                    <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar asistente" style={{ color: COLORS.muted }}>
+                        <X size={17} />
+                    </button>
+                </div>
             </div>
 
             <div className="px-5 py-4 flex flex-col gap-3 overflow-y-auto" style={{ flex: 1 }}>
                 {messages.map((m, i) => (
                     <div
                         key={i}
-                        className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm ${m.role === "user" ? "self-end" : "self-start"}`}
-                        style={{ backgroundColor: m.role === "user" ? COLORS.green : COLORS.greenTint, color: m.role === "user" ? COLORS.white : COLORS.charcoal }}
+                        className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap ${m.role === "user" ? "self-end" : "self-start"}`}
+                        style={{
+                            backgroundColor: m.role === "user" ? COLORS.green : m.error ? COLORS.errorTint : COLORS.greenTint,
+                            color: m.role === "user" ? COLORS.white : m.error ? COLORS.error : COLORS.charcoal,
+                        }}
                     >
                         {m.text}
                     </div>
                 ))}
+                {pensando && (
+                    <div className="max-w-[85%] px-4 py-2.5 rounded-2xl text-sm self-start" style={{ backgroundColor: COLORS.greenTint, color: COLORS.muted }} role="status">
+                        Consultando...
+                    </div>
+                )}
+                <div ref={fin} />
             </div>
 
             <div className="flex flex-wrap gap-2 px-5 pb-3">
-                {SUGGESTED.map((s) => (
+                {SUGERIDAS.map((s) => (
                     <button
                         key={s}
                         type="button"
                         onClick={() => send(s)}
+                        disabled={pensando}
                         className="px-3 py-1.5 rounded-full text-xs"
-                        style={{ border: `1px solid ${COLORS.border}`, color: COLORS.muted }}
+                        style={{ border: `1px solid ${COLORS.border}`, color: COLORS.muted, opacity: pensando ? 0.6 : 1 }}
                     >
                         {s}
                     </button>
@@ -128,15 +154,16 @@ export default function IAChatPanel() {
                 <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Preguntale algo al asistente..."
+                    maxLength={MAX_PREGUNTA}
+                    disabled={pensando}
+                    placeholder="Pregúntele algo al asistente..."
                     className="flex-1 px-3.5 py-2.5 rounded-lg text-sm outline-none"
                     style={{ border: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}
                 />
-                <button type="submit" className="p-2.5 rounded-lg" style={{ backgroundColor: COLORS.green, border: "none" }} aria-label="Enviar">
+                <button type="submit" disabled={pensando || !input.trim()} className="p-2.5 rounded-lg" style={{ backgroundColor: COLORS.green, border: "none", opacity: pensando || !input.trim() ? 0.6 : 1 }} aria-label="Enviar">
                     <Send size={16} color={COLORS.white} />
                 </button>
             </form>
         </div>
     );
 }
-

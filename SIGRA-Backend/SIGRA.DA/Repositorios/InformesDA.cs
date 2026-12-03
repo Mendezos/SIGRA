@@ -125,6 +125,33 @@ public class InformesDA(IConexionFactory factory) : IInformesDA
               AND NOT EXISTS (SELECT 1 FROM SolicitudFrecuencia r WHERE r.IdSolicitudOrigen = s.IdSolicitud AND r.Estado <> 'Cancelada')
             ORDER BY s.FechaVencimiento
             """,
+        ["giras-historial"] = """
+            SELECT g.Nombre AS Gira, g.Tipo, CAST(g.FechaInicio AS DATE) AS Fecha, g.Estado,
+                   ISNULL((SELECT STRING_AGG(u.Nombre, ', ') FROM GiraTecnico gt INNER JOIN Usuario u ON u.IdUsuario = gt.IdUsuario WHERE gt.IdGira = g.IdGira), '') AS [Técnicos],
+                   (SELECT COUNT(*) FROM GiraCliente gc WHERE gc.IdGira = g.IdGira) AS Clientes
+            FROM Gira g WHERE g.Estado IN ('En curso', 'Cerrada') AND CAST(g.FechaInicio AS DATE) BETWEEN @Desde AND @Hasta
+            ORDER BY g.FechaInicio
+            """,
+        ["giras-productividad"] = """
+            SELECT u.Nombre AS [Técnico], COUNT(DISTINCT g.IdGira) AS Giras,
+                   (SELECT COUNT(*) FROM GiraCliente gc INNER JOIN Gira g2 ON g2.IdGira = gc.IdGira WHERE gc.IdTecnicoResponsable = u.IdUsuario AND gc.FechaLlegada IS NOT NULL AND CAST(g2.FechaInicio AS DATE) BETWEEN @Desde AND @Hasta) AS [Clientes visitados]
+            FROM Usuario u INNER JOIN Rol r ON r.IdRol = u.IdRol AND r.Nombre = N'Técnico'
+            LEFT JOIN GiraTecnico gt ON gt.IdUsuario = u.IdUsuario
+            LEFT JOIN Gira g ON g.IdGira = gt.IdGira AND g.Estado IN ('En curso', 'Cerrada') AND CAST(g.FechaInicio AS DATE) BETWEEN @Desde AND @Hasta
+            WHERE u.Activo = 1 GROUP BY u.IdUsuario, u.Nombre ORDER BY Giras DESC, u.Nombre
+            """,
+        ["giras-cobertura"] = """
+            SELECT c.Empresa AS Cliente, ISNULL(CONVERT(VARCHAR(10), MAX(gc.FechaLlegada), 103), 'Nunca') AS [Última visita],
+                   ISNULL(CAST(DATEDIFF(DAY, MAX(gc.FechaLlegada), dbo.fn_HoyCR()) AS VARCHAR(10)), '-') AS [Días sin visita]
+            FROM Cliente c LEFT JOIN GiraCliente gc ON gc.IdCliente = c.IdCliente AND gc.FechaLlegada IS NOT NULL
+            WHERE c.Activo = 1 GROUP BY c.IdCliente, c.Empresa ORDER BY CASE WHEN MAX(gc.FechaLlegada) IS NULL THEN 0 ELSE 1 END, MAX(gc.FechaLlegada), c.Empresa
+            """,
+        ["giras-cumplimiento"] = """
+            SELECT FORMAT(g.FechaInicio, 'MM/yyyy') AS Mes, COUNT(*) AS Planificadas, SUM(CASE WHEN g.Estado = 'Cerrada' THEN 1 ELSE 0 END) AS Ejecutadas,
+                   CAST(100.0 * SUM(CASE WHEN g.Estado = 'Cerrada' THEN 1 ELSE 0 END) / COUNT(*) AS DECIMAL(5,1)) AS [% de cumplimiento]
+            FROM Gira g WHERE g.Estado <> 'Cancelada' AND g.Tipo <> 'Express' AND CAST(g.FechaInicio AS DATE) BETWEEN @Desde AND @Hasta
+            GROUP BY FORMAT(g.FechaInicio, 'MM/yyyy'), YEAR(g.FechaInicio), MONTH(g.FechaInicio) ORDER BY YEAR(g.FechaInicio), MONTH(g.FechaInicio)
+            """,
         ["prospectos"] = """
             SELECT p.Empresa, p.Estado, p.FechaIngreso AS Ingreso, ISNULL(u.Nombre, 'Sin asignar') AS Vendedor, ISNULL(p.Sector, '') AS Sector, ISNULL(p.Fuente, '') AS Fuente
             FROM Prospecto p LEFT JOIN Usuario u ON u.IdUsuario = p.IdVendedor

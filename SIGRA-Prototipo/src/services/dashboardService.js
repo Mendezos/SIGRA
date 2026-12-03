@@ -10,5 +10,6 @@ function query(params) {
 }
 
 // ---------- Dashboard (DAR) ----------
+export const obtenerDashboardGiras = (filtros) => apiRequest(`/dashboard/giras${query(filtros)}`);
 export const obtenerDashboardTaller = (filtros) => apiRequest(`/dashboard/taller${query(filtros)}`);
 export const obtenerDashboardInventario = (filtros) => apiRequest(`/dashboard/inventario${query(filtros)}`);

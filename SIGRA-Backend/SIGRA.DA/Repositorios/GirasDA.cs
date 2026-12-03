@@ -132,7 +132,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
         catch (SqlException ex) when (ex.Number == 50003) { throw new ConfirmacionRequeridaException(ex.Message, "TECNICO_OCUPADO"); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intente nuevamente."); }
     }
 
     public async Task<int> CrearExpressAsync(CrearGiraExpressDto dto, int idUsuario)
@@ -143,7 +143,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             return await c.ExecuteScalarAsync<int>("sp_Gira_CrearExpress", new { dto.IdCliente, dto.IdTecnico, dto.Motivo, IdUsuario = idUsuario }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La planificación cambió. Intente nuevamente."); }
     }
 
     public async Task CerrarAsync(int idGira, int idUsuario, CerrarGiraDto dto)
@@ -162,6 +162,92 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         catch (SqlException ex) when (ex.Number == 50004) { throw new ConfirmacionRequeridaException(ex.Message, "REGRESOS_PENDIENTES"); }
         catch (SqlException ex) when (ex.Number == 50005) { throw new ConfirmacionRequeridaException(ex.Message, "VENTAS_SIN_STOCK"); }
         catch (SqlException ex) when (ex.Number is 50002 or 1205) { throw new ConflictoDatosException("La gira cambió. Actualizá los datos."); }
+    }
+
+    public async Task<List<BoletaFuenteResumenGiraDto>> ObtenerBoletasResumenAsync(int idGira, CancellationToken cancelacion)
+    {
+        using var conexion = factory.CrearConexion();
+        const string sql = """
+            WITH Asociadas AS (
+                SELECT IdTicket FROM dbo.GiraTicket WHERE IdGira = @IdGira
+                UNION
+                SELECT e.IdTicket
+                FROM dbo.GiraClienteEquipo e JOIN dbo.GiraCliente c ON c.IdGiraCliente = e.IdGiraCliente
+                WHERE c.IdGira = @IdGira AND e.IdTicket IS NOT NULL
+                UNION
+                SELECT e.IdTicketExistente
+                FROM dbo.GiraClienteEquipo e JOIN dbo.GiraCliente c ON c.IdGiraCliente = e.IdGiraCliente
+                WHERE c.IdGira = @IdGira AND e.IdTicketExistente IS NOT NULL
+            )
+            SELECT t.IdTicket, tg.NumeroBoleta, t.TipoServicio,
+                COALESCE(NULLIF(JSON_VALUE(tg.TrabajoJson, '$.resolucion'), ''), r.Resolucion) AS Resolucion,
+                eq.Equipos,
+                COALESCE(f.Facturas, NULLIF(JSON_VALUE(tg.TrabajoJson, '$.numeroFactura'), ''), r.NumeroFactura) AS Facturas,
+                COALESCE(ga.Garantias,
+                    CASE WHEN COALESCE(NULLIF(JSON_VALUE(tg.TrabajoJson, '$.casoProveedor'), ''), r.CasoProveedor) IS NOT NULL
+                    THEN CONCAT_WS(N' · ', NULLIF(JSON_VALUE(tg.TrabajoJson, '$.proveedor'), ''),
+                        N'Caso ' + COALESCE(NULLIF(JSON_VALUE(tg.TrabajoJson, '$.casoProveedor'), ''), r.CasoProveedor)) END) AS Garantias
+            FROM Asociadas a
+            JOIN dbo.Ticket t ON t.IdTicket = a.IdTicket
+            JOIN dbo.Gira gira ON gira.IdGira = @IdGira AND gira.Estado = 'Cerrada'
+            LEFT JOIN dbo.TicketGestion tg ON tg.IdTicket = t.IdTicket
+            OUTER APPLY (
+                SELECT TOP (1) Resolucion, NumeroFactura, CasoProveedor
+                FROM dbo.Reparacion WHERE IdTicket = t.IdTicket ORDER BY IdReparacion DESC
+            ) r
+            OUTER APPLY (
+                SELECT STRING_AGG(CONVERT(NVARCHAR(MAX), CONCAT_WS(N' ', NULLIF(e.Marca, ''), NULLIF(e.Modelo, ''),
+                    N'Serie ' + NULLIF(e.NumeroSerie, ''))), N'; ') WITHIN GROUP (ORDER BY e.IdTicketEquipo) AS Equipos
+                FROM dbo.TicketEquipo e WHERE e.IdTicket = t.IdTicket
+            ) eq
+            OUTER APPLY (
+                SELECT STRING_AGG(CONVERT(NVARCHAR(MAX), CONCAT(f.NumeroFactura, N' (', f.Estado, N')')), N'; ')
+                    WITHIN GROUP (ORDER BY f.IdFactura) AS Facturas
+                FROM dbo.Factura f WHERE f.IdTicket = t.IdTicket
+            ) f
+            OUTER APPLY (
+                SELECT STRING_AGG(CONVERT(NVARCHAR(MAX), CONCAT_WS(N' · ', g.Proveedor, N'Caso ' + g.CasoProveedor,
+                    NULLIF(e.Modelo, ''), N'Serie ' + NULLIF(e.NumeroSerie, ''))), N'; ')
+                    WITHIN GROUP (ORDER BY g.IdGarantia) AS Garantias
+                FROM dbo.GarantiaTicket g JOIN dbo.TicketEquipo e ON e.IdTicketEquipo = g.IdTicketEquipo
+                WHERE g.IdTicket = t.IdTicket
+            ) ga
+            WHERE t.Activo = 1 AND t.Estado = 'Cerrada'
+            ORDER BY tg.NumeroBoleta, t.IdTicket
+            """;
+        var boletas = await conexion.QueryAsync<BoletaFuenteResumenGiraDto>(
+            new CommandDefinition(sql, new { IdGira = idGira }, cancellationToken: cancelacion));
+        return boletas.ToList();
+    }
+
+    public async Task GuardarResumenEjecutivoAsync(int idGira, ResumenEjecutivoGiraDto resumen, CancellationToken cancelacion)
+    {
+        using var conexion = factory.CrearConexion();
+        const string sql = """
+            INSERT INTO dbo.GiraResumenEjecutivo (IdGira, Estado, Texto, Detalle, CantidadBoletas)
+            SELECT g.IdGira, @Estado, @Texto, @Detalle, @CantidadBoletas
+            FROM dbo.Gira g
+            WHERE g.IdGira = @IdGira AND g.Estado = 'Cerrada'
+              AND NOT EXISTS (
+                SELECT 1 FROM dbo.GiraResumenEjecutivo WITH (UPDLOCK, HOLDLOCK) WHERE IdGira = g.IdGira);
+            """;
+        await conexion.ExecuteAsync(new CommandDefinition(sql,
+            new { IdGira = idGira, resumen.Estado, resumen.Texto, resumen.Detalle, resumen.CantidadBoletas },
+            cancellationToken: cancelacion));
+    }
+
+    public async Task<ResumenEjecutivoGiraDto?> ObtenerResumenEjecutivoAsync(int idGira, CancellationToken cancelacion)
+    {
+        using var conexion = factory.CrearConexion();
+        const string sql = """
+            SELECT COALESCE(r.Estado, 'NoGenerado') AS Estado, r.Texto, r.Detalle,
+                   COALESCE(r.CantidadBoletas, 0) AS CantidadBoletas, r.FechaGeneracion
+            FROM dbo.Gira g
+            LEFT JOIN dbo.GiraResumenEjecutivo r ON r.IdGira = g.IdGira
+            WHERE g.IdGira = @IdGira AND g.Estado = 'Cerrada'
+            """;
+        return await conexion.QuerySingleOrDefaultAsync<ResumenEjecutivoGiraDto>(
+            new CommandDefinition(sql, new { IdGira = idGira }, cancellationToken: cancelacion));
     }
 
     public async Task<List<ChecklistGiraDto>> ChecklistAsync(int idGira, int idUsuario, bool soloAsignadas)
@@ -207,7 +293,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             await c.ExecuteAsync("sp_Gira_OrdenarParadas", new { IdGira = idGira, IdUsuario = idUsuario, Orden = JsonSerializer.Serialize(paradas) }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La lista de paradas cambió. Actualizá la gira e intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La lista de paradas cambió. Actualizá la gira e intente nuevamente."); }
     }
 
     public async Task<List<OpcionGiraDto>> TecnicosGiraAsync(int idGira)
@@ -261,7 +347,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
-        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La planificación cambió. Actualizá la gira e intentá nuevamente."); }
+        catch (SqlException ex) when (ex.Number is 50002 or 1205 or 2601 or 2627) { throw new ConflictoDatosException("La planificación cambió. Actualizá la gira e intente nuevamente."); }
     }
 
     public async Task CancelarAsync(int idGira, int idUsuario, string motivo)
@@ -282,6 +368,10 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
             SELECT g.IdGira, g.Nombre, g.Tipo, g.FechaInicio, g.Estado, g.MinutosEstimadosCierre, g.ExpressFormalizada,
                    g.FechaSalidaReal, g.FechaRegresoReal, g.SalidaIngresadaManual, g.RegresoIngresadoManual,
                    g.ObservacionesCierre, g.IncidentesCierre, g.AtencionAdicional, g.ExcepcionRegreso,
+                   s.NombreSitio AS NombreSitioInstalacion, s.Latitud AS LatitudSitioInstalacion,
+                   s.Longitud AS LongitudSitioInstalacion, s.PropiedadRadifax AS PropiedadRadifaxSitio,
+                   s.ReferenciaAnalisis AS ReferenciaAnalisisSitio, s.IdGiraPrevia AS IdGiraPreviaSitio,
+                   s.IdEquipoPrevio AS IdEquipoPrevioSitio,
                    DATEDIFF(MINUTE, g.FechaSalidaReal, g.FechaRegresoReal) AS MinutosReales,
                    (SELECT COUNT(*) FROM GiraTicket gtx JOIN Ticket t ON t.IdTicket=gtx.IdTicket
                     WHERE gtx.IdGira=g.IdGira AND t.Activo=1 AND t.Estado NOT IN ('Cerrada','Cancelada')) AS BoletasPendientes,
@@ -298,6 +388,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
                    COALESCE((SELECT STRING_AGG(CONVERT(VARCHAR(MAX), gt.IdUsuario), ',')
                        FROM GiraTecnico gt WHERE gt.IdGira=g.IdGira), '') AS TecnicosIds
             FROM Gira g
+            LEFT JOIN dbo.GiraSitioInstalacion s ON s.IdGira = g.IdGira
             WHERE (@Historial = 1 OR g.Estado <> 'Cancelada')
               AND (@SoloAsignadas = 0 OR EXISTS (
                   SELECT 1 FROM GiraTecnico asignacion
@@ -340,6 +431,18 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         }
     }
 
+    public async Task<List<InstalacionPreviaGiraDto>> HistorialInstalacionesAsync(decimal latitud, decimal longitud)
+    {
+        using var c = factory.CrearConexion();
+        const string sql = """
+            SELECT IdGira, IdEquipo, NombreGira, NombreSitio, PropiedadRadifax, FechaAntecedente
+            FROM dbo.vw_GiraInstalacionesPrevias
+            WHERE Latitud = @Latitud AND Longitud = @Longitud
+            ORDER BY CASE WHEN IdGira IS NOT NULL THEN 0 ELSE 1 END, FechaAntecedente DESC, IdGira DESC, IdEquipo DESC
+            """;
+        return (await c.QueryAsync<InstalacionPreviaGiraDto>(sql, new { Latitud = latitud, Longitud = longitud })).ToList();
+    }
+
     public async Task<int> CrearAsync(CrearGiraDto dto, int idCoordinador)
     {
         using var c = factory.CrearConexion();
@@ -347,7 +450,8 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         {
             return await c.ExecuteScalarAsync<int>("sp_Gira_Crear", new {
                 dto.Nombre, dto.Tipo, dto.FechaInicio, dto.Objetivo, dto.IdVehiculo, IdCoordinador = idCoordinador,
-                Tecnicos = JsonSerializer.Serialize(dto.Tecnicos), dto.ConfirmarTecnicosOcupados
+                Tecnicos = JsonSerializer.Serialize(dto.Tecnicos), dto.ConfirmarTecnicosOcupados,
+                SitioInstalacion = dto.SitioInstalacion is null ? null : JsonSerializer.Serialize(dto.SitioInstalacion, new JsonSerializerOptions(JsonSerializerDefaults.Web))
             }, commandType: CommandType.StoredProcedure);
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
