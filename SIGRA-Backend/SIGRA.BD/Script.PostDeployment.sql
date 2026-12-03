@@ -476,3 +476,20 @@ SELECT r.IdRegla, r.Version, r.Condicion, r.Accion, r.ResponsableEscalamiento, r
 FROM AiaRegla r
 WHERE r.Codigo IN ('FALLAS_REPETIDAS_SERIE', 'CLIENTE_ANOMALIAS', 'CLASIFICACION_TICKET', 'ASISTENTE_GENERAL')
   AND NOT EXISTS (SELECT 1 FROM AiaReglaVersion ex WHERE ex.IdRegla = r.IdRegla AND ex.Version = r.Version);
+
+-- AIA-006: regla de prioridad de alertas (valores PROVISIONALES: el cliente aún no definió los puntajes ni el desempate; el
+-- administrador los cambia desde la configuración). Puntaje = 30 por cada nivel de urgencia + 1 por cada día de atraso (hasta 30 días);
+-- Crítica desde 100, Alta desde 70, Media desde 40 y Baja por debajo.
+INSERT INTO AiaRegla (Codigo, IdHistoria, Nombre, Descripcion, Condicion, Accion, ResponsableEscalamiento, ParametrosJson)
+SELECT 'PRIORIDAD_ALERTAS', 'AIA-006', N'Prioridad de alertas',
+       N'Calcula qué tan urgente es cada alerta para ordenarlas de la más a la menos prioritaria.',
+       N'Cada alerta suma puntos por su urgencia y por los días de atraso (con un tope).',
+       N'Asignar prioridad Crítica, Alta, Media o Baja y ordenar las alertas.', N'Administrador del sistema',
+       N'{"pesoUrgencia":30,"pesoDiaAtraso":1,"topeDiasAtraso":30,"umbralCritica":100,"umbralAlta":70,"umbralMedia":40}'
+WHERE NOT EXISTS (SELECT 1 FROM AiaRegla ex WHERE ex.Codigo = 'PRIORIDAD_ALERTAS');
+
+INSERT INTO AiaReglaVersion (IdRegla, Version, Condicion, Accion, ResponsableEscalamiento, ParametrosJson, Activa, Observacion)
+SELECT r.IdRegla, r.Version, r.Condicion, r.Accion, r.ResponsableEscalamiento, r.ParametrosJson, r.Activa, N'Valores iniciales (provisionales)'
+FROM AiaRegla r
+WHERE r.Codigo = 'PRIORIDAD_ALERTAS'
+  AND NOT EXISTS (SELECT 1 FROM AiaReglaVersion ex WHERE ex.IdRegla = r.IdRegla AND ex.Version = r.Version);

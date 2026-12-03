@@ -1,6 +1,6 @@
 -- Decisión de una persona sobre una sugerencia o aviso (AIA-003 escenarios 4 y 5, AIA-005 escenario 4, AIA-007 escenario 4).
 -- @NuevoEstado: Aceptada o Rechazada para sugerencias; Atendida (o Rechazada) para avisos. Rechazar exige el motivo.
--- @Decision es una etiqueta opcional (por ejemplo ContinuarServicio, SolicitarBaja, RevisionEspecial). @ValorFinalJson guarda lo que la
+-- @Decision es una etiqueta opcional; en una falla repetida es obligatoria y debe ser ContinuarServicio, SolicitarBaja o RevisionEspecial (AIA-005). @ValorFinalJson guarda lo que la
 -- persona aplicó de verdad cuando eligió otra cosa, y la propuesta original no se toca (queda en PayloadJson).
 -- Este procedimiento solo registra la decisión: aplicar el cambio (asignar, clasificar, cerrar) lo hace el flujo del módulo correspondiente.
 -- Quién puede decidir lo valida el backend con los permisos del módulo del registro, no esta base de datos.
@@ -22,6 +22,8 @@ BEGIN
     IF @Tipo IS NULL THROW 50001, N'La sugerencia no existe.', 1;
     IF @NuevoEstado = 'Atendida' AND @Tipo NOT IN ('FallaRepetida', 'ClienteAnomalias') THROW 50001, N'Solo los avisos se marcan como atendidos.', 1;
     IF @NuevoEstado = 'Aceptada' AND @Tipo IN ('FallaRepetida', 'ClienteAnomalias') THROW 50001, N'Los avisos se marcan como atendidos, no como aceptados.', 1;
+    IF @Tipo = 'FallaRepetida' AND @NuevoEstado = 'Atendida' AND ISNULL(@Decision, '') NOT IN ('ContinuarServicio', 'SolicitarBaja', 'RevisionEspecial')
+        THROW 50001, N'Elija una decisión: continuar el servicio, solicitar la baja o pedir una revisión especial.', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;

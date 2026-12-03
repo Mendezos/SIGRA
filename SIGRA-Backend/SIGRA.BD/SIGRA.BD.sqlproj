@@ -422,5 +422,10 @@
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Listar.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Resolver.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Revisar.sql" />
+    <Build Include="dbo\Functions\fn_AiaPrioridad.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_ValidarParametros.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaRegla_Probar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaFallas_Detectar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaClienteAnomalias_Detectar.sql" />
   </ItemGroup>
 </Project>

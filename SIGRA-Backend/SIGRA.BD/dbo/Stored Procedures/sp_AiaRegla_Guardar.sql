@@ -8,7 +8,7 @@ CREATE PROCEDURE [dbo].[sp_AiaRegla_Guardar]
 AS
 BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
-    DECLARE @IdRegla INT, @Version INT, @Mensaje NVARCHAR(400);
+    DECLARE @IdRegla INT, @Version INT;
 
     SELECT @IdRegla = IdRegla FROM AiaRegla WHERE Codigo = @Codigo;
     IF @IdRegla IS NULL THROW 50001, N'La regla indicada no existe.', 1;
@@ -17,22 +17,7 @@ BEGIN
     IF NULLIF(LTRIM(RTRIM(@ResponsableEscalamiento)), N'') IS NULL THROW 50001, N'La regla está incompleta: falta el responsable de escalamiento.', 1;
     IF @Activa IS NULL THROW 50001, N'Indique si la regla queda activa.', 1;
     IF @IdUsuario IS NULL THROW 50001, N'Falta el usuario que guarda el cambio.', 1;
-    IF @ParametrosJson IS NULL OR ISJSON(@ParametrosJson) <> 1 THROW 50001, N'Los parámetros de la regla no tienen un formato válido.', 1;
-
-    SELECT TOP 1 @Mensaje = CONCAT(N'El parámetro "', [key], N'" debe ser un número entre 0 y 100.')
-    FROM OPENJSON(@ParametrosJson)
-    WHERE ([key] LIKE N'%Confianza' OR [key] LIKE N'%Porcentaje')
-      AND (TRY_CONVERT(DECIMAL(18, 4), [value]) IS NULL OR TRY_CONVERT(DECIMAL(18, 4), [value]) < 0 OR TRY_CONVERT(DECIMAL(18, 4), [value]) > 100)
-    ORDER BY [key];
-    IF @Mensaje IS NOT NULL THROW 50001, @Mensaje, 1;
-
-    SELECT TOP 1 @Mensaje = CONCAT(N'El parámetro "', [key], N'" debe ser un número mayor a cero.')
-    FROM OPENJSON(@ParametrosJson)
-    WHERE ([key] LIKE N'%Dias' OR [key] LIKE N'%Horas' OR [key] LIKE N'%Minutos' OR [key] LIKE N'periodo%' OR [key] LIKE N'umbral%' OR [key] LIKE N'min%')
-      AND [key] NOT LIKE N'%Confianza' AND [key] NOT LIKE N'%Porcentaje'
-      AND (TRY_CONVERT(DECIMAL(18, 4), [value]) IS NULL OR TRY_CONVERT(DECIMAL(18, 4), [value]) <= 0)
-    ORDER BY [key];
-    IF @Mensaje IS NOT NULL THROW 50001, @Mensaje, 1;
+    EXEC sp_AiaRegla_ValidarParametros @ParametrosJson;
 
     BEGIN TRY
         BEGIN TRANSACTION;
