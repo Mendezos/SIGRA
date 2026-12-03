@@ -11,7 +11,8 @@ import CalendarioGiras from "./CalendarioGiras";
 import ReportesGiras from "./ReportesGiras";
 import AuditoriaGiras from "./AuditoriaGiras";
 import ResumenEjecutivoGira from "./ResumenEjecutivoGira";
-import SitioInstalacionForm, { sitioInstalacionInicial, sitioListoParaPlanificar } from "./SitioInstalacionForm";
+import SitioInstalacionForm from "./SitioInstalacionForm";
+import { sitioInstalacionInicial, sitioListoParaPlanificar } from "./sitioInstalacion";
 
 const inicial = { nombre: "", tipo: "Programada", fechaInicio: "", objetivo: "", idVehiculo: "", tecnicos: [] };
 const cierreInicial = { observaciones: "", incidentes: "", atencionAdicional: "", excepcionRegreso: "", salidaManual: "", regresoManual: "" };

@@ -3,16 +3,7 @@ import { MapPin } from "lucide-react";
 import { Button, FieldLabel, Notice } from "../ui";
 import { inputClass, inputStyle } from "../uiTheme";
 import { consultarHistorialSitioGira } from "../../services/girasService";
-
-export const sitioInstalacionInicial = {
-    nombre: "", latitud: "", longitud: "", propiedad: "", resultadoCobertura: "",
-    referenciaAnalisis: "", referenciaPermiso: "", historial: null,
-};
-
-export function sitioListoParaPlanificar(sitio) {
-    return sitio.historial !== null && sitio.nombre.trim() && sitio.propiedad &&
-        (sitio.historial.length > 0 || (sitio.resultadoCobertura === "Favorable" && sitio.referenciaAnalisis.trim()));
-}
+import { sitioInstalacionInicial } from "./sitioInstalacion";
 
 export default function SitioInstalacionForm({ sitio, onChange, guardando }) {
     const [consultando, setConsultando] = useState(false);
