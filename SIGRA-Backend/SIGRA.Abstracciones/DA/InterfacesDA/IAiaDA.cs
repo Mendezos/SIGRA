@@ -16,6 +16,14 @@ public interface IAiaDA
     Task RegistrarAccionAsync(string origen, string tipoAccion, int? idUsuario, string? modulo, string? entidad, int? idEntidad,
         string? pregunta, string resultado, string? motivo);
 
+    /// <summary>Guarda el detalle técnico de una pregunta al asistente (consulta usada, modelo, tokens, tiempo). Estado: Ok, Denegada, Ambigua, SinDatos o Error.</summary>
+    Task RegistrarConsultaAsync(Guid idConversacion, int idUsuario, string estado, string? codigoConsulta, string? parametrosJson, string? proveedor,
+        string? modelo, int? tokensEntrada, int? tokensSalida, int? duracionMs, string? error);
+
+    /// <summary>Crea una sugerencia (o actualiza la pendiente con la misma clave única). Devuelve su identificador y si es nueva.</summary>
+    Task<(long IdSugerencia, bool Creada)> CrearSugerenciaAsync(string tipo, string modulo, string entidad, int idEntidad, string titulo, string origen,
+        string? codigoRegla, string? entrada, string? sugerencia, string? payloadJson, decimal? confianza, int? idUsuarioDestino, string? claveUnica);
+
     Task<PaginaAiaSugerenciasDto> ListarSugerenciasAsync(FiltroAiaSugerenciasDto filtro);
     Task<AiaSugerenciaDto?> ObtenerSugerenciaAsync(long idSugerencia);
     Task ResolverSugerenciaAsync(long idSugerencia, string nuevoEstado, int idUsuario, string? decision, string? motivo, string? valorFinalJson);

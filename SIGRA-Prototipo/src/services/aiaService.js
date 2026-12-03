@@ -13,6 +13,13 @@ function query(params) {
 // Reglas configurables (solo administrador)
 export const listarReglasAia = () => apiRequest("/aia/reglas");
 export const listarUsuariosResponsablesAia = () => apiRequest("/aia/usuarios");
+export const probarModeloAia = () => apiRequest("/aia/modelo/probar", { method: "POST" });
+export const conversarAia = (cuerpo) => apiRequest("/aia/chat", { method: "POST", body: cuerpo });
+
+// Ayudas del asistente en una boleta (AIA-002, 003 y 004)
+export const listarAyudasBoletaAia = (idTicket) => apiRequest(`/aia/boletas/${idTicket}/ayudas`);
+export const generarAyudasBoletaAia = (idTicket) => apiRequest(`/aia/boletas/${idTicket}/ayudas`, { method: "POST" });
+export const decidirAyudaAia = (idSugerencia, cuerpo) => apiRequest(`/aia/ayudas/${idSugerencia}/decidir`, { method: "POST", body: cuerpo });
 export const historialReglaAia = (codigo) => apiRequest(`/aia/reglas/${encodeURIComponent(codigo)}/historial`);
 export const guardarReglaAia = (codigo, cuerpo) => apiRequest(`/aia/reglas/${encodeURIComponent(codigo)}`, { method: "PUT", body: cuerpo });
 export const probarReglaAia = (codigo, parametros) =>

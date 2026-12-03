@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SIGRA.Abstracciones.Dtos;
 using SIGRA.Abstracciones.Flujo;
@@ -11,7 +12,7 @@ namespace SIGRA.API.Controllers;
 // sobre el módulo de origen (boletas o clientes), por eso esos endpoints validan en el flujo.
 [ApiController]
 [Route("api/aia")]
-public class AiaController(IAiaFlujo flujo) : ControllerBase
+public class AiaController(IAiaFlujo flujo, IAiaAsistenteFlujo asistente, IAiaConsultasFlujo consultas, IAiaAyudasFlujo ayudas) : ControllerBase
 {
     // ----- Reglas configurables (AIA-008) -----
 
@@ -33,6 +34,35 @@ public class AiaController(IAiaFlujo flujo) : ControllerBase
     [HttpPost("reglas/{codigo}/probar"), PermisoModulo(6)]
     public async Task<ActionResult<ResultadoPruebaReglaDto>> ProbarRegla(string codigo, [FromBody] ProbarAiaReglaDto dto) =>
         Ok(await flujo.ProbarReglaAsync(codigo, dto, User.ObtenerIdUsuario()));
+
+    // ----- Asistente (AIA-001 y 011) -----
+
+    // Hace una llamada mínima a Claude para comprobar llave, saldo y modelo. Un fallo se informa en el resultado, no como error de la API.
+    [HttpPost("modelo/probar"), PermisoModulo(6)]
+    public async Task<ActionResult<ResultadoPruebaModeloDto>> ProbarModelo() => Ok(await asistente.ProbarModeloAsync(User.ObtenerIdUsuario()));
+
+    // Chatbot. Lo usa cualquier empleado con sesión (el flujo rechaza cuentas de cliente); lo que puede ver lo decide el permiso de su rol.
+    [HttpPost("chat")]
+    public async Task<ActionResult<RespuestaChatAiaDto>> Chat([FromBody] SolicitudChatAiaDto solicitud) =>
+        Ok(await asistente.ConversarAsync(solicitud, User.ObtenerIdUsuario()));
+
+    // ----- Ayudas en boletas (AIA-002, 003 y 004) -----
+    // No llevan permiso del módulo 6: las usa quien trabaja la boleta. El flujo valida el permiso sobre boletas y que un técnico solo vea las suyas.
+
+    [HttpGet("boletas/{idTicket:int}/ayudas")]
+    public async Task<ActionResult<ResultadoAyudasBoletaDto>> AyudasBoleta(int idTicket) => Ok(await ayudas.ListarAsync(idTicket, User.ObtenerIdUsuario()));
+
+    [HttpPost("boletas/{idTicket:int}/ayudas")]
+    public async Task<ActionResult<ResultadoAyudasBoletaDto>> GenerarAyudasBoleta(int idTicket) => Ok(await ayudas.GenerarAsync(idTicket, User.ObtenerIdUsuario()));
+
+    [HttpPost("ayudas/{idSugerencia:long}/decidir")]
+    public async Task<ActionResult<AiaSugerenciaDto>> DecidirAyuda(long idSugerencia, [FromBody] DecidirAiaSugerenciaDto dto) =>
+        Ok(await ayudas.DecidirAsync(idSugerencia, dto, User.ObtenerIdUsuario()));
+
+    // Diagnóstico del administrador: ejecuta una consulta del catálogo con sus permisos, igual que lo hará el chatbot. Cuerpo: los argumentos ({} si no tiene).
+    [HttpPost("consultas/{codigo}"), PermisoModulo(6)]
+    public async Task<ActionResult<ResultadoConsultaAiaDto>> Consulta(string codigo, [FromBody] JsonElement argumentos) =>
+        Ok(await consultas.EjecutarAsync(codigo, argumentos.GetRawText(), User.ObtenerIdUsuario(), "Usuario"));
 
     // ----- Historial del agente (AIA-010) -----
 

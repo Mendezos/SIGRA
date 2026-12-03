@@ -162,6 +162,12 @@ builder.Services.AddScoped<IAlertasDA, AlertasDA>();
 builder.Services.AddScoped<IAlertasFlujo, AlertasFlujo>();
 builder.Services.AddScoped<IAiaDA, AiaDA>();
 builder.Services.AddScoped<IAiaFlujo, AiaFlujo>();
+builder.Services.AddScoped<IAiaConsultaDA, AiaConsultaDA>();
+builder.Services.AddScoped<IAiaConsultasFlujo, AiaConsultasFlujo>();
+builder.Services.AddScoped<IAiaAsistenteFlujo, AiaAsistenteFlujo>();
+builder.Services.AddScoped<IAiaAyudasFlujo, AiaAyudasFlujo>();
+// Conexión con Claude; la llave se lee de Aia:Claude:ApiKey (appsettings.Local.json o variable de entorno Aia__Claude__ApiKey).
+builder.Services.AddHttpClient<IModeloIA, ClaudeModeloIA>();
 builder.Services.AddScoped<IDashboardDA, DashboardDA>();
 builder.Services.AddScoped<IDashboardFlujo, DashboardFlujo>();
 builder.Services.AddScoped<ICrmAuditoriaDA, CrmAuditoriaDA>();

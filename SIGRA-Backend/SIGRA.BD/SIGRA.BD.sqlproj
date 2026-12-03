@@ -420,6 +420,15 @@
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Crear.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Listar.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Obtener.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_BoletaDetalle.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Boletas.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Cliente.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Equipo.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_EquipoFallas.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_CasosSimilares.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_Giras.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_InventarioResumen.sql" />
+    <Build Include="dbo\Stored Procedures\sp_AiaLectura_TecnicosDisponibles.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Resolver.sql" />
     <Build Include="dbo\Stored Procedures\sp_AiaSugerencia_Revisar.sql" />
     <Build Include="dbo\Functions\fn_AiaPrioridad.sql" />

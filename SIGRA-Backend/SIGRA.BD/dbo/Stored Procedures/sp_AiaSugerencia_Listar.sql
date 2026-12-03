@@ -1,7 +1,8 @@
 -- Lista sugerencias y avisos del agente, paginado y de lo más reciente a lo más antiguo; cada fila trae el total.
 -- Sirve para las pantallas de cada rol (con @IdUsuarioDestino o @Entidad/@IdEntidad) y para AIA-009 escenario 1: con @SoloParaRevisar = 1
 -- muestra lo que el administrador aún no revisó y que fue rechazado, corregido por la persona, o tiene confianza menor al umbral
--- (el umbralConfianza de la regla ASISTENTE_GENERAL; 70 si no existe).
+-- (el umbralConfianza de la regla ASISTENTE_GENERAL; 70 si no existe). Las clasificaciones y asignaciones de boletas usan en cambio el
+-- umbral de CLASIFICACION_TICKET (AIA-003), que el administrador configura aparte.
 CREATE PROCEDURE [dbo].[sp_AiaSugerencia_Listar]
     @Estado VARCHAR(12) = NULL, @Tipo VARCHAR(30) = NULL, @Modulo VARCHAR(30) = NULL, @Entidad VARCHAR(30) = NULL, @IdEntidad INT = NULL,
     @IdUsuarioDestino INT = NULL, @RevisionEstado VARCHAR(12) = NULL, @SoloParaRevisar BIT = 0,
@@ -13,6 +14,9 @@ BEGIN
     DECLARE @Umbral DECIMAL(18, 4) = ISNULL((SELECT TOP 1 TRY_CONVERT(DECIMAL(18, 4), JSON_VALUE(ParametrosJson, '$.umbralConfianza'))
                                              FROM AiaRegla WHERE Codigo = 'ASISTENTE_GENERAL'), 70);
 
+    DECLARE @UmbralClasificacion DECIMAL(18, 4) = ISNULL((SELECT TOP 1 TRY_CONVERT(DECIMAL(18, 4), JSON_VALUE(ParametrosJson, '$.umbralConfianza'))
+                                                          FROM AiaRegla WHERE Codigo = 'CLASIFICACION_TICKET'), @Umbral);
+
     DECLARE @Total INT;
     SELECT @Total = COUNT(*)
     FROM AiaSugerencia s
@@ -23,7 +27,7 @@ BEGIN
       AND (@IdEntidad IS NULL OR s.IdEntidad = @IdEntidad)
       AND (@IdUsuarioDestino IS NULL OR s.IdUsuarioDestino = @IdUsuarioDestino)
       AND (@RevisionEstado IS NULL OR s.RevisionEstado = @RevisionEstado)
-      AND (@SoloParaRevisar = 0 OR (s.RevisionEstado = 'SinRevisar' AND (s.Estado = 'Rechazada' OR s.ValorFinalJson IS NOT NULL OR s.Confianza < @Umbral)));
+      AND (@SoloParaRevisar = 0 OR (s.RevisionEstado = 'SinRevisar' AND (s.Estado = 'Rechazada' OR s.ValorFinalJson IS NOT NULL OR s.Confianza < CASE WHEN s.Tipo IN ('Clasificacion', 'Asignacion') THEN @UmbralClasificacion ELSE @Umbral END)));
 
     DECLARE @MaxPagina INT = CASE WHEN @Total = 0 THEN 1 ELSE (@Total + @TamanoPagina - 1) / @TamanoPagina END;
     SET @Pagina = CASE WHEN @Pagina IS NULL OR @Pagina < 1 THEN 1 WHEN @Pagina > @MaxPagina THEN @MaxPagina ELSE @Pagina END;
@@ -44,7 +48,7 @@ BEGIN
       AND (@IdEntidad IS NULL OR s.IdEntidad = @IdEntidad)
       AND (@IdUsuarioDestino IS NULL OR s.IdUsuarioDestino = @IdUsuarioDestino)
       AND (@RevisionEstado IS NULL OR s.RevisionEstado = @RevisionEstado)
-      AND (@SoloParaRevisar = 0 OR (s.RevisionEstado = 'SinRevisar' AND (s.Estado = 'Rechazada' OR s.ValorFinalJson IS NOT NULL OR s.Confianza < @Umbral)))
+      AND (@SoloParaRevisar = 0 OR (s.RevisionEstado = 'SinRevisar' AND (s.Estado = 'Rechazada' OR s.ValorFinalJson IS NOT NULL OR s.Confianza < CASE WHEN s.Tipo IN ('Clasificacion', 'Asignacion') THEN @UmbralClasificacion ELSE @Umbral END)))
     ORDER BY s.FechaCreacion DESC, s.IdSugerencia DESC
     OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
 END;

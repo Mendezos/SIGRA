@@ -7,12 +7,15 @@ CREATE PROCEDURE [dbo].[sp_AiaSugerencia_Crear]
     @Tipo VARCHAR(30), @Modulo VARCHAR(30), @Entidad VARCHAR(30), @IdEntidad INT, @Titulo NVARCHAR(200),
     @Origen VARCHAR(10) = 'Regla', @IdRegla INT = NULL, @Entrada NVARCHAR(MAX) = NULL, @Sugerencia NVARCHAR(MAX) = NULL,
     @PayloadJson NVARCHAR(MAX) = NULL, @Confianza DECIMAL(5, 2) = NULL, @IdUsuarioDestino INT = NULL, @ClaveUnica NVARCHAR(150) = NULL,
-    @IdSugerencia BIGINT = NULL OUTPUT, @Creada BIT = NULL OUTPUT
+    @CodigoRegla VARCHAR(40) = NULL, @IdSugerencia BIGINT = NULL OUTPUT, @Creada BIT = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET @IdSugerencia = NULL;
     SET @Creada = 0;
+
+    -- El backend puede indicar la regla por su código en vez de su identificador.
+    IF @IdRegla IS NULL AND @CodigoRegla IS NOT NULL SELECT @IdRegla = IdRegla FROM AiaRegla WHERE Codigo = @CodigoRegla;
 
     IF @Tipo NOT IN ('CasoSimilar', 'Clasificacion', 'Asignacion', 'BorradorReporte', 'FallaRepetida', 'ClienteAnomalias') THROW 50001, N'El tipo de sugerencia no es válido.', 1;
     IF @Origen NOT IN ('Regla', 'Modelo') THROW 50001, N'El origen de la sugerencia no es válido.', 1;

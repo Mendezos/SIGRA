@@ -112,6 +112,34 @@ public class AiaDA(IConexionFactory factory) : IAiaDA
             }, commandType: CommandType.StoredProcedure);
         });
 
+    public Task RegistrarConsultaAsync(Guid idConversacion, int idUsuario, string estado, string? codigoConsulta, string? parametrosJson, string? proveedor,
+        string? modelo, int? tokensEntrada, int? tokensSalida, int? duracionMs, string? error) =>
+        EjecutarAsync(async () =>
+        {
+            using var c = factory.CrearConexion();
+            await c.ExecuteAsync("sp_AiaConsulta_Registrar", new
+            {
+                IdConversacion = idConversacion, IdUsuario = idUsuario, Estado = estado, CodigoConsulta = codigoConsulta, ParametrosJson = parametrosJson,
+                Proveedor = proveedor, Modelo = modelo, TokensEntrada = tokensEntrada, TokensSalida = tokensSalida, DuracionMs = duracionMs, Error = error,
+            }, commandType: CommandType.StoredProcedure);
+        });
+
+    public Task<(long IdSugerencia, bool Creada)> CrearSugerenciaAsync(string tipo, string modulo, string entidad, int idEntidad, string titulo, string origen,
+        string? codigoRegla, string? entrada, string? sugerencia, string? payloadJson, decimal? confianza, int? idUsuarioDestino, string? claveUnica) =>
+        EjecutarAsync(async () =>
+        {
+            using var c = factory.CrearConexion();
+            var p = new DynamicParameters(new
+            {
+                Tipo = tipo, Modulo = modulo, Entidad = entidad, IdEntidad = idEntidad, Titulo = titulo, Origen = origen, CodigoRegla = codigoRegla,
+                Entrada = entrada, Sugerencia = sugerencia, PayloadJson = payloadJson, Confianza = confianza, IdUsuarioDestino = idUsuarioDestino, ClaveUnica = claveUnica,
+            });
+            p.Add("IdSugerencia", dbType: DbType.Int64, direction: ParameterDirection.Output);
+            p.Add("Creada", dbType: DbType.Boolean, direction: ParameterDirection.Output);
+            await c.ExecuteAsync("sp_AiaSugerencia_Crear", p, commandType: CommandType.StoredProcedure);
+            return (p.Get<long?>("IdSugerencia") ?? 0, p.Get<bool?>("Creada") ?? false);
+        });
+
     public Task<PaginaAiaSugerenciasDto> ListarSugerenciasAsync(FiltroAiaSugerenciasDto f) =>
         EjecutarAsync(async () =>
         {

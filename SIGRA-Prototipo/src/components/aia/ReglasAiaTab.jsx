@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { FlaskConical, History, Play, Settings2 } from "lucide-react";
+import { FlaskConical, History, Play, Plug, Settings2 } from "lucide-react";
 import Modal from "../Modal";
 import { Button, FieldLabel, Notice, Pill } from "../ui";
 import { COLORS, inputClass, inputStyle } from "../uiTheme";
@@ -183,6 +183,8 @@ export default function ReglasAiaTab({ onChanged }) {
     const [error, setError] = useState("");
     const [mensaje, setMensaje] = useState("");
     const [ejecutando, setEjecutando] = useState(false);
+    const [probando, setProbando] = useState(false);
+    const [conexion, setConexion] = useState(null);
 
     const cargar = useCallback(async () => {
         try {
@@ -220,14 +222,37 @@ export default function ReglasAiaTab({ onChanged }) {
         }
     }
 
+    async function probarConexion() {
+        setProbando(true);
+        setConexion(null);
+        try {
+            setConexion(await api.probarModeloAia());
+        } catch (e) {
+            setConexion({ disponible: false, mensaje: e instanceof ApiError ? e.message : "No se pudo probar la conexión con Claude." });
+        } finally {
+            setProbando(false);
+        }
+    }
+
     return (
         <div>
             <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                 <p className="text-sm flex-1 min-w-[16rem]" style={{ color: COLORS.muted }}>
                     Reglas con las que el agente detecta casos, avisa y calcula la prioridad. Los valores iniciales son provisionales: cada cambio crea una versión nueva y queda en el historial.
                 </p>
-                <Button onClick={ejecutar} disabled={ejecutando}><Play size={14} className="inline mr-1.5" />{ejecutando ? "Revisando..." : "Ejecutar revisión ahora"}</Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button onClick={probarConexion} disabled={probando}><Plug size={14} className="inline mr-1.5" />{probando ? "Probando..." : "Probar conexión con Claude"}</Button>
+                    <Button onClick={ejecutar} disabled={ejecutando}><Play size={14} className="inline mr-1.5" />{ejecutando ? "Revisando..." : "Ejecutar revisión ahora"}</Button>
+                </div>
             </div>
+
+            {conexion && (
+                <Notice tone={conexion.disponible ? "success" : "error"}>
+                    {conexion.disponible
+                        ? `Claude responde bien. Modelo ${conexion.modelo}, ${conexion.milisegundos} ms, ${conexion.tokensEntrada + conexion.tokensSalida} tokens usados en la prueba.`
+                        : conexion.mensaje}
+                </Notice>
+            )}
 
             {error && <Notice tone="error">{error}</Notice>}
             {mensaje && <Notice tone="success">{mensaje}</Notice>}

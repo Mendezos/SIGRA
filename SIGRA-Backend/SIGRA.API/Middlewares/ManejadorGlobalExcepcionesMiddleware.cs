@@ -44,6 +44,12 @@ public class ManejadorGlobalExcepcionesMiddleware
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             await context.Response.WriteAsJsonAsync(new { mensaje = ex.Message });
         }
+        catch (ModeloIANoDisponibleException ex)
+        {
+            // El asistente depende de un servicio externo: si no responde, el resto del sistema sigue funcionando.
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await context.Response.WriteAsJsonAsync(new { mensaje = ex.Message });
+        }
         catch (ConflictoDatosException ex)
         {
             context.Response.StatusCode = StatusCodes.Status409Conflict;

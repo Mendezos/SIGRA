@@ -9,6 +9,7 @@ import * as api from "../../services/ticketsService";
 import EntradaTicketModal from "./EntradaTicketModal";
 import TrabajoTicketModal from "./TrabajoTicketModal";
 import RepuestosUsados from "./RepuestosUsados";
+import AyudasAsistente from "../aia/AyudasAsistente";
 import { abierta, fecha, gestion, mensajeError, propio, recepcion, tecnico } from "./helpers";
 
 export default function DetalleTicketModal({ inicial, user, onClose, onChanged, onVerAuditoria }) {
@@ -34,8 +35,8 @@ export default function DetalleTicketModal({ inicial, user, onClose, onChanged, 
         if (pendiente) setPendiente(null);
         else setModo(null);
     }
-    async function abrirAsignacion() {
-        setError(""); setIdTecnico(""); setFechaEstimada(""); setModo("asignar");
+    async function abrirAsignacion(idPreseleccionado) {
+        setError(""); setIdTecnico(idPreseleccionado ? String(idPreseleccionado) : ""); setFechaEstimada(""); setModo("asignar");
         try { setTecnicos(await api.tecnicos()); } catch (e) { setError(e.message); }
     }
     async function documento(imprimir = false) {
@@ -57,7 +58,7 @@ export default function DetalleTicketModal({ inicial, user, onClose, onChanged, 
         catch (e) { setError(e.message); } finally { setOcupado(false); }
     }
     return (<>
-        <Modal open={!modo} title={`Boleta ${boleta.numeroBoleta}`} subtitle={boleta.empresa} icon={Ticket} width="max-w-4xl" headerExtra={<StatusBadge value={boleta.estado} />} tabs={[{ key: "resumen", label: "Resumen" }, { key: "equipos", label: `Equipos (${boleta.equipos.length})` }, ...(boleta.trabajo ? [{ key: "trabajo", label: "Trabajo técnico" }] : []), { key: "historial", label: "Historial" }]} activeTab={pestana} onTabChange={setPestana} onClose={() => { if (!ocupado) { if (pendiente) setPendiente(null); else onClose(); } }}
+        <Modal open={!modo} title={`Boleta ${boleta.numeroBoleta}`} subtitle={boleta.empresa} icon={Ticket} width="max-w-4xl" headerExtra={<StatusBadge value={boleta.estado} />} tabs={[{ key: "resumen", label: "Resumen" }, { key: "equipos", label: `Equipos (${boleta.equipos.length})` }, ...(boleta.trabajo ? [{ key: "trabajo", label: "Trabajo técnico" }] : []), { key: "asistente", label: "Asistente" }, { key: "historial", label: "Historial" }]} activeTab={pestana} onTabChange={setPestana} onClose={() => { if (!ocupado) { if (pendiente) setPendiente(null); else onClose(); } }}
             footer={<><Button variant="ghost" onClick={onClose} disabled={ocupado}>Cerrar</Button>{editable && (recepcion(user) || propio(user, boleta)) && <Button variant="primary" onClick={() => setModo("editar")}>Editar datos</Button>}{propio(user, boleta) && boleta.estado === "En proceso" && <Button variant="primary" onClick={() => setModo("trabajo")}>Trabajo y cierre</Button>}</>}>
             {error && <Notice tone="error">{error}</Notice>}{aviso && <Notice>{aviso}</Notice>}
             {(!boleta.activo || boleta.esReparacion || boleta.facturaEmitida) && <div className="flex flex-wrap gap-3 items-center mb-5">{!boleta.activo && <span className="text-red-700 text-sm">Inactiva</span>}{boleta.esReparacion && <span className="text-sm bg-[#EAF6E8] rounded-full px-3 py-1">Reparación</span>}{boleta.facturaEmitida && <span className="text-sm text-[#6E6E6E]">Factura emitida · Datos protegidos</span>}</div>}
@@ -70,7 +71,7 @@ export default function DetalleTicketModal({ inicial, user, onClose, onChanged, 
                 {editable && <div className="flex flex-wrap gap-2">
                     {tecnico(user) && !boleta.idTecnicoAsignado && ["Creada", "En proceso"].includes(boleta.estado) && <Button variant="primary" disabled={ocupado} onClick={() => setPendiente({ operacion: "tomar", mensaje: "La boleta quedará asignada a usted. Su nombre y la fecha quedarán registrados y ya no estará disponible para otros técnicos." })}>Tomar boleta</Button>}
                     {tecnico(user) && !boleta.fechaRecepcionFisica && <Button variant="primary" disabled={ocupado} onClick={() => setPendiente({ operacion: "recepcion-fisica", mensaje: "Confirme que está recibiendo físicamente todos los equipos de esta boleta. Su nombre y la fecha quedarán registrados." })}>Confirmar recepción física</Button>}
-                    {gestion(user) && <Button variant="primary" disabled={ocupado || (!boleta.esReparacion && boleta.estado === "En proceso")} onClick={abrirAsignacion}>{boleta.idTecnicoAsignado ? "Reasignar técnico" : "Asignar técnico"}</Button>}
+                    {gestion(user) && <Button variant="primary" disabled={ocupado || (!boleta.esReparacion && boleta.estado === "En proceso")} onClick={() => abrirAsignacion()}>{boleta.idTecnicoAsignado ? "Reasignar técnico" : "Asignar técnico"}</Button>}
                     {propio(user, boleta) && boleta.estado === "Asignada" && <Button variant="primary" disabled={ocupado || !boleta.fechaRecepcionFisica} onClick={() => setPendiente({ operacion: "iniciar", mensaje: "Se registrará el inicio del trabajo con su usuario y la hora actual." })}>Iniciar trabajo</Button>}
                     {propio(user, boleta) && boleta.estado === "En proceso" && !boleta.esReparacion && <Button disabled={ocupado} onClick={() => setPendiente({ operacion: "derivar-reparacion", mensaje: "Se generará la reparación con los mismos equipos, número y código de seguimiento. La asignación se revisará según especialidad y carga." })}>Derivar a reparación</Button>}
                     {recepcion(user) && ["Creada", "Asignada"].includes(boleta.estado) && <Button variant="danger" disabled={ocupado} onClick={() => { setMotivo(""); setModo("cancelar"); }}>Cancelar servicio</Button>}
@@ -83,6 +84,7 @@ export default function DetalleTicketModal({ inicial, user, onClose, onChanged, 
             )}
             {pestana === "trabajo" && boleta.esReparacion && <div className="mb-5"><RepuestosUsados key={boleta.version} boleta={boleta} /></div>}
             {pestana === "trabajo" && boleta.trabajo && <DetailGrid title="Trabajo técnico" items={[{ label: "Etapa", value: boleta.esReparacion ? boleta.trabajo.etapa : boleta.trabajo.servicioRealizado }, { label: "Resolución", value: boleta.trabajo.resolucion }, { label: "Hallazgos", value: boleta.trabajo.hallazgos, wide: true }, { label: "Acciones realizadas", value: boleta.trabajo.acciones, wide: true }, { label: "Detalles del trabajo", value: boleta.trabajo.detallesTrabajo, wide: true }, { label: "Observaciones", value: boleta.trabajo.observaciones, wide: true }, { label: "Repuesto pendiente", value: boleta.trabajo.repuesto }, { label: "Factura", value: boleta.trabajo.numeroFactura }, { label: "Monto", value: boleta.trabajo.monto != null ? new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC" }).format(boleta.trabajo.monto) : null }, { label: "Justificación técnica", value: boleta.trabajo.justificacionTecnica, wide: true }, { label: "Proveedor", value: boleta.trabajo.proveedor }, { label: "Caso de garantía", value: boleta.trabajo.casoProveedor }]} />}
+            {pestana === "asistente" && <AyudasAsistente boleta={boleta} puedeResolver={gestion(user) || recepcion(user) || tecnico(user)} esGestion={gestion(user) && editable} onAsignar={abrirAsignacion} />}
             {pestana === "historial" && <>
             <details open className="mb-4"><summary className="cursor-pointer text-sm font-medium">Historial de estados y asignaciones</summary><div className="mt-3 space-y-2">{boleta.estados.map((e, i) => <p key={`estado-${i}`} className="text-sm">{e.estado} · {e.usuario} · {fecha(e.fecha)}</p>)}{boleta.asignaciones.map((a, i) => <div key={`asignacion-${i}`} className="p-3 rounded-lg bg-[#FAFAFA] text-sm"><p>{a.tecnico} · {a.automatica ? "Asignación automática" : `Asignación por ${a.usuario}`} · {fecha(a.fecha)}</p><p className="text-xs text-[#6E6E6E] mt-1">{a.criterio}</p></div>)}</div></details>
             {user.role === "Administrador del sistema" && <Button className="mt-4" onClick={onVerAuditoria}>Ver auditoría de esta boleta</Button>}
