@@ -35,6 +35,14 @@ public class AiaReglaVersionDto
     public string? Usuario { get; set; }
 }
 
+// Usuario activo que se puede elegir como responsable de escalamiento de una regla.
+public class AiaUsuarioOpcionDto
+{
+    public int IdUsuario { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Rol { get; set; } = "";
+}
+
 public class GuardarAiaReglaDto
 {
     public string? Condicion { get; set; }

@@ -47,6 +47,17 @@ public class AiaFlujo(IAiaDA da, IUsuarioDA usuarios, IRolPermisoDA permisos) : 
         return await da.ListarReglasAsync();
     }
 
+    // Usuarios activos de la empresa (no clientes) para elegir al responsable de escalamiento de una regla.
+    public async Task<List<AiaUsuarioOpcionDto>> ListarUsuariosResponsablesAsync(int idUsuario)
+    {
+        await ValidarAdministradorAsync(idUsuario, "consultar los usuarios responsables");
+        return (await usuarios.ListarAsync())
+            .Where(u => u.Activo && u.IdCliente == null)
+            .OrderBy(u => u.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .Select(u => new AiaUsuarioOpcionDto { IdUsuario = u.IdUsuario, Nombre = u.Nombre, Rol = u.NombreRol ?? "" })
+            .ToList();
+    }
+
     public async Task<List<AiaReglaVersionDto>> HistorialReglaAsync(string codigo, int idUsuario)
     {
         await ValidarAdministradorAsync(idUsuario, "consultar el historial de una regla");

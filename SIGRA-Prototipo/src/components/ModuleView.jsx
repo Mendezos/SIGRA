@@ -34,6 +34,7 @@ import FrecuenciasPanel from "./frecuencias/FrecuenciasPanel";
 import CrmPanel from "./crm/CrmPanel";
 import DashboardPanel from "./dashboard/DashboardPanel";
 import GirasPanel from "./giras/GirasPanel";
+import AiaPanel from "./aia/AiaPanel";
 import ClientesTab from "./crm/ClientesTab";
 import FrecuenciasDashboardWidget from "./frecuencias/FrecuenciasDashboardWidget";
 import Informes from "./informes/Informes";
@@ -380,6 +381,7 @@ export default function ModuleView({
         module.id !== "frecuencias" &&
         module.id !== "crm" &&
         module.id !== "dashboard" &&
+        module.id !== "ia" &&
         (module.id !== "usuarios" || !!resumenUsuarios) &&
         (!module.metricsRoles ||
             module.metricsRoles.includes(user.role));
@@ -776,6 +778,8 @@ export default function ModuleView({
                     />
                     )}
                 </>
+            ) : module.id === "ia" ? (
+                <AiaPanel />
             ) : module.id === "inventario" ? (
                 <InventarioPanel user={user} />
             ) : module.id === "alquiler" ? (

@@ -7,6 +7,7 @@ public interface IAiaFlujo
     // AIA-008: reglas configurables (leer: módulo 6; cambiar: administrador)
     Task<List<AiaReglaDto>> ListarReglasAsync(int idUsuario);
     Task<List<AiaReglaVersionDto>> HistorialReglaAsync(string codigo, int idUsuario);
+    Task<List<AiaUsuarioOpcionDto>> ListarUsuariosResponsablesAsync(int idUsuario);
     Task<AiaReglaDto> GuardarReglaAsync(string codigo, GuardarAiaReglaDto dto, int idUsuario);
     Task<ResultadoPruebaReglaDto> ProbarReglaAsync(string codigo, ProbarAiaReglaDto dto, int idUsuario);
 

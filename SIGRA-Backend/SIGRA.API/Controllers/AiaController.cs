@@ -18,6 +18,10 @@ public class AiaController(IAiaFlujo flujo) : ControllerBase
     [HttpGet("reglas"), PermisoModulo(6)]
     public async Task<ActionResult<List<AiaReglaDto>>> Reglas() => Ok(await flujo.ListarReglasAsync(User.ObtenerIdUsuario()));
 
+    [HttpGet("usuarios"), PermisoModulo(6)]
+    public async Task<ActionResult<List<AiaUsuarioOpcionDto>>> Usuarios() =>
+        Ok(await flujo.ListarUsuariosResponsablesAsync(User.ObtenerIdUsuario()));
+
     [HttpGet("reglas/{codigo}/historial"), PermisoModulo(6)]
     public async Task<ActionResult<List<AiaReglaVersionDto>>> HistorialRegla(string codigo) =>
         Ok(await flujo.HistorialReglaAsync(codigo, User.ObtenerIdUsuario()));
