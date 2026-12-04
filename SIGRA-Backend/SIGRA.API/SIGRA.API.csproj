@@ -17,4 +17,10 @@
     <ProjectReference Include="..\SIGRA.DA\SIGRA.DA.csproj" />
   </ItemGroup>
 
+  <!-- La configuración propia de cada computadora (conexión local, llave de Claude) nunca viaja a Azure: allá se usan las variables de entorno. -->
+  <ItemGroup>
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Local.example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
