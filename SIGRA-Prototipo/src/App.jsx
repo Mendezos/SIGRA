@@ -70,6 +70,41 @@ export default function App() {
             .finally(() => setCargando(false));
     }, []);
 
+    // Los permisos de un rol pueden cambiar mientras la persona trabaja. Se vuelven a leer al volver a la pestaña y cada
+    // 30 segundos, para que el menú y los botones sigan lo que el administrador definió sin cerrar sesión.
+    const hayUsuario = !!user;
+    useEffect(() => {
+        if (!hayUsuario) return undefined;
+
+        let activo = true;
+        async function refrescarPerfil() {
+            try {
+                const perfil = await obtenerPerfil();
+                if (!activo) return;
+                setUser((actual) => {
+                    if (!actual) return actual;
+                    const nuevo = buildUser(perfil);
+                    const igual = nuevo.role === actual.role && JSON.stringify(nuevo.permisos) === JSON.stringify(actual.permisos);
+                    return igual ? actual : { ...actual, ...nuevo };
+                });
+            } catch {
+                // un fallo de red no cierra la sesión; si el token venció, el cliente HTTP ya lo maneja
+            }
+        }
+
+        const intervalo = setInterval(refrescarPerfil, 30000);
+        const alVolver = () => { if (document.visibilityState === "visible") refrescarPerfil(); };
+        document.addEventListener("visibilitychange", alVolver);
+        window.addEventListener("focus", alVolver);
+
+        return () => {
+            activo = false;
+            clearInterval(intervalo);
+            document.removeEventListener("visibilitychange", alVolver);
+            window.removeEventListener("focus", alVolver);
+        };
+    }, [hayUsuario]);
+
     if (ES_RESTABLECER_PASSWORD) {
         return <RestablecerPassword />;
     }

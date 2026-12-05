@@ -298,7 +298,7 @@ function Welcome({ user, notice, onGenerateTicket, onNavegar }) {
 
                 <InicioResumen
                     user={user}
-                    puedeRegistrarBoleta={canGenerateTicket(user.role)}
+                    puedeRegistrarBoleta={canGenerateTicket(user)}
                     onRegistrarBoleta={() => setTicketModalOpen(true)}
                     onNavegar={onNavegar}
                 />

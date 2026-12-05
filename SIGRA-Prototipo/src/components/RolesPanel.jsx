@@ -1,43 +1,37 @@
-import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
-import DataTable from "./DataTable";
+import { useEffect, useMemo, useState } from "react";
+import {
+    Building2, Check, FileText, Handshake, KeyRound, LayoutDashboard, Lock, Package, Plus, Radio, RadioTower,
+    Route, Search, ShieldCheck, Sparkles, Users, Wrench,
+} from "lucide-react";
 import Modal from "./Modal";
 import ConfirmModal from "./ConfirmModal";
 import { Button, FieldLabel, Notice, Pill } from "./ui";
 import { COLORS, inputClass, inputStyle } from "./uiTheme";
 import * as api from "../services/rolesService";
 import { ApiError } from "../services/apiClient";
+import { esRolBase, quitarTildes } from "../utils/roles";
 
 const NOMBRE_ADMIN = "Administrador del sistema";
 const ID_MODULO_USUARIOS = 1;
 
 const ACCIONES = [
-    { key: "lectura", label: "Lectura" },
-    { key: "escritura", label: "Escritura" },
-    { key: "edicion", label: "Edición" },
-    { key: "eliminacion", label: "Eliminación" },
+    { key: "lectura", label: "Lectura", corto: "Ver", ayuda: "Entrar al módulo y consultar" },
+    { key: "escritura", label: "Escritura", corto: "Crear", ayuda: "Registrar información nueva" },
+    { key: "edicion", label: "Edición", corto: "Editar", ayuda: "Modificar lo que ya existe" },
+    { key: "eliminacion", label: "Eliminación", corto: "Eliminar", ayuda: "Desactivar, cancelar o eliminar" },
 ];
 
-const columnas = [
-    {
-        key: "nombre",
-        label: "Nombre",
-        nowrap: true,
-        render: (r) => <span style={{ fontWeight: 600 }}>{r.nombre}</span>,
-    },
-    {
-        key: "descripcion",
-        label: "Descripción",
-        render: (r) => r.descripcion || <span style={{ color: COLORS.muted }}>Sin descripción</span>,
-    },
-    { key: "usuarios", label: "Cuentas", nowrap: true, align: "center", render: (r) => String(r.usuarios ?? 0) },
-    { key: "accesoTexto", label: "Módulos con acceso", nowrap: true, align: "center" },
-    {
-        key: "estado",
-        label: "Estado",
-        nowrap: true,
-        render: (r) => <Pill tone={r.activo ? "positive" : "negative"}>{r.estado}</Pill>,
-    },
+// Un ícono por módulo (el id coincide con la tabla Modulo de la base de datos).
+const ICONOS_MODULO = {
+    1: Users, 2: Wrench, 3: Radio, 4: Package, 5: LayoutDashboard, 6: Sparkles,
+    7: FileText, 8: Route, 9: Handshake, 10: Building2, 11: RadioTower,
+};
+
+const FILTROS = [
+    { key: "todos", label: "Todos" },
+    { key: "base", label: "Roles base" },
+    { key: "personalizados", label: "Creados por usted" },
+    { key: "inactivos", label: "Inactivos" },
 ];
 
 function permisosVacios(modulos) {
@@ -59,12 +53,102 @@ function combinarPermisos(modulos, actuales) {
 
 const instantanea = (form) => JSON.stringify(form);
 
+// Ver es la base de todo: sin Lectura no se puede entrar al módulo, así que las demás acciones la exigen.
+function aplicarAccion(fila, accion, valor) {
+    if (accion === "lectura") {
+        return valor
+            ? { ...fila, lectura: true }
+            : { ...fila, lectura: false, escritura: false, edicion: false, eliminacion: false };
+    }
+    return valor ? { ...fila, [accion]: true, lectura: true } : { ...fila, [accion]: false };
+}
+
+function nivelDe(fila) {
+    if (!fila?.lectura) return { texto: "Sin acceso", tono: "neutral" };
+    const extras = ["escritura", "edicion", "eliminacion"].filter((a) => fila[a]).length;
+    if (extras === 0) return { texto: "Solo consulta", tono: "warning" };
+    if (extras === 3) return { texto: "Acceso completo", tono: "positive" };
+    return { texto: "Consulta y gestión parcial", tono: "positive" };
+}
+
+function Interruptor({ activo, deshabilitado, etiqueta, onCambio, corto }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={activo}
+            aria-label={etiqueta}
+            disabled={deshabilitado}
+            onClick={() => onCambio(!activo)}
+            className="inline-flex items-center justify-center gap-1 rounded-full text-xs font-semibold px-3 py-1.5 min-w-[5.2rem] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F7D28]"
+            style={activo
+                ? { backgroundColor: COLORS.green, color: COLORS.white, border: `1px solid ${COLORS.green}` }
+                : { backgroundColor: COLORS.white, color: COLORS.muted, border: `1px solid ${COLORS.border}` }}
+        >
+            {activo && <Check size={13} aria-hidden="true" />}
+            {corto}
+        </button>
+    );
+}
+
+function TarjetaRol({ rol, totalModulos, onAbrir }) {
+    const base = esRolBase(rol.nombre);
+    const porcentaje = totalModulos ? Math.round((rol.modulosConAcceso / totalModulos) * 100) : 0;
+    const Icono = rol.nombre === NOMBRE_ADMIN ? ShieldCheck : base ? Users : KeyRound;
+
+    return (
+        <button
+            type="button"
+            onClick={() => onAbrir(rol)}
+            className="text-left rounded-2xl bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F7D28]"
+            style={{ border: `1px solid ${COLORS.border}`, opacity: rol.activo ? 1 : 0.75 }}
+        >
+            <div className="flex items-start gap-3">
+                <span
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: COLORS.greenTint, color: COLORS.greenDark }}
+                >
+                    <Icono size={22} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="text-base leading-tight" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{rol.nombre}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <Pill tone={base ? "neutral" : "positive"}>{base ? "Rol base" : "Creado por usted"}</Pill>
+                        {!rol.activo && <Pill tone="negative">Inactivo</Pill>}
+                    </div>
+                </div>
+            </div>
+
+            <p className="mt-3 text-sm line-clamp-2 min-h-[2.5rem]" style={{ color: COLORS.muted }}>
+                {rol.descripcion || "Sin descripción"}
+            </p>
+
+            <div className="mt-4">
+                <div className="flex items-center justify-between text-xs mb-1.5" style={{ color: COLORS.muted }}>
+                    <span>Acceso a módulos</span>
+                    <span style={{ color: COLORS.charcoal, fontWeight: 600 }}>{rol.modulosConAcceso} de {totalModulos}</span>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: "#EDEDED" }} role="presentation">
+                    <div className="h-full rounded-full" style={{ width: `${porcentaje}%`, backgroundColor: COLORS.green }} />
+                </div>
+            </div>
+
+            <p className="mt-3 inline-flex items-center gap-1.5 text-xs" style={{ color: COLORS.muted }}>
+                <Users size={14} aria-hidden="true" />
+                {rol.usuarios ?? 0} {Number(rol.usuarios ?? 0) === 1 ? "cuenta" : "cuentas"}
+            </p>
+        </button>
+    );
+}
+
 export default function RolesPanel({ user, onChanged }) {
     const [roles, setRoles] = useState([]);
     const [modulos, setModulos] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
     const [aviso, setAviso] = useState("");
+    const [busqueda, setBusqueda] = useState("");
+    const [filtro, setFiltro] = useState("todos");
 
     // Formulario único para crear y editar: { idRol|null, nombre, descripcion, activo, permisos }
     const [form, setForm] = useState(null);
@@ -83,14 +167,7 @@ export default function RolesPanel({ user, onChanged }) {
         try {
             const [data, modulosData] = await Promise.all([api.listarRoles(), api.listarModulos()]);
 
-            setRoles(
-                data.map((r) => ({
-                    ...r,
-                    id: r.idRol,
-                    estado: r.activo ? "Activo" : "Inactivo",
-                    accesoTexto: `${r.modulosConAcceso} de ${modulosData.length}`,
-                }))
-            );
+            setRoles(data.map((r) => ({ ...r, id: r.idRol })));
             setModulos(modulosData);
         } catch (e) {
             setError(e instanceof ApiError ? e.message : "No se pudieron cargar los roles.");
@@ -112,6 +189,18 @@ export default function RolesPanel({ user, onChanged }) {
         };
     }, [esAdministrador]);
 
+    const visibles = useMemo(() => {
+        const texto = quitarTildes(busqueda);
+        return roles
+            .filter((r) => {
+                if (filtro === "base") return esRolBase(r.nombre);
+                if (filtro === "personalizados") return !esRolBase(r.nombre);
+                if (filtro === "inactivos") return !r.activo;
+                return true;
+            })
+            .filter((r) => !texto || quitarTildes(`${r.nombre} ${r.descripcion ?? ""}`).includes(texto));
+    }, [roles, busqueda, filtro]);
+
     if (!esAdministrador) {
         return (
             <p className="text-sm" style={{ color: COLORS.muted }}>
@@ -121,7 +210,9 @@ export default function RolesPanel({ user, onChanged }) {
     }
 
     const esRolAdmin = form?.nombreOriginal === NOMBRE_ADMIN;
+    const rolBase = !!form && (form.idRol === null ? false : esRolBase(form.nombreOriginal));
     const hayCambios = !!form && instantanea({ ...form, nombreOriginal: undefined }) !== formInicial;
+    const totalCuentas = roles.reduce((n, r) => n + Number(r.usuarios ?? 0), 0);
 
     function abrirNuevo() {
         const nuevo = {
@@ -190,33 +281,32 @@ export default function RolesPanel({ user, onChanged }) {
         return esRolAdmin && idModulo === ID_MODULO_USUARIOS;
     }
 
-    function actualizarCasilla(idModulo, accion, valor) {
-        if (bloqueada(idModulo)) return;
-
+    function cambiarPermisos(idModulo, transformar) {
         setForm((f) => ({
             ...f,
-            permisos: f.permisos.map((p) => (p.idModulo === idModulo ? { ...p, [accion]: valor } : p)),
+            permisos: f.permisos.map((p) => (p.idModulo === idModulo && !bloqueada(idModulo) ? transformar(p) : p)),
         }));
+    }
+
+    const actualizarCasilla = (idModulo, accion, valor) => cambiarPermisos(idModulo, (p) => aplicarAccion(p, accion, valor));
+
+    function nivelFila(idModulo, nivel) {
+        cambiarPermisos(idModulo, (p) => {
+            if (nivel === "ninguno") return { ...p, lectura: false, escritura: false, edicion: false, eliminacion: false };
+            if (nivel === "lectura") return { ...p, lectura: true, escritura: false, edicion: false, eliminacion: false };
+            return { ...p, lectura: true, escritura: true, edicion: true, eliminacion: true };
+        });
     }
 
     function marcarColumna(accion, valor) {
         setForm((f) => ({
             ...f,
-            permisos: f.permisos.map((p) => (bloqueada(p.idModulo) ? p : { ...p, [accion]: valor })),
+            permisos: f.permisos.map((p) => (bloqueada(p.idModulo) ? p : aplicarAccion(p, accion, valor))),
         }));
     }
 
-    function marcarFila(idModulo, valor) {
-        if (bloqueada(idModulo)) return;
-
-        setForm((f) => ({
-            ...f,
-            permisos: f.permisos.map((p) => (
-                p.idModulo === idModulo
-                    ? { ...p, lectura: valor, escritura: valor, edicion: valor, eliminacion: valor }
-                    : p
-            )),
-        }));
+    function nivelTodos(nivel) {
+        modulos.forEach((m) => nivelFila(m.idModulo, nivel));
     }
 
     async function guardar(e) {
@@ -247,7 +337,7 @@ export default function RolesPanel({ user, onChanged }) {
             setForm(null);
             setAviso(form.idRol === null
                 ? `El rol "${guardado.nombre}" se creó correctamente.`
-                : `El rol "${guardado.nombre}" se guardó correctamente.`);
+                : `El rol "${guardado.nombre}" se guardó. Los cambios de permisos se aplican de inmediato y las personas conectadas los ven en menos de un minuto.`);
             await cargarRoles();
             onChanged?.();
         } catch (err) {
@@ -259,31 +349,83 @@ export default function RolesPanel({ user, onChanged }) {
     }
 
     const permisosCompletos = form?.permisos ?? [];
+    const modulosConAcceso = permisosCompletos.filter((p) => p.lectura).length;
 
     return (
         <div>
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-                <p className="text-sm" style={{ color: COLORS.muted }}>
-                    Roles internos y permisos por módulo. Se muestran todos los roles, activos e inactivos.
-                </p>
-                <Button variant="primary" onClick={abrirNuevo} disabled={cargando || modulos.length === 0}>
-                    + Nuevo rol
+            <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
+                <div className="max-w-2xl">
+                    <p className="text-sm" style={{ color: COLORS.muted }}>
+                        Cada rol define a qué módulos entra y qué puede hacer en ellos. Los cambios se aplican de inmediato en la API
+                        y a las personas conectadas les llegan en menos de un minuto, sin cerrar sesión.
+                    </p>
+                </div>
+                <Button variant="primary" onClick={abrirNuevo} disabled={cargando || modulos.length === 0} className="inline-flex items-center gap-2">
+                    <Plus size={16} aria-hidden="true" /> Nuevo rol
                 </Button>
             </div>
 
             {error && <Notice tone="error">{error}</Notice>}
             {aviso && <Notice>{aviso}</Notice>}
 
-            <DataTable
-                columns={columnas}
-                rows={roles}
-                onRowClick={abrirEdicion}
-                loading={cargando}
-                searchPlaceholder="Buscar rol..."
-                initialShowInactive
-                hideInactiveToggle
-                emptyMessage="No hay roles registrados."
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                {[
+                    { titulo: "Roles", valor: roles.length, detalle: `${roles.filter((r) => r.activo).length} activos` },
+                    { titulo: "Cuentas con rol", valor: totalCuentas, detalle: "entre todos los roles" },
+                    { titulo: "Módulos del sistema", valor: modulos.length, detalle: "se controlan desde aquí" },
+                ].map((t) => (
+                    <div key={t.titulo} className="rounded-2xl p-4" style={{ backgroundColor: COLORS.greenTint }}>
+                        <p className="text-xs uppercase tracking-wide" style={{ color: COLORS.greenDark, fontWeight: 600 }}>{t.titulo}</p>
+                        <p className="text-3xl leading-none mt-1.5" style={{ color: COLORS.greenDark, fontWeight: 700 }}>{cargando ? "–" : t.valor}</p>
+                        <p className="text-xs mt-1.5" style={{ color: COLORS.muted }}>{t.detalle}</p>
+                    </div>
+                ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+                <label className="relative flex-1 min-w-[14rem] max-w-sm">
+                    <span className="sr-only">Buscar rol</span>
+                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: COLORS.muted }} aria-hidden="true" />
+                    <input
+                        type="search"
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                        placeholder="Buscar rol..."
+                        className={`${inputClass} pl-10`}
+                        style={inputStyle}
+                    />
+                </label>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar roles">
+                    {FILTROS.map((f) => (
+                        <button
+                            key={f.key}
+                            type="button"
+                            aria-pressed={filtro === f.key}
+                            onClick={() => setFiltro(f.key)}
+                            className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+                            style={filtro === f.key
+                                ? { backgroundColor: COLORS.green, color: COLORS.white, border: `1px solid ${COLORS.green}` }
+                                : { backgroundColor: COLORS.white, color: COLORS.muted, border: `1px solid ${COLORS.border}` }}
+                        >
+                            {f.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {cargando ? (
+                <p className="text-sm py-10 text-center" style={{ color: COLORS.muted }}>Cargando roles...</p>
+            ) : visibles.length === 0 ? (
+                <p className="text-sm py-10 text-center" style={{ color: COLORS.muted }}>
+                    {roles.length === 0 ? "No hay roles registrados." : "Ningún rol coincide con la búsqueda."}
+                </p>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {visibles.map((rol) => (
+                        <TarjetaRol key={rol.idRol} rol={rol} totalModulos={modulos.length} onAbrir={abrirEdicion} />
+                    ))}
+                </div>
+            )}
 
             <Modal
                 open={!!form}
@@ -293,7 +435,7 @@ export default function RolesPanel({ user, onChanged }) {
                     : "Edite los datos y permisos del rol y guarde todo con un solo botón."}
                 icon={ShieldCheck}
                 onClose={() => cerrarForm()}
-                width="max-w-3xl"
+                width="max-w-4xl"
                 footer={form && (
                     <>
                         <Button variant="ghost" onClick={() => cerrarForm()} disabled={guardando}>
@@ -314,7 +456,7 @@ export default function RolesPanel({ user, onChanged }) {
                     <form onSubmit={guardar} id="rol-form">
                         {errorForm && <Notice tone="error">{errorForm}</Notice>}
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                             <FieldLabel label="Nombre del rol *">
                                 <input
                                     className={inputClass}
@@ -341,7 +483,7 @@ export default function RolesPanel({ user, onChanged }) {
                         </div>
 
                         <label
-                            className="flex items-start gap-3 rounded-xl p-4 mb-6 cursor-pointer"
+                            className="flex items-start gap-3 rounded-xl p-4 mb-4 cursor-pointer"
                             style={{
                                 border: `1px solid ${COLORS.border}`,
                                 backgroundColor: form.activo ? COLORS.greenTint : "#FAFAFA",
@@ -368,96 +510,118 @@ export default function RolesPanel({ user, onChanged }) {
                             </span>
                         </label>
 
-                        <h3
-                            className="text-xs uppercase tracking-wide mb-3"
-                            style={{ color: COLORS.muted, fontWeight: 600 }}
-                        >
-                            Permisos por módulo
-                        </h3>
+                        {rolBase ? (
+                            <Notice tone="warning">
+                                Rol base de Radifax. Además de esta matriz conserva las reglas de sus historias de usuario (por ejemplo,
+                                solo el Coordinador técnico crea giras): quitar un permiso siempre lo retira de inmediato; marcar uno
+                                nuevo solo tiene efecto donde la regla del rol lo permite.
+                            </Notice>
+                        ) : (
+                            <Notice>
+                                Este rol se rige únicamente por esta matriz. Para operar en Tickets de servicio técnico hace falta un rol
+                                base: allí un rol nuevo solo consulta.
+                            </Notice>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 mt-5 mb-3">
+                            <div>
+                                <h3 className="text-xs uppercase tracking-wide" style={{ color: COLORS.muted, fontWeight: 600 }}>
+                                    Permisos por módulo
+                                </h3>
+                                <p className="text-sm mt-0.5" style={{ color: COLORS.charcoal }}>
+                                    Verá <strong>{modulosConAcceso}</strong> de {modulos.length} módulos
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Aplicar a todos los módulos">
+                                <span className="text-xs" style={{ color: COLORS.muted }}>Aplicar a todos:</span>
+                                <Button className="!px-3 !py-1.5 !text-xs" disabled={guardando || cargandoForm} onClick={() => nivelTodos("ninguno")}>Sin acceso</Button>
+                                <Button className="!px-3 !py-1.5 !text-xs" disabled={guardando || cargandoForm} onClick={() => nivelTodos("lectura")}>Solo consulta</Button>
+                                <Button className="!px-3 !py-1.5 !text-xs" disabled={guardando || cargandoForm} onClick={() => nivelTodos("completo")}>Acceso completo</Button>
+                            </div>
+                        </div>
 
                         {cargandoForm ? (
                             <p className="text-sm" style={{ color: COLORS.muted }}>Cargando permisos...</p>
                         ) : (
-                            <div
-                                className="rounded-xl overflow-x-auto"
-                                style={{ border: `1px solid ${COLORS.border}` }}
-                            >
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr style={{ backgroundColor: COLORS.greenTint }}>
-                                            <th className="text-left px-4 py-3 text-xs uppercase tracking-wide" style={{ color: COLORS.muted }}>
-                                                Módulo
-                                            </th>
-                                            {ACCIONES.map((a) => {
-                                                const todos = permisosCompletos.length > 0 && permisosCompletos.every((p) => p[a.key]);
+                            <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${COLORS.border}` }}>
+                                <div
+                                    className="hidden md:grid items-center gap-2 px-4 py-2.5 text-xs uppercase tracking-wide"
+                                    style={{ gridTemplateColumns: "minmax(0,1fr) repeat(4, 5.6rem)", backgroundColor: COLORS.greenTint, color: COLORS.muted }}
+                                >
+                                    <span>Módulo</span>
+                                    {ACCIONES.map((a) => {
+                                        const todos = permisosCompletos.length > 0 && permisosCompletos.every((p) => p[a.key]);
+                                        return (
+                                            <label key={a.key} className="flex flex-col items-center gap-1 cursor-pointer text-center" title={`${a.ayuda}. Marcar o quitar en todos los módulos.`}>
+                                                {a.corto}
+                                                <input
+                                                    type="checkbox"
+                                                    checked={todos}
+                                                    onChange={(e) => marcarColumna(a.key, e.target.checked)}
+                                                    aria-label={`Marcar todos: ${a.label}`}
+                                                    style={{ accentColor: COLORS.green }}
+                                                />
+                                            </label>
+                                        );
+                                    })}
+                                </div>
 
-                                                return (
-                                                    <th key={a.key} className="text-center px-2 py-3 text-xs uppercase tracking-wide" style={{ color: COLORS.muted }}>
-                                                        <label className="flex flex-col items-center gap-1 cursor-pointer">
-                                                            {a.label}
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={todos}
-                                                                onChange={(e) => marcarColumna(a.key, e.target.checked)}
-                                                                aria-label={`Marcar todos: ${a.label}`}
-                                                                style={{ accentColor: COLORS.green }}
-                                                            />
-                                                        </label>
-                                                    </th>
-                                                );
-                                            })}
-                                            <th className="text-center px-2 py-3 text-xs uppercase tracking-wide" style={{ color: COLORS.muted }}>
-                                                Todo
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {modulos.map((modulo) => {
-                                            const fila = permisosCompletos.find((p) => p.idModulo === modulo.idModulo);
-                                            const completo = ACCIONES.every((a) => fila?.[a.key]);
+                                <ul>
+                                    {modulos.map((modulo) => {
+                                        const fila = permisosCompletos.find((p) => p.idModulo === modulo.idModulo);
+                                        const Icono = ICONOS_MODULO[modulo.idModulo] ?? ShieldCheck;
+                                        const nivel = nivelDe(fila);
+                                        const fijo = bloqueada(modulo.idModulo);
 
-                                            return (
-                                                <tr key={modulo.idModulo} style={{ borderTop: `1px solid ${COLORS.border}` }}>
-                                                    <td className="px-4 py-2.5">
-                                                        {modulo.nombre}
-                                                        {bloqueada(modulo.idModulo) && (
-                                                            <span className="block text-xs" style={{ color: COLORS.muted }}>
-                                                                Siempre con acceso total
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                    {ACCIONES.map((a) => (
-                                                        <td key={a.key} className="text-center py-2.5">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={!!fila?.[a.key]}
-                                                                disabled={bloqueada(modulo.idModulo) || guardando}
-                                                                aria-label={`${a.label}: ${modulo.nombre}`}
-                                                                onChange={(e) =>
-                                                                    actualizarCasilla(modulo.idModulo, a.key, e.target.checked)
-                                                                }
-                                                                style={{ accentColor: COLORS.green }}
-                                                            />
-                                                        </td>
-                                                    ))}
-                                                    <td className="text-center py-2.5">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={completo}
-                                                            disabled={bloqueada(modulo.idModulo) || guardando}
-                                                            aria-label={`Todos los permisos: ${modulo.nombre}`}
-                                                            onChange={(e) => marcarFila(modulo.idModulo, e.target.checked)}
-                                                            style={{ accentColor: COLORS.green }}
+                                        return (
+                                            <li
+                                                key={modulo.idModulo}
+                                                className="grid items-center gap-x-2 gap-y-2 px-4 py-3 grid-cols-2 md:[grid-template-columns:minmax(0,1fr)_repeat(4,5.6rem)]"
+                                                style={{ borderTop: `1px solid ${COLORS.border}`, backgroundColor: fila?.lectura ? "#FBFDFB" : COLORS.white }}
+                                            >
+                                                <div className="col-span-2 md:col-span-1 flex items-center gap-3 min-w-0">
+                                                    <span
+                                                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                                                        style={fila?.lectura
+                                                            ? { backgroundColor: COLORS.greenTint, color: COLORS.greenDark }
+                                                            : { backgroundColor: "#F1F1F1", color: COLORS.muted }}
+                                                    >
+                                                        <Icono size={18} aria-hidden="true" />
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm leading-tight" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{modulo.nombre}</p>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                                            <Pill tone={nivel.tono}>{nivel.texto}</Pill>
+                                                            {fijo && (
+                                                                <span className="inline-flex items-center gap-1 text-xs" style={{ color: COLORS.muted }}>
+                                                                    <Lock size={12} aria-hidden="true" /> Siempre con acceso total
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {ACCIONES.map((a) => (
+                                                    <div key={a.key} className="flex justify-center" title={a.ayuda}>
+                                                        <Interruptor
+                                                            activo={!!fila?.[a.key]}
+                                                            deshabilitado={fijo || guardando}
+                                                            etiqueta={`${a.label}: ${modulo.nombre}`}
+                                                            corto={a.corto}
+                                                            onCambio={(valor) => actualizarCasilla(modulo.idModulo, a.key, valor)}
                                                         />
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
+                                                    </div>
+                                                ))}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
                             </div>
                         )}
 
+                        <p className="text-xs mt-3" style={{ color: COLORS.muted }}>
+                            <strong>Ver</strong> es la base: sin ella no se entra al módulo, por eso Crear, Editar y Eliminar la activan solos.
+                        </p>
                     </form>
                 )}
             </Modal>

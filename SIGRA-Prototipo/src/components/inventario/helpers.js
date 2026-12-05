@@ -1,5 +1,4 @@
-const quitarTildes = (texto = "") =>
-    texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+import { rolPermitido } from "../../utils/roles";
 
 const ROLES_ESCRITURA = ["administrador del sistema", "coordinador tecnico", "tecnico"];
 
@@ -13,11 +12,11 @@ const MODULO_INVENTARIO = 4;
 
 // Además del permiso del módulo, la historia limita quién puede registrar y cambiar equipos.
 export function puedeEscribirInventario(user) {
-    return ROLES_ESCRITURA.includes(quitarTildes(user.role)) && tienePermiso(user, MODULO_INVENTARIO, "escritura");
+    return rolPermitido(user.role, ROLES_ESCRITURA) && tienePermiso(user, MODULO_INVENTARIO, "escritura");
 }
 
 export function puedeConfigurarStock(user) {
-    return ["administrador del sistema", "coordinador tecnico"].includes(quitarTildes(user.role))
+    return rolPermitido(user.role, ["administrador del sistema", "coordinador tecnico"])
         && tienePermiso(user, MODULO_INVENTARIO, "edicion");
 }
 

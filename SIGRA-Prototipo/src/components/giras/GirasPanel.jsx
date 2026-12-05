@@ -11,6 +11,7 @@ import CalendarioGiras from "./CalendarioGiras";
 import ReportesGiras from "./ReportesGiras";
 import AuditoriaGiras from "./AuditoriaGiras";
 import ResumenEjecutivoGira from "./ResumenEjecutivoGira";
+import { rolPermitido } from "../../utils/roles";
 import SitioInstalacionForm from "./SitioInstalacionForm";
 import { sitioInstalacionInicial, sitioListoParaPlanificar } from "./sitioInstalacion";
 
@@ -84,10 +85,10 @@ export default function GirasPanel({ user, onNavigate }) {
     const [equiposChecklist, setEquiposChecklist] = useState({});
     const [conflictoChecklist, setConflictoChecklist] = useState(null);
     const esTecnico = user.role === "Técnico";
-    const puedeCrear = user.role === "Coordinador técnico" && user.permisos?.some(p => p.idModulo === 8 && p.escritura);
-    const puedeConsultarResumen = ["Coordinador técnico", "Administrador del sistema", "Gerente"].includes(user.role) &&
+    const puedeCrear = rolPermitido(user.role, ["Coordinador técnico"]) && user.permisos?.some(p => p.idModulo === 8 && p.escritura);
+    const puedeConsultarResumen = rolPermitido(user.role, ["Coordinador técnico", "Administrador del sistema", "Gerente"]) &&
         user.permisos?.some(p => p.idModulo === 8 && p.lectura);
-    const puedeCancelar = ["Coordinador técnico", "Administrador del sistema"].includes(user.role) && user.permisos?.some(p => p.idModulo === 8 && p.eliminacion);
+    const puedeCancelar = rolPermitido(user.role, ["Coordinador técnico", "Administrador del sistema"]) && user.permisos?.some(p => p.idModulo === 8 && p.eliminacion);
 
     useEffect(() => {
         Promise.all([listarGiras(historial), puedeCrear ? obtenerTecnicos() : Promise.resolve([]), puedeCrear ? obtenerVehiculos() : Promise.resolve([]), puedeCrear ? obtenerClientes() : Promise.resolve([]), puedeCrear || esTecnico ? obtenerEquipos() : Promise.resolve([]), obtenerConfiguracionGiras()])
