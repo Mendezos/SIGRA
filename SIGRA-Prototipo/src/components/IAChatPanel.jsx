@@ -152,6 +152,7 @@ export default function IAChatPanel() {
                 style={{ borderTop: `1px solid ${COLORS.border}` }}
             >
                 <input
+                    aria-label="Pregunta para el asistente"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     maxLength={MAX_PREGUNTA}

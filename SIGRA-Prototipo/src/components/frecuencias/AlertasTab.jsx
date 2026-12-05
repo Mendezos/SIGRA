@@ -136,7 +136,7 @@ export default function AlertasTab({ user, onVerSolicitud }) {
                     onRowClick={(fila) => setDetalle(alertas.find((a) => a.idAlerta === fila.id) ?? null)}
                     searchPlaceholder="Buscar por cliente, frecuencia o vendedor..."
                     hideInactiveToggle
-                    emptyMessage={filtro === "pendientes" ? "No tienes alertas de vencimiento pendientes." : "No hay alertas para mostrar."}
+                    emptyMessage={filtro === "pendientes" ? "No tiene alertas de vencimiento pendientes." : "No hay alertas para mostrar."}
                 />
             )}
 

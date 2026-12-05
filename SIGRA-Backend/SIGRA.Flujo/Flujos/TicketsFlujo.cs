@@ -173,11 +173,19 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
         return await Cambiar(actual, dto.Version, idUsuario, "Recibir", new { fechaEstimada = actual.FechaEstimada ?? ReglasTickets.Plazo(reloj.GetUtcNow(), config.DiasHabilesEstimados) });
     }
 
+    // Antes de que una boleta tenga técnico responsable, los equipos deben haberse recibido físicamente (las boletas que vienen de una gira ya se recibieron en campo).
+    private static void ExigirRecepcionFisica(TicketDetalleDto actual, string accion)
+    {
+        if (actual.IdTecnicoAsignado.HasValue || actual.FechaRecepcionFisica.HasValue || actual.IdGiraOrigen.HasValue) return;
+        throw new ReglaNegocioException("Primero debe confirmarse la recepción física de los equipos antes de " + accion + ".");
+    }
+
     public async Task<TicketDetalleDto> AsignarAsync(int idTicket, AsignarTicketDto dto, int idUsuario)
     {
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual);
         ReglasTickets.Exigir(ReglasTickets.Gestion(a), "Solo el coordinador o administrador puede asignar y reasignar técnicos.");
         if (!dto.IdTecnico.HasValue) throw new ReglaNegocioException("Debe seleccionar un técnico responsable");
+        ExigirRecepcionFisica(actual, "asignar un técnico");
         if (actual.Estado == "En proceso" && !actual.EsReparacion) throw new ReglaNegocioException("El mantenimiento solo puede reasignarse antes de iniciar el trabajo.");
         if (dto.FechaEstimada.HasValue) ReglasTickets.ValidarPlazo(dto.FechaEstimada.Value, reloj.GetUtcNow());
         return await Cambiar(actual, dto.Version, idUsuario, "Asignar", new { dto.IdTecnico, dto.ConfirmarSobrecarga,
@@ -190,6 +198,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
         var a = await Actor(idUsuario, "Edicion"); var actual = await Ticket(idTicket); ReglasTickets.Editable(actual);
         ReglasTickets.Exigir(ReglasTickets.Tecnico(a), "Solo un técnico puede tomar una boleta disponible.");
         if (actual.IdTecnicoAsignado.HasValue) throw new ReglaNegocioException("Esta boleta ya fue tomada por otro técnico.");
+        ExigirRecepcionFisica(actual, "tomar la boleta");
         if (actual.Estado is not ("Creada" or "En proceso")) throw new ReglaNegocioException("La boleta no está disponible para tomar.");
         return await Cambiar(actual, dto.Version, idUsuario, "Tomar", new { }, "El técnico tomó la boleta");
     }
@@ -361,7 +370,7 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
         if (!ReglasTickets.CorreoValido(dto.Correo.Trim())) throw new ReglaNegocioException("El correo está vacío o no es válido. Puede imprimir el comprobante.");
         var t = await Ticket(idTicket); var archivo = await ComprobanteAsync(idTicket, idUsuario);
         var idCorreo = await notificaciones.EncolarCorreoAsync(new() { Destinatario = dto.Correo.Trim(), Nombre = t.Contacto,
-            Asunto = "RADIFAX - Comprobante de boleta " + t.NumeroBoleta, Cuerpo = "Adjuntamos el comprobante original de recepción de sus equipos. Conserve el número y el código de seguimiento.",
+            Asunto = "RADIFAX - Comprobante de boleta " + t.NumeroBoleta, Cuerpo = "Adjuntamos el comprobante original de recepción de sus equipos. Conserve el número y el código de seguimiento. Para consultar el estado de su servicio, comuníquese con Radifax e indique ese código.",
             AdjuntosJson = JsonSerializer.Serialize(new[] { new AdjuntoCorreoDto { Nombre = archivo.Nombre, TipoContenido = archivo.TipoContenido, Contenido = archivo.Contenido } }, Json) });
         if (!await correos.EnviarAhoraAsync(idCorreo)) throw new ReglaNegocioException("El correo no pudo enviarse ahora y quedó pendiente de reintento. Puede imprimir el comprobante.");
     }
