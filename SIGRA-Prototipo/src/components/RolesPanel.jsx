@@ -10,6 +10,7 @@ import { COLORS, inputClass, inputStyle } from "./uiTheme";
 import * as api from "../services/rolesService";
 import { ApiError } from "../services/apiClient";
 import { esRolBase, quitarTildes } from "../utils/roles";
+import { getRoleCeiling } from "../data/roleCapabilities";
 
 const NOMBRE_ADMIN = "Administrador del sistema";
 const ID_MODULO_USUARIOS = 1;
@@ -63,6 +64,18 @@ function aplicarAccion(fila, accion, valor) {
     return valor ? { ...fila, [accion]: true, lectura: true } : { ...fila, [accion]: false };
 }
 
+// Un rol base no puede tener permisos que sus historias de usuario no le dan: se recortan al techo del rol.
+function acotar(fila, nombreRol) {
+    const techo = getRoleCeiling(nombreRol, fila.idModulo);
+    return {
+        ...fila,
+        lectura: fila.lectura && techo.lectura,
+        escritura: fila.escritura && techo.escritura,
+        edicion: fila.edicion && techo.edicion,
+        eliminacion: fila.eliminacion && techo.eliminacion,
+    };
+}
+
 function nivelDe(fila) {
     if (!fila?.lectura) return { texto: "Sin acceso", tono: "neutral" };
     const extras = ["escritura", "edicion", "eliminacion"].filter((a) => fila[a]).length;
@@ -71,7 +84,25 @@ function nivelDe(fila) {
     return { texto: "Consulta y gestión parcial", tono: "positive" };
 }
 
-function Interruptor({ activo, deshabilitado, etiqueta, onCambio, corto }) {
+function Interruptor({ activo, deshabilitado, bloqueado, etiqueta, onCambio, corto }) {
+    if (bloqueado) {
+        return (
+            <span
+                role="img"
+                aria-label={`${etiqueta}: no disponible para este rol`}
+                className="inline-flex items-center justify-center gap-1 rounded-full text-xs px-3 py-1.5 min-w-[5.2rem] cursor-not-allowed select-none"
+                style={{
+                    color: "#A8A8A8",
+                    border: `1px dashed ${COLORS.border}`,
+                    backgroundImage: "repeating-linear-gradient(45deg, #F6F6F6, #F6F6F6 4px, #FFFFFF 4px, #FFFFFF 8px)",
+                }}
+            >
+                <Lock size={11} aria-hidden="true" />
+                {corto}
+            </span>
+        );
+    }
+
     return (
         <button
             type="button"
@@ -249,7 +280,7 @@ export default function RolesPanel({ user, onChanged }) {
 
         try {
             const actuales = await api.obtenerPermisosRol(rol.idRol);
-            const completo = { ...base, permisos: combinarPermisos(modulos, actuales) };
+            const completo = { ...base, permisos: combinarPermisos(modulos, actuales).map((p) => acotar(p, rol.nombre)) };
 
             setForm(completo);
             setFormInicial(instantanea({ ...completo, nombreOriginal: undefined }));
@@ -284,7 +315,7 @@ export default function RolesPanel({ user, onChanged }) {
     function cambiarPermisos(idModulo, transformar) {
         setForm((f) => ({
             ...f,
-            permisos: f.permisos.map((p) => (p.idModulo === idModulo && !bloqueada(idModulo) ? transformar(p) : p)),
+            permisos: f.permisos.map((p) => (p.idModulo === idModulo && !bloqueada(idModulo) ? acotar(transformar(p), f.nombreOriginal) : p)),
         }));
     }
 
@@ -301,7 +332,11 @@ export default function RolesPanel({ user, onChanged }) {
     function marcarColumna(accion, valor) {
         setForm((f) => ({
             ...f,
-            permisos: f.permisos.map((p) => (bloqueada(p.idModulo) ? p : aplicarAccion(p, accion, valor))),
+            permisos: f.permisos.map((p) => {
+                if (bloqueada(p.idModulo)) return p;
+                if (valor && !getRoleCeiling(f.nombreOriginal, p.idModulo)[accion]) return p;
+                return acotar(aplicarAccion(p, accion, valor), f.nombreOriginal);
+            }),
         }));
     }
 
@@ -512,9 +547,9 @@ export default function RolesPanel({ user, onChanged }) {
 
                         {rolBase ? (
                             <Notice tone="warning">
-                                Rol base de Radifax. Además de esta matriz conserva las reglas de sus historias de usuario (por ejemplo,
-                                solo el Coordinador técnico crea giras): quitar un permiso siempre lo retira de inmediato; marcar uno
-                                nuevo solo tiene efecto donde la regla del rol lo permite.
+                                Rol base de Radifax. Los permisos que sus historias de usuario no le dan (por ejemplo, un Técnico no crea
+                                giras) aparecen bloqueados con un candado y no se pueden activar. Entre los demás puede marcar o quitar
+                                lo que desee y el cambio se aplica de inmediato.
                             </Notice>
                         ) : (
                             <Notice>
@@ -550,13 +585,15 @@ export default function RolesPanel({ user, onChanged }) {
                                 >
                                     <span>Módulo</span>
                                     {ACCIONES.map((a) => {
-                                        const todos = permisosCompletos.length > 0 && permisosCompletos.every((p) => p[a.key]);
+                                        const aplicables = permisosCompletos.filter((p) => getRoleCeiling(form.nombreOriginal, p.idModulo)[a.key]);
+                                        const todos = aplicables.length > 0 && aplicables.every((p) => p[a.key]);
                                         return (
                                             <label key={a.key} className="flex flex-col items-center gap-1 cursor-pointer text-center" title={`${a.ayuda}. Marcar o quitar en todos los módulos.`}>
                                                 {a.corto}
                                                 <input
                                                     type="checkbox"
                                                     checked={todos}
+                                                    disabled={aplicables.length === 0}
                                                     onChange={(e) => marcarColumna(a.key, e.target.checked)}
                                                     aria-label={`Marcar todos: ${a.label}`}
                                                     style={{ accentColor: COLORS.green }}
@@ -572,6 +609,8 @@ export default function RolesPanel({ user, onChanged }) {
                                         const Icono = ICONOS_MODULO[modulo.idModulo] ?? ShieldCheck;
                                         const nivel = nivelDe(fila);
                                         const fijo = bloqueada(modulo.idModulo);
+                                        const techo = getRoleCeiling(form.nombreOriginal, modulo.idModulo);
+                                        const noAplica = !techo.lectura;
 
                                         return (
                                             <li
@@ -591,7 +630,13 @@ export default function RolesPanel({ user, onChanged }) {
                                                     <div className="min-w-0">
                                                         <p className="text-sm leading-tight" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{modulo.nombre}</p>
                                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                                            <Pill tone={nivel.tono}>{nivel.texto}</Pill>
+                                                            {noAplica ? (
+                                                                <span className="inline-flex items-center gap-1 text-xs" style={{ color: COLORS.muted }}>
+                                                                    <Lock size={12} aria-hidden="true" /> No aplica a este rol
+                                                                </span>
+                                                            ) : (
+                                                                <Pill tone={nivel.tono}>{nivel.texto}</Pill>
+                                                            )}
                                                             {fijo && (
                                                                 <span className="inline-flex items-center gap-1 text-xs" style={{ color: COLORS.muted }}>
                                                                     <Lock size={12} aria-hidden="true" /> Siempre con acceso total
@@ -602,9 +647,14 @@ export default function RolesPanel({ user, onChanged }) {
                                                 </div>
 
                                                 {ACCIONES.map((a) => (
-                                                    <div key={a.key} className="flex justify-center" title={a.ayuda}>
+                                                    <div
+                                                        key={a.key}
+                                                        className="flex justify-center"
+                                                        title={techo[a.key] ? a.ayuda : `El rol ${form.nombreOriginal} no puede hacer esto según sus historias de usuario.`}
+                                                    >
                                                         <Interruptor
                                                             activo={!!fila?.[a.key]}
+                                                            bloqueado={!techo[a.key] && !fijo}
                                                             deshabilitado={fijo || guardando}
                                                             etiqueta={`${a.label}: ${modulo.nombre}`}
                                                             corto={a.corto}

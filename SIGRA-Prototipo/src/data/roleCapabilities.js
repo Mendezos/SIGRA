@@ -239,6 +239,24 @@ export function canAccessModule(permisos, moduleId) {
 // Lo que la persona puede hacer en un módulo. La matriz de "Roles y permisos" (Lectura, Escritura, Edición, Eliminación)
 // siempre manda: quitar un permiso lo oculta. Los roles base además conservan lo que sus historias permiten; un rol
 // creado por el administrador se rige solo por la matriz.
+// Lo máximo que un rol base puede hacer en un módulo según sus historias de usuario.
+function capacidadBase(role, moduleKey) {
+    const capabilities = getRoleCapabilities(role);
+    if (!capabilities.moduleIds.includes(moduleKey)) return NO_ACCESS;
+    if (capabilities.fullAccess) return FULL_ACTIONS;
+    return { ...VIEW_ONLY, ...(capabilities.moduleActions?.[moduleKey] ?? {}) };
+}
+
+// Techo de permisos de un rol en un módulo, con los nombres de la matriz (lectura, escritura, edición, eliminación).
+// "Roles y permisos" lo usa para bloquear lo que el rol no puede tener; un rol creado por el administrador no tiene techo.
+export function getRoleCeiling(role, idModulo) {
+    if (!esRolBase(role)) return { lectura: true, escritura: true, edicion: true, eliminacion: true };
+
+    const moduleKey = Object.keys(MODULE_KEY_TO_ID).find((k) => MODULE_KEY_TO_ID[k] === idModulo);
+    const base = moduleKey ? capacidadBase(role, moduleKey) : NO_ACCESS;
+    return { lectura: base.view, escritura: base.create, edicion: base.edit, eliminacion: base.deactivate };
+}
+
 export function getModulePermissions(user, moduleId) {
     const idModulo = MODULE_KEY_TO_ID[moduleId];
     const permiso = (user?.permisos ?? []).find((p) => p.idModulo === idModulo);
@@ -253,11 +271,7 @@ export function getModulePermissions(user, moduleId) {
         return matriz;
     }
 
-    const capabilities = getRoleCapabilities(user.role);
-    let base;
-    if (!capabilities.moduleIds.includes(moduleId)) base = NO_ACCESS;
-    else if (capabilities.fullAccess) base = FULL_ACTIONS;
-    else base = { ...VIEW_ONLY, ...(capabilities.moduleActions?.[moduleId] ?? {}) };
+    const base = capacidadBase(user.role, moduleId);
 
     return {
         view: base.view && matriz.view,
