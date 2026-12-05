@@ -1,3 +1,5 @@
+import { esRolBase } from "../utils/roles";
+
 const ALL_MODULES = [
     "usuarios",
     "tickets",
@@ -234,20 +236,48 @@ export function canAccessModule(permisos, moduleId) {
     return permisos.some((p) => p.idModulo === idModulo && p.lectura);
 }
 
-export function getModulePermissions(role, moduleId) {
+// Lo que la persona puede hacer en un módulo. La matriz de "Roles y permisos" (Lectura, Escritura, Edición, Eliminación)
+// siempre manda: quitar un permiso lo oculta. Los roles base además conservan lo que sus historias permiten; un rol
+// creado por el administrador se rige solo por la matriz.
+// Lo máximo que un rol base puede hacer en un módulo según sus historias de usuario.
+function capacidadBase(role, moduleKey) {
     const capabilities = getRoleCapabilities(role);
+    if (!capabilities.moduleIds.includes(moduleKey)) return NO_ACCESS;
+    if (capabilities.fullAccess) return FULL_ACTIONS;
+    return { ...VIEW_ONLY, ...(capabilities.moduleActions?.[moduleKey] ?? {}) };
+}
 
-    if (!capabilities.moduleIds.includes(moduleId)) {
-        return NO_ACCESS;
+// Techo de permisos de un rol en un módulo, con los nombres de la matriz (lectura, escritura, edición, eliminación).
+// "Roles y permisos" lo usa para bloquear lo que el rol no puede tener; un rol creado por el administrador no tiene techo.
+export function getRoleCeiling(role, idModulo) {
+    if (!esRolBase(role)) return { lectura: true, escritura: true, edicion: true, eliminacion: true };
+
+    const moduleKey = Object.keys(MODULE_KEY_TO_ID).find((k) => MODULE_KEY_TO_ID[k] === idModulo);
+    const base = moduleKey ? capacidadBase(role, moduleKey) : NO_ACCESS;
+    return { lectura: base.view, escritura: base.create, edicion: base.edit, eliminacion: base.deactivate };
+}
+
+export function getModulePermissions(user, moduleId) {
+    const idModulo = MODULE_KEY_TO_ID[moduleId];
+    const permiso = (user?.permisos ?? []).find((p) => p.idModulo === idModulo);
+    const matriz = {
+        view: !!permiso?.lectura,
+        create: !!permiso?.escritura,
+        edit: !!permiso?.edicion,
+        deactivate: !!permiso?.eliminacion,
+    };
+
+    if (!esRolBase(user?.role)) {
+        return matriz;
     }
 
-    if (capabilities.fullAccess) {
-        return FULL_ACTIONS;
-    }
+    const base = capacidadBase(user.role, moduleId);
 
     return {
-        ...VIEW_ONLY,
-        ...(capabilities.moduleActions?.[moduleId] ?? {}),
+        view: base.view && matriz.view,
+        create: base.create && matriz.create,
+        edit: base.edit && matriz.edit,
+        deactivate: base.deactivate && matriz.deactivate,
     };
 }
 
@@ -259,8 +289,10 @@ export function getQuickModuleIds(role) {
     return getRoleCapabilities(role).quickModules;
 }
 
-export function canGenerateTicket(role) {
-    return ["Administrador del sistema", "Coordinador técnico", "Recepcionista"].includes(role);
+// Registrar boletas lo hacen administración, coordinación y recepción, y solo si su rol tiene Escritura en Tickets.
+export function canGenerateTicket(user) {
+    const escritura = (user?.permisos ?? []).some((p) => p.idModulo === MODULE_KEY_TO_ID.tickets && p.escritura);
+    return escritura && ["Administrador del sistema", "Coordinador técnico", "Recepcionista"].includes(user?.role);
 }
 
 // El panel de giras del dashboard es para quien planifica y supervisa las giras.
@@ -272,6 +304,8 @@ export function canAssignTechnician(role) {
     return getRoleCapabilities(role).canAssignTechnician;
 }
 
-export function canRescheduleGiras(role) {
-    return getRoleCapabilities(role).canRescheduleGiras;
+export function canRescheduleGiras(user) {
+    const edicion = (user?.permisos ?? []).some((p) => p.idModulo === MODULE_KEY_TO_ID.giras && p.edicion);
+    if (!esRolBase(user?.role)) return edicion;
+    return getRoleCapabilities(user.role).canRescheduleGiras && edicion;
 }
