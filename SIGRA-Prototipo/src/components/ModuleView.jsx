@@ -288,7 +288,7 @@ export default function ModuleView({
     const { datos: indicadores } = useIndicadores(module.id === "contratos" || module.id === "clientes");
 
     const permissions = getModulePermissions(
-        user.role,
+        user,
         module.id
     );
 
@@ -689,7 +689,7 @@ export default function ModuleView({
                     onRowsChange={setSingleRows}
                     onSelectGira={setCalendarGira}
                     canReschedule={canRescheduleGiras(
-                        user.role
+                        user
                     )}
                 />
             ) : module.id === "tickets" ? (

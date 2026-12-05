@@ -781,11 +781,33 @@ const GIRAS_DEMO = [
     { nombre: "Mantenimiento zona norte", tipo: "Programada", tecnico: "ricardo", clientes: [0, 1, 2], estado: "Cerrada" },
     { nombre: "Revisión de repetidoras Guanacaste", tipo: "Programada", tecnico: "tomas", clientes: [3, 4], estado: "Cerrada" },
     { nombre: "Visita preventiva San José centro", tipo: "Programada", tecnico: "ricardo", clientes: [5, 6, 7], estado: "Cerrada" },
-    { nombre: "Visita correctiva Heredia", tipo: "Programada", tecnico: "tomas", clientes: [1], estado: "Cerrada" },
+    { nombre: "Visita correctiva Heredia", tipo: "Programada", tecnico: "tomas", clientes: [1], estado: "Cerrada", cerrarBoletas: true },
     { nombre: "Revisión de radios zona sur", tipo: "Programada", tecnico: "tomas", clientes: [8, 9], estado: "Cerrada" },
     { nombre: "Mantenimiento zona Caribe", tipo: "Programada", tecnico: "ricardo", clientes: [2, 3], estado: "En curso" },
     { nombre: "Entrega de equipos en Alajuela", tipo: "Programada", tecnico: "tomas", clientes: [4, 6], estado: "Planificada" },
 ];
+// El técnico atiende y cierra la boleta de mantenimiento de un equipo de la gira (como en «Trabajo y cierre»): así la gira cerrada
+// tiene boletas cerradas y su resumen ejecutivo (GGPR-009) puede generarse con datos reales al cerrarla.
+async function cerrarBoletaDeGira(quien, idTicket) {
+    const ver = () => llamar(quien, "GET", `/tickets/${idTicket}`);
+    let t = await ver();
+    if (t.estado === "Cerrada") return;
+    if (t.estado === "Asignada") {
+        await llamar(quien, "POST", `/tickets/${idTicket}/recepcion-fisica`, { version: t.version });
+        t = await ver();
+        await llamar(quien, "POST", `/tickets/${idTicket}/iniciar`, { version: t.version });
+        t = await ver();
+    }
+    await llamar(quien, "POST", `/tickets/${idTicket}/cerrar`, {
+        version: t.version,
+        trabajo: {
+            servicioRealizado: "Mantenimiento estándar", detallesTrabajo: "Limpieza, revisión de antena y pruebas de transmisión y recepción en sitio.", observaciones: null,
+            hallazgos: "Equipo en buen estado, con polvo en los contactos.", acciones: "Limpieza general y prueba de alcance.", etapa: "En diagnóstico",
+            repuesto: null, resolucion: null, tieneCobro: false, numeroFactura: null, monto: null, justificacionTecnica: null, proveedor: null, casoProveedor: null,
+        },
+    });
+}
+
 async function etapaGiras() {
     titulo("Giras");
     const tecnicos = await llamar("coordinador", "GET", "/giras/tecnicos");
@@ -817,6 +839,13 @@ async function etapaGiras() {
             await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Iniciar" });
             const visitar = g.estado === "Cerrada" ? paradas : paradas.slice(0, 1);
             for (const p of visitar) await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Llegada", idGiraCliente: p.idGiraCliente });
+            if (g.cerrarBoletas) {
+                for (const p of paradas) for (const eq of p.equipos) {
+                    const quien = ["ricardo", "tomas"].find((k) => idDe(k) === eq.idTecnicoAsignado);
+                    const idTicket = eq.idTicket ?? eq.idTicketExistente;
+                    if (quien && idTicket) await cerrarBoletaDeGira(quien, idTicket);
+                }
+            }
             if (g.estado === "Cerrada") {
                 await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Regreso" });
                 await llamar("coordinador", "POST", `/giras/${id}/cerrar`, { confirmarBoletasPendientes: true, confirmarRegresosPendientes: true, observaciones: "Sin novedades" });

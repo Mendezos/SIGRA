@@ -5,7 +5,7 @@ CREATE PROCEDURE sp_Auditoria_Insertar
     @Entidad VARCHAR(100),
     @IdEntidad INT = NULL,
     @Accion VARCHAR(50),
-    @Detalle VARCHAR(MAX) = NULL
+    @Detalle NVARCHAR(MAX) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;

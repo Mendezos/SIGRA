@@ -11,6 +11,7 @@ import CalendarioGiras from "./CalendarioGiras";
 import ReportesGiras from "./ReportesGiras";
 import AuditoriaGiras from "./AuditoriaGiras";
 import ResumenEjecutivoGira from "./ResumenEjecutivoGira";
+import { rolPermitido } from "../../utils/roles";
 import SitioInstalacionForm from "./SitioInstalacionForm";
 import { sitioInstalacionInicial, sitioListoParaPlanificar } from "./sitioInstalacion";
 
@@ -84,10 +85,10 @@ export default function GirasPanel({ user, onNavigate }) {
     const [equiposChecklist, setEquiposChecklist] = useState({});
     const [conflictoChecklist, setConflictoChecklist] = useState(null);
     const esTecnico = user.role === "Técnico";
-    const puedeCrear = user.role === "Coordinador técnico" && user.permisos?.some(p => p.idModulo === 8 && p.escritura);
-    const puedeConsultarResumen = ["Coordinador técnico", "Administrador del sistema", "Gerente"].includes(user.role) &&
+    const puedeCrear = rolPermitido(user.role, ["Coordinador técnico"]) && user.permisos?.some(p => p.idModulo === 8 && p.escritura);
+    const puedeConsultarResumen = rolPermitido(user.role, ["Coordinador técnico", "Administrador del sistema", "Gerente"]) &&
         user.permisos?.some(p => p.idModulo === 8 && p.lectura);
-    const puedeCancelar = ["Coordinador técnico", "Administrador del sistema"].includes(user.role) && user.permisos?.some(p => p.idModulo === 8 && p.eliminacion);
+    const puedeCancelar = rolPermitido(user.role, ["Coordinador técnico", "Administrador del sistema"]) && user.permisos?.some(p => p.idModulo === 8 && p.eliminacion);
 
     useEffect(() => {
         Promise.all([listarGiras(historial), puedeCrear ? obtenerTecnicos() : Promise.resolve([]), puedeCrear ? obtenerVehiculos() : Promise.resolve([]), puedeCrear ? obtenerClientes() : Promise.resolve([]), puedeCrear || esTecnico ? obtenerEquipos() : Promise.resolve([]), obtenerConfiguracionGiras()])
@@ -332,7 +333,7 @@ export default function GirasPanel({ user, onNavigate }) {
             setMensaje({ tone: "success", text: "Operación registrada." });
         } catch (error) {
             if (aplicada) {
-                setMensaje({ tone: "warning", text: "La operación quedó registrada. Volvé a abrir la gira para actualizar el detalle." });
+                setMensaje({ tone: "warning", text: "La operación quedó registrada. Vuelva a abrir la gira para actualizar el detalle." });
             } else if (error.codigo === "EQUIPO_NO_DISPONIBLE") {
                 setConflictoChecklist(operacion);
                 setMensaje({ tone: "warning", text: error.message });
@@ -783,7 +784,7 @@ export default function GirasPanel({ user, onNavigate }) {
                         <Button disabled={guardando} onClick={() => editarCoordenadas(parada)}>Coordenadas</Button>
                     </div></div></details>}
                     {paradaEquipo === parada.idGiraCliente && <form className="flex flex-wrap items-end gap-2 rounded-lg bg-[#F6FAF5] p-3" onSubmit={e => guardarEquipos(e, parada.idGiraCliente, Number(equipoManual))}>
-                        <select className={inputClass} style={inputStyle} required value={equipoManual} onChange={e => setEquipoManual(e.target.value)}>
+                        <select aria-label="Equipo que se agregará a la parada" className={inputClass} style={inputStyle} required value={equipoManual} onChange={e => setEquipoManual(e.target.value)}>
                             <option value="">Seleccionar equipo</option>
                             {equiposDisponibles.map(equipo => <option key={equipo.id} value={equipo.id}>{equipo.nombre}</option>)}
                         </select>
@@ -846,7 +847,7 @@ export default function GirasPanel({ user, onNavigate }) {
                     })
                     .catch(() => setMensaje({
                         tone: "warning",
-                        text: "La boleta se guardó. Volvé a abrir la gira para actualizar sus datos.",
+                        text: "La boleta se guardó. Vuelva a abrir la gira para actualizar sus datos.",
                     }));
             }} />}
             {giraCancelar && <Modal open title={"Cancelar GIR-" + giraCancelar} tone="danger" onClose={() => !guardando && setGiraCancelar(null)}><form className="space-y-4" onSubmit={cancelar}>
