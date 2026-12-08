@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 using SendGrid;
 using SendGrid.Helpers.Mail;
 using SIGRA.Abstracciones.Servicios;
-using System.Text.RegularExpressions;
 
 namespace SIGRA.DA.Servicios;
 
@@ -29,9 +28,10 @@ public class EmailService : IEmailService
         var cliente = new SendGridClient(_apiKey);
         var origen = new EmailAddress(_fromEmail, _fromName);
         var destino = new EmailAddress(destinatarioCorreo, destinatarioNombre);
-        var textoPlano = Regex.Replace(cuerpoHtml, "<[^>]+>", " ");
+        var textoPlano = PlantillaCorreo.TextoPlano(cuerpoHtml);
+        var html = PlantillaCorreo.Envolver(asunto, cuerpoHtml);
 
-        var mensaje = MailHelper.CreateSingleEmail(origen, destino, asunto, textoPlano, cuerpoHtml);
+        var mensaje = MailHelper.CreateSingleEmail(origen, destino, asunto, textoPlano, html);
         foreach (var adjunto in adjuntos)
             mensaje.AddAttachment(adjunto.Nombre, Convert.ToBase64String(adjunto.Contenido), adjunto.TipoContenido);
         var respuesta = await cliente.SendEmailAsync(mensaje);

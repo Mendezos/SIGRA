@@ -12,7 +12,8 @@ INSERT INTO @Roles (Nombre, Descripcion) VALUES
     (N'Gerente', N'Acceso de solo lectura a los módulos operativos y reportes de la empresa.'),
     (N'Coordinador técnico', N'Coordina tickets, giras y asignación de técnicos e inventario de equipos.'),
     (N'Técnico', N'Ejecuta tickets de servicio técnico y reporta el estado de los equipos en campo.'),
-    (N'Vendedor / Ejecutivo de cuenta', N'Gestiona contratos, clientes, prospectos (CRM) y frecuencias de radio.');
+    (N'Vendedor / Ejecutivo de cuenta', N'Gestiona contratos, clientes, prospectos (CRM) y frecuencias de radio.'),
+    (N'Recepcionista', N'Registra ingresos al taller y consulta comprobantes e historiales de servicio.');
 
 INSERT INTO Rol (Nombre, Descripcion, Activo)
 SELECT n.Nombre, n.Descripcion, 1
@@ -124,59 +125,40 @@ BEGIN
         (30, 5, 8, 15, 30, NULL, 1);
 END
 
--- 5) Usuarios de prueba (mismas cuentas que ya usaba el prototipo de frontend en Auth.jsx)
--- Contraseñas en texto plano (solo para pruebas manuales), ya hasheadas con BCrypt abajo:
---   ricardo.infante@radifaxcr.com  / RadifaxCR2026
---   maria.ceciliano@radifaxcr.com  / Coord#2026
---   kimberly.sanchez@radifaxcr.com / Ventas#2026
---   adriana.mora@radifaxcr.com     / Gerencia#2026
---   admin@radifaxcr.com            / Admin#2026
+-- 5) Cuentas de prueba (una por persona del equipo de Radifax, más desarrolladores y cuentas genéricas de prueba).
+-- Todos los correos son de PRUEBA, para no enviar mensajes a personas reales.
+-- Contraseña de las cuentas de prueba: Radifax#2026. Desarrolladores (Mayeli, Sergio y Jared): Desarrollo#2026.
+-- Solo se crean las que faltan: no se tocan contraseñas ni roles de cuentas que ya existen.
 DECLARE @Usuarios TABLE (
-    Correo       VARCHAR(150),
-    Nombre       VARCHAR(150),
-    RolNombre    VARCHAR(100),
-    PasswordHash VARCHAR(255)
+    Correo VARCHAR(150), Nombre NVARCHAR(150), Rol NVARCHAR(100), Hash VARCHAR(255), Activo BIT,
+    Cedula VARCHAR(20), Nacimiento DATE, Telefono VARCHAR(20), Direccion NVARCHAR(300), EstadoCivil NVARCHAR(50),
+    Grado NVARCHAR(100), Salario DECIMAL(18,2)
 );
 
-INSERT INTO @Usuarios (Correo, Nombre, RolNombre, PasswordHash) VALUES
-    (N'ricardo.infante@radifaxcr.com', N'Ricardo Infante', N'Técnico', '$2a$12$Ksu6VTKkzjpsV7nhvq3Gg.VuvrS8yMiwAGKCnh/pxueeZ7eR0OGMy'),
-    (N'maria.ceciliano@radifaxcr.com', N'María Fernanda Ceciliano', N'Coordinador técnico', '$2a$12$UMF.EBZ4Bft4Apkvh3tI/.qcqLbgzlkGgLJTB2Ayqmp/sOympz9bq'),
-    (N'kimberly.sanchez@radifaxcr.com', N'Kimberly Sánchez', N'Vendedor / Ejecutivo de cuenta', '$2a$12$NiALQc5ejgRFrzOSYgLd0OHGhaNB07k1Oz6vvDqF34eR5D18e9Pqi'),
-    (N'adriana.mora@radifaxcr.com', N'Adriana Mora Quirós', N'Gerente', '$2a$12$8btPNda6tJ4wSnXWJvhoEOJC6qtiFeG/fMAR4pANcuk.X5rlNsN4i'),
-    (N'admin@radifaxcr.com', N'Administrador Radifax', N'Administrador del sistema', '$2a$12$wcAHhIRfABU/om0sYu9IHO6zy5d0NxVjZOtzVWaaJSlqEkrAqYSKO');
+INSERT INTO @Usuarios (Correo, Nombre, Rol, Hash, Activo, Cedula, Nacimiento, Telefono, Direccion, EstadoCivil, Grado, Salario) VALUES
+    (N'admin@radifaxcr.com', N'Administrador Radifax', N'Administrador del sistema', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '101110111', '1985-03-12', '88001001', N'San José, Escazú', N'Soltero/a', N'Licenciatura', 1500000),
+    (N'adriana.mora@radifaxcr.com', N'Adriana Mora Quirós', N'Administrador del sistema', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '112220222', '1980-07-21', '88001002', N'Heredia, Barva', N'Casado/a', N'Maestría', 2100000),
+    (N'jorge.prueba@radifaxcr.com', N'Jorge Luis Montero', N'Gerente', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '113330333', '1978-04-09', '88001003', N'San José, Santa Ana', N'Casado/a', N'Licenciatura', 2300000),
+    (N'maria.ceciliano@radifaxcr.com', N'María Fernanda Ceciliano', N'Recepcionista', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '303330333', '1992-11-05', '88001004', N'Cartago, Paraíso', N'Soltero/a', N'Bachillerato universitario', 750000),
+    (N'ricardo.infante@radifaxcr.com', N'Ricardo Infante', N'Técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '204440444', '1990-02-17', '88001005', N'Alajuela, Grecia', N'Casado/a', N'Técnico', 950000),
+    (N'ignacio.prueba@radifaxcr.com', N'Ignacio López', N'Técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '405550555', '1995-09-30', '88001006', N'San José, Desamparados', N'Soltero/a', N'Diplomado', 900000),
+    (N'kimberly.sanchez@radifaxcr.com', N'Kimberly Sánchez', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '506660666', '1993-06-14', '88001007', N'Heredia, Santo Domingo', N'Unión libre', N'Licenciatura', 1100000),
+    (N'alejandro.prueba@radifaxcr.com', N'Alejandro Arias', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '607770777', '1991-01-23', '88001008', N'San José, Moravia', N'Soltero/a', N'Bachillerato universitario', 1050000),
+    (N'henry.ortiz@radifaxcr.com', N'Henry Ortiz', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '708880888', '1988-12-01', '88001009', N'Puntarenas, Esparza', N'Divorciado/a', N'Bachillerato universitario', 1050000),
+    (N'coordinador.prueba@radifaxcr.com', N'Coordinación Técnica (prueba)', N'Coordinador técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '809990999', '1989-05-18', '88001010', N'San José, Curridabat', N'Soltero/a', N'Licenciatura', 1300000),
+    (N'vendedor.inactivo@radifaxcr.com', N'Vendedor Inactivo (prueba)', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 0, '910001000', '1987-10-02', '88001011', N'Limón, Guápiles', N'Soltero/a', N'Diplomado', 900000),
+    (N'maye.43books@gmail.com', N'Mayeli (desarrollo)', N'Administrador del sistema', '$2a$12$3aTtTnQGg5s4JEspm9Y8x.E4BXL7FtHPTL/P5U9L8LOcpeLRJ8AGy', 1, '700000001', '2000-01-01', '88002001', N'San José', N'Soltero/a', N'Bachillerato universitario', 0),
+    (N'sergiojoel50@hotmail.com', N'Sergio Méndez Ortega (desarrollo)', N'Administrador del sistema', '$2a$12$3aTtTnQGg5s4JEspm9Y8x.E4BXL7FtHPTL/P5U9L8LOcpeLRJ8AGy', 1, '700000002', '2000-01-01', '88002002', N'San José', N'Soltero/a', N'Bachillerato universitario', 0),
+    (N'jaredjosue888@gmail.com', N'Jared (desarrollo)', N'Administrador del sistema', '$2a$12$3aTtTnQGg5s4JEspm9Y8x.E4BXL7FtHPTL/P5U9L8LOcpeLRJ8AGy', 1, '700000003', '2000-01-01', '88002003', N'San José', N'Soltero/a', N'Bachillerato universitario', 0);
 
-INSERT INTO Usuario (IdRol, Nombre, Correo, PasswordHash, Activo, IntentosFallidos)
-SELECT r.IdRol, u.Nombre, u.Correo, u.PasswordHash, 1, 0
+INSERT INTO Usuario (IdRol, Nombre, Correo, PasswordHash, Activo, IntentosFallidos, Telefono, Cedula, FechaNacimiento, Direccion,
+                     EstadoCivil, GradoAcademico, Salario, FechaCreacion)
+SELECT r.IdRol, u.Nombre, u.Correo, u.Hash, u.Activo, 0, u.Telefono, u.Cedula, u.Nacimiento, u.Direccion,
+       u.EstadoCivil, u.Grado, u.Salario, SYSUTCDATETIME()
 FROM @Usuarios u
-INNER JOIN Rol r ON r.Nombre COLLATE Latin1_General_CI_AI = u.RolNombre
-WHERE NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Correo = u.Correo);
-
-
--- 6) Datos personales de ejemplo para las cuentas de prueba (solo se completan los que estan vacios)
-DECLARE @DatosCuentas TABLE (
-    Correo VARCHAR(150), Cedula VARCHAR(20), FechaNacimiento DATE, Direccion VARCHAR(300),
-    EstadoCivil VARCHAR(50), GradoAcademico VARCHAR(100), Salario DECIMAL(18,2)
-);
-
-INSERT INTO @DatosCuentas VALUES
-    ('admin@radifaxcr.com',            '101110111', '1985-03-12', N'San José, Escazú',          N'Soltero/a',   N'Licenciatura',              1500000),
-    ('adriana.mora@radifaxcr.com',     '112220222', '1980-07-21', N'Heredia, Barva',            N'Casado/a',    N'Maestría',                  2100000),
-    ('maria.ceciliano@radifaxcr.com',  '303330333', '1992-11-05', N'Cartago, Paraíso',          N'Soltero/a',   N'Bachillerato universitario',1300000),
-    ('ricardo.infante@radifaxcr.com',  '204440444', '1990-02-17', N'Alajuela, Grecia',          N'Casado/a',    N'Técnico',                    950000),
-    ('tomas.diaz@radifaxcr.com',       '405550555', '1995-09-30', N'San José, Desamparados',    N'Soltero/a',   N'Diplomado',                  900000),
-    ('kimberly.sanchez@radifaxcr.com', '506660666', '1993-06-14', N'Heredia, Santo Domingo',    N'Unión libre', N'Licenciatura',              1100000),
-    ('henry.ortiz@radifaxcr.com',      '607770777', '1988-12-01', N'Puntarenas, Esparza',       N'Divorciado/a',N'Bachillerato universitario',1050000);
-
-UPDATE u
-SET Cedula          = COALESCE(u.Cedula, d.Cedula),
-    FechaNacimiento = COALESCE(u.FechaNacimiento, d.FechaNacimiento),
-    Direccion       = COALESCE(u.Direccion, d.Direccion),
-    EstadoCivil     = COALESCE(u.EstadoCivil, d.EstadoCivil),
-    GradoAcademico  = COALESCE(u.GradoAcademico, d.GradoAcademico),
-    Salario         = COALESCE(u.Salario, d.Salario),
-    FechaCreacion   = COALESCE(u.FechaCreacion, SYSUTCDATETIME())
-FROM Usuario u
-INNER JOIN @DatosCuentas d ON d.Correo = u.Correo;
+INNER JOIN Rol r ON r.Nombre COLLATE Latin1_General_CI_AI = u.Rol
+WHERE NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Correo = u.Correo)
+  AND NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Cedula = u.Cedula);
 
 
 -- 7) Inventario: catalogo base y equipos de ejemplo (solo se insertan si no existen)
@@ -407,39 +389,10 @@ INNER JOIN Permiso p ON p.IdPermiso = rp.IdPermiso
 WHERE r.Nombre COLLATE Latin1_General_CI_AI = N'Técnico' AND p.IdModulo = 4
   AND rp.Lectura = 1 AND rp.Escritura = 0 AND rp.Edicion = 0 AND rp.Eliminacion = 0;
 
--- Cuenta de prueba para la recepción (CARR-001). Usa la misma contraseña que la de Kimberly Sánchez: Ventas#2026
-INSERT INTO Usuario (IdRol, Nombre, Correo, PasswordHash, Activo, IntentosFallidos)
-SELECT r.IdRol, N'Laura Recepción', 'recepcion@radifaxcr.com', v.PasswordHash, 1, 0
-FROM Rol r
-CROSS APPLY (SELECT TOP 1 PasswordHash FROM Usuario WHERE Correo = 'kimberly.sanchez@radifaxcr.com') v
-WHERE r.Nombre COLLATE Latin1_General_CI_AI = N'Recepcionista'
-  AND NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Correo = 'recepcion@radifaxcr.com');
-
--- Segundo técnico y segundo vendedor para las demostraciones: la asignación entre dos técnicos y la asignación en cascada de
--- vendedores (Henry Ortiz queda inactivo; al reactivarlo entra en la rotación). Usan las contraseñas de Ricardo (RadifaxCR2026)
--- y de Kimberly (Ventas#2026).
-INSERT INTO Usuario (IdRol, Nombre, Correo, PasswordHash, Activo, IntentosFallidos)
-SELECT r.IdRol, N'Tomás Díaz', 'tomas.diaz@radifaxcr.com', c.PasswordHash, 1, 0
-FROM Rol r
-CROSS APPLY (SELECT TOP 1 PasswordHash FROM Usuario WHERE Correo = 'ricardo.infante@radifaxcr.com') c
-WHERE r.Nombre COLLATE Latin1_General_CI_AI = N'Técnico'
-  AND NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Correo = 'tomas.diaz@radifaxcr.com');
-
-INSERT INTO Usuario (IdRol, Nombre, Correo, PasswordHash, Activo, IntentosFallidos)
-SELECT r.IdRol, N'Henry Ortiz', 'henry.ortiz@radifaxcr.com', c.PasswordHash, 0, 0
-FROM Rol r
-CROSS APPLY (SELECT TOP 1 PasswordHash FROM Usuario WHERE Correo = 'kimberly.sanchez@radifaxcr.com') c
-WHERE r.Nombre COLLATE Latin1_General_CI_AI = N'Vendedor / Ejecutivo de cuenta'
-  AND NOT EXISTS (SELECT 1 FROM Usuario ex WHERE ex.Correo = 'henry.ortiz@radifaxcr.com');
+-- Las cuentas de recepción, técnicos y vendedores de prueba se crean arriba, en el apartado 5.
 
 IF NOT EXISTS (SELECT 1 FROM dbo.ConfiguracionGiras WHERE Id=1)
     INSERT dbo.ConfiguracionGiras (Id, MinutosJornada) VALUES (1, 480);
-
--- Si Tomás ya existía con una contraseña de relleno que no permite iniciar sesión, se le asigna la de Ricardo.
-UPDATE t SET t.PasswordHash = r.PasswordHash, t.IntentosFallidos = 0
-FROM Usuario t
-CROSS APPLY (SELECT TOP 1 PasswordHash FROM Usuario WHERE Correo = 'ricardo.infante@radifaxcr.com') r
-WHERE t.Correo = 'tomas.diaz@radifaxcr.com' AND t.PasswordHash LIKE '$2a$11$PLACE%';
 
 -- AIA-008: reglas iniciales del agente de IA. Los valores son PROVISIONALES: el cliente aún no definió los umbrales ni los períodos
 -- y el administrador puede cambiarlos desde la configuración (cada cambio crea una versión nueva). Solo se insertan si no existen,

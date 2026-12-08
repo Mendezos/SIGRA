@@ -7,6 +7,8 @@ import DataTable from "./DataTable";
 import RecordForm from "./RecordForm";
 import Modal from "./Modal";
 import ConfirmModal from "./ConfirmModal";
+import CambiarPasswordModal from "./CambiarPasswordModal";
+import CuentasGerenciaPanel from "./CuentasGerenciaPanel";
 import {
     Button,
     DetailGrid,
@@ -47,7 +49,7 @@ const ACCIONES_FILTRO = [
     "LOGIN_EXITOSO", "LOGIN_FALLIDO", "LOGIN_BLOQUEADO", "LOGIN_CUENTA_INACTIVA", "LOGOUT",
     "CUENTA_BLOQUEADA", "CUENTA_DESBLOQUEADA", "CUENTA_CREADA", "CUENTA_EDITADA",
     "CUENTA_DESACTIVADA", "CUENTA_REACTIVADA", "ROL_CAMBIADO",
-    "PASSWORD_CAMBIADA", "PASSWORD_RESTABLECIDA", "RECUPERACION_SOLICITADA", "PERFIL_ACTUALIZADO",
+    "PASSWORD_CAMBIADA", "PASSWORD_RESTABLECIDA", "PASSWORD_RESTABLECIDA_ADMIN", "RECUPERACION_SOLICITADA", "PERFIL_ACTUALIZADO",
     "ROL_CREADO", "ROL_EDITADO", "ROL_ACTIVADO", "ROL_DESACTIVADO", "PERMISOS_DEFINIDOS",
     "POLITICA_ACTUALIZADA",
 ].filter((codigo) => ACCIONES_AUDITORIA[codigo]);
@@ -375,6 +377,9 @@ function DetalleCuentaModal({ cuenta, open, onClose, abrir }) {
                     <Button disabled={!cuenta.activo} onClick={() => abrir("rol")}>
                         Cambiar rol
                     </Button>
+                    <Button disabled={!cuenta.activo} onClick={() => abrir("password")}>
+                        Cambiar contraseña
+                    </Button>
                     {cuenta.bloqueada && (
                         <Button onClick={() => abrir("desbloquear")}>Desbloquear</Button>
                     )}
@@ -444,6 +449,7 @@ export default function CuentasPanel({ user, onChanged }) {
     const [seleccionada, setSeleccionada] = useState(null);
     const [registroAuditoria, setRegistroAuditoria] = useState(null);
     const [modo, setModo] = useState(null);
+    const [cuentaPassword, setCuentaPassword] = useState(null);
     const [idRol, setIdRol] = useState("");
     const [pendiente, setPendiente] = useState(null);
     const [guardando, setGuardando] = useState(false);
@@ -596,6 +602,10 @@ export default function CuentasPanel({ user, onChanged }) {
         };
     }, [administrador, tab, rangoInvalido, filtrosAuditoria, paginaAuditoria, tamanoAuditoria, version]);
 
+    if (user.role === "Gerente") {
+        return <CuentasGerenciaPanel />;
+    }
+
     if (!administrador) {
         return <p className="text-sm">La administración de cuentas está disponible para el administrador.</p>;
     }
@@ -657,6 +667,13 @@ export default function CuentasPanel({ user, onChanged }) {
     function abrir(tipo) {
         setError("");
         setAviso("");
+
+        if (tipo === "password") {
+            setCuentaPassword(seleccionada);
+            setSeleccionada(null);
+            return;
+        }
+
         setPendiente(null);
         setModo(tipo);
         setIdRol("");
@@ -1058,6 +1075,19 @@ export default function CuentasPanel({ user, onChanged }) {
                     />
                 )}
             </Modal>
+
+            {cuentaPassword && (
+                <CambiarPasswordModal
+                    cuenta={cuentaPassword}
+                    open
+                    onClose={() => setCuentaPassword(null)}
+                    onCambiada={(mensaje) => {
+                        setCuentaPassword(null);
+                        setAviso(mensaje);
+                        setVersion((v) => v + 1);
+                    }}
+                />
+            )}
 
             <ConfirmModal
                 open={!!pendiente}

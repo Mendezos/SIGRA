@@ -35,6 +35,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IGestionCuentasDA, GestionCuentasDA>();
 builder.Services.AddScoped<IGestionCuentasFlujo, GestionCuentasFlujo>();
+builder.Services.AddScoped<IPasswordCuentasFlujo, PasswordCuentasFlujo>();
 builder.Services.AddScoped<ITicketsDA, TicketsDA>();
 builder.Services.AddScoped<ITicketsFlujo, TicketsFlujo>();
 builder.Services.AddScoped<IGirasDA, GirasDA>();

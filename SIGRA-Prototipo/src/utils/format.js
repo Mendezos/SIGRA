@@ -93,6 +93,7 @@ export const ACCIONES_AUDITORIA = {
     CUENTA_ROL_CAMBIADO: "Cambio de rol de la cuenta",
     PASSWORD_CAMBIADA: "Contraseña cambiada",
     PASSWORD_RESTABLECIDA: "Contraseña restablecida",
+    PASSWORD_RESTABLECIDA_ADMIN: "Contraseña cambiada por administración",
     RECUPERACION_SOLICITADA: "Recuperación de contraseña solicitada",
     RECUPERACION_EMAIL_FALLIDO: "Correo de recuperación no enviado",
     PERFIL_ACTUALIZADO: "Perfil actualizado",

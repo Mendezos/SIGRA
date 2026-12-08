@@ -9,7 +9,7 @@
  *   node Cargar-DatosDemo.cjs                       (API en http://localhost:5044/api)
  *   node Cargar-DatosDemo.cjs --api http://localhost:5044/api --solo tickets
  *
- * Etapas: inventario, contratos, baterias, repetidoras, contactos, frecuencias, tickets, stock, demo
+ * Etapas: inventario, contratos, baterias, repetidoras, contactos, frecuencias, tickets, giras, girasexpress, stock, demo
  * Usa las cuentas de prueba que documenta LEEME.md.
  */
 
@@ -22,16 +22,18 @@ const API = opcion("api", process.env.SIGRA_API ?? "http://localhost:5044/api");
 const SOLO = opcion("solo", "").split(",").map((s) => s.trim()).filter(Boolean);
 const corre = (etapa) => SOLO.length === 0 || SOLO.includes(etapa);
 
-// Si las contraseñas de las cuentas cambiaron (por ejemplo en Azure), se indican sin tocar el archivo:
+// Cuentas de prueba (las deja Reiniciar-Datos.cjs / Script.PostDeployment.sql). Todas usan la misma contraseña de prueba.
+// Si se cambió alguna (por ejemplo en Azure), se indica sin tocar el archivo:
 //   SIGRA_CLAVE_TODAS=... (la misma para todas)  o  SIGRA_CLAVE_ADMIN, SIGRA_CLAVE_COORDINADOR, SIGRA_CLAVE_RICARDO,
-//   SIGRA_CLAVE_TOMAS, SIGRA_CLAVE_VENDEDOR, SIGRA_CLAVE_RECEPCION (una por cuenta).
+//   SIGRA_CLAVE_IGNACIO, SIGRA_CLAVE_VENDEDOR, SIGRA_CLAVE_RECEPCION (una por cuenta).
+const CLAVE_PRUEBA = "Radifax#2026";
 const CLAVES_BASE = {
-    admin: ["admin@radifaxcr.com", "Admin#2026"],
-    coordinador: ["maria.ceciliano@radifaxcr.com", "Coord#2026"],
-    ricardo: ["ricardo.infante@radifaxcr.com", "RadifaxCR2026"],
-    tomas: ["tomas.diaz@radifaxcr.com", "RadifaxCR2026"],
-    vendedor: ["kimberly.sanchez@radifaxcr.com", "Ventas#2026"],
-    recepcion: ["recepcion@radifaxcr.com", "Ventas#2026"],
+    admin: ["admin@radifaxcr.com", CLAVE_PRUEBA],
+    coordinador: ["coordinador.prueba@radifaxcr.com", CLAVE_PRUEBA],
+    ricardo: ["ricardo.infante@radifaxcr.com", CLAVE_PRUEBA],
+    ignacio: ["ignacio.prueba@radifaxcr.com", CLAVE_PRUEBA],
+    vendedor: ["kimberly.sanchez@radifaxcr.com", CLAVE_PRUEBA],
+    recepcion: ["maria.ceciliano@radifaxcr.com", CLAVE_PRUEBA],
 };
 const clave = (rol) => process.env[`SIGRA_CLAVE_${rol.toUpperCase()}`] ?? process.env.SIGRA_CLAVE_TODAS ?? CLAVES_BASE[rol][1];
 const CUENTAS = Object.fromEntries(Object.entries(CLAVES_BASE).map(([rol, [correo]]) => [rol, [correo, clave(rol)]]));
@@ -303,7 +305,7 @@ const BOLETAS = [
     {
         clave: "reparacion-asignada", cliente: "Cooperativa de Taxis Escazú", servicio: "Reparación", contacto: "Mónica Salazar", tel: "2228-4040", correo: "gerencia@taxisescazu.example",
         equipos: [{ marca: "Motorola", modelo: "DGM4100", serie: "SN-64002", tipo: "Móvil", acc: ["Otros"], problema: "El radio no enciende al arrancar el vehículo; el fusible está bien." }],
-        hasta: "asignada", tecnico: "tomas",
+        hasta: "asignada", tecnico: "ignacio",
     },
     {
         clave: "reparacion-proceso", cliente: "Cooperativa de Taxis Escazú", servicio: "Reparación", contacto: "Mónica Salazar", tel: "2228-4040", correo: "gerencia@taxisescazu.example",
@@ -318,7 +320,7 @@ const BOLETAS = [
     {
         clave: "no-reparado", cliente: "Seguridad Atlas S.A.", servicio: "Reparación", contacto: "Roberto Alvarado", tel: "2290-1010", correo: "operaciones@seguridadatlas.example",
         equipos: [{ marca: "Kenwood", modelo: "TK-3170", serie: "SN-62002", tipo: "Portátil", acc: ["Antena"], problema: "El equipo cayó al agua y no responde en ningún canal." }],
-        hasta: "cerrada", tecnico: "tomas", resolucion: "No reparado", trabajo: { hallazgos: "Placa principal con corrosión severa por humedad.", acciones: "Diagnóstico completo en banco de pruebas.", detalles: "Revisión de placa y pruebas de continuidad.", etapa: "En diagnóstico", justificacion: "La placa principal tiene corrosión que afecta varias capas; el costo de reparación supera el valor del equipo." },
+        hasta: "cerrada", tecnico: "ignacio", resolucion: "No reparado", trabajo: { hallazgos: "Placa principal con corrosión severa por humedad.", acciones: "Diagnóstico completo en banco de pruebas.", detalles: "Revisión de placa y pruebas de continuidad.", etapa: "En diagnóstico", justificacion: "La placa principal tiene corrosión que afecta varias capas; el costo de reparación supera el valor del equipo." },
     },
     {
         clave: "garantia", cliente: "Hacienda Tamarindo", servicio: "Reparación", contacto: "Ignacio Rojas", tel: "2653-7788", correo: "contacto@haciendatamarindo.example",
@@ -334,6 +336,47 @@ const BOLETAS = [
         clave: "cancelada", cliente: "Clínica Santa Fe", servicio: "Mantenimiento preventivo", contacto: "Dra. Paula Jiménez", tel: "2282-3300", correo: "ti@clinicasantafe.example",
         equipos: [{ marca: "Kenwood", modelo: "TK-3170", serie: "SN-62005", tipo: "Portátil", acc: ["Cargador"], problema: "Revisión general solicitada por la administración de la clínica." }],
         hasta: "cancelada", motivo: "El cliente pospuso el mantenimiento hasta el próximo mes.",
+    },
+    // --- Escenarios que completan todos los estados y caminos del flujo de boletas ---
+    {
+        // Ya pasó por recepción física y nadie la ha tomado: aparece en las "disponibles" de los técnicos (el pool).
+        clave: "recibida-disponible", cliente: "Seguridad Atlas S.A.", servicio: "Revisión diagnóstica", contacto: "Roberto Alvarado", tel: "2290-1010", correo: "operaciones@seguridadatlas.example",
+        equipos: [{ marca: "Motorola", modelo: "CP200", serie: "SN-62001", tipo: "Portátil", acc: ["Antena"], problema: "El radio se reinicia solo cada vez que se presiona el botón de emergencia." }],
+        hasta: "recibida", tecnico: "ricardo",
+    },
+    {
+        // La asigna el coordinador (después de la recepción física) a un técnico concreto.
+        clave: "asignada-por-coordinador", cliente: "Restaurante El Mirador", servicio: "Mantenimiento correctivo", contacto: "Valeria Chinchilla", tel: "2441-5566", correo: "admin@elmirador.example",
+        equipos: [{ marca: "Motorola", modelo: "CP200", serie: "SN-61001", tipo: "Portátil", acc: ["Cargador"], problema: "Pierde alcance dentro del salón y se escucha con estática en el área de cocina." }],
+        hasta: "asignada-coordinador", tecnico: "ignacio",
+    },
+    {
+        clave: "reparacion-espera-repuesto", cliente: "Municipalidad de Heredia", servicio: "Reparación", contacto: "Ing. Rebeca Soto", tel: "2237-6000", correo: "radiocomunicaciones@heredia.example",
+        equipos: [{ marca: "Motorola", modelo: "SLR 1000", serie: "SN-78002", tipo: "Repetidora", acc: ["Antena"], problema: "El duplexor presenta pérdidas y la repetidora transmite con baja potencia." }],
+        hasta: "proceso", tecnico: "ricardo", trabajo: { hallazgos: "Duplexor dañado, no mantiene el aislamiento entre transmisión y recepción.", etapa: "En espera de repuesto", repuesto: "Duplexor UHF 450-470 MHz" },
+    },
+    {
+        clave: "reparacion-en-curso-con-repuestos", cliente: "Cooperativa de Taxis Escazú", servicio: "Reparación", contacto: "Mónica Salazar", tel: "2228-4040", correo: "gerencia@taxisescazu.example",
+        equipos: [{ marca: "Motorola", modelo: "DGM4100", serie: "SN-64005", tipo: "Móvil", acc: ["Antena"], problema: "El micrófono no transmite audio y la pantalla muestra un error al encender." }],
+        hasta: "proceso", tecnico: "ignacio", usaRepuesto: true, trabajo: { hallazgos: "Micrófono de mano con cable interno cortado.", acciones: "Se reemplazó el micrófono y se probó la transmisión.", etapa: "En reparación" },
+    },
+    {
+        // Reparación que no cubre ningún contrato: el técnico registra el cobro con su factura al cerrar.
+        clave: "reparado-con-cobro", cliente: "Clínica Santa Fe", servicio: "Reparación", contacto: "Dra. Paula Jiménez", tel: "2282-3300", correo: "ti@clinicasantafe.example",
+        equipos: [{ marca: "Motorola", modelo: "SLR 1000", serie: "SN-78004", tipo: "Repetidora", acc: ["Antena"], problema: "La repetidora no enciende después de una descarga eléctrica en la tormenta." }],
+        hasta: "cerrada", tecnico: "ricardo", resolucion: "Reparado", cobro: { factura: "FAC-DEMO-0001", monto: 38500 },
+        trabajo: { hallazgos: "Fuente de poder quemada por la descarga eléctrica.", acciones: "Se cambió la fuente de poder y se probó la repetidora.", detalles: "Cambio de fuente de poder y prueba completa de la repetidora.", etapa: "Reparado" },
+    },
+    {
+        // Mantenimiento que el técnico cierra directamente, sin derivarlo a reparación.
+        clave: "mantenimiento-cerrado", cliente: "Seguridad Atlas S.A.", servicio: "Mantenimiento preventivo", contacto: "Roberto Alvarado", tel: "2290-1010", correo: "operaciones@seguridadatlas.example",
+        equipos: [{ marca: "Kenwood", modelo: "TK-3170", serie: "SN-62004", tipo: "Portátil", acc: ["Antena", "Cargador"], problema: "Mantenimiento preventivo semestral de los radios de la garita principal." }],
+        hasta: "cerrada", tecnico: "ricardo", directo: true, trabajo: { detalles: "Limpieza de contactos, revisión de antena y prueba de alcance en sitio." },
+    },
+    {
+        clave: "inactivada", cliente: "Hacienda Tamarindo", servicio: "Mantenimiento preventivo", contacto: "Pedro Alvarado", tel: "2653-2020", correo: "pedro@haciendatamarindo.example",
+        equipos: [{ marca: "Kenwood", modelo: "TK-3401", serie: "SN-63001", tipo: "Portátil", acc: ["Antena"], problema: "Boleta registrada por error, el equipo corresponde a otro cliente." }],
+        hasta: "inactivada", motivo: "Boleta duplicada: el equipo ya tenía otra boleta abierta.",
     },
 ];
 
@@ -586,14 +629,14 @@ async function etapaTickets() {
     titulo("Tickets de servicio técnico");
     const clientesTickets = await llamar("recepcion", "GET", "/tickets/clientes");
     const tecnicos = await llamar("admin", "GET", "/tickets/tecnicos");
-    const idTecnico = { ricardo: tecnicos.find((t) => sinTildes(t.nombre).startsWith("ricardo"))?.idUsuario, tomas: tecnicos.find((t) => sinTildes(t.nombre).startsWith("tomas"))?.idUsuario };
-    if (!idTecnico.ricardo || !idTecnico.tomas) throw new Error("Faltan los técnicos Ricardo Infante o Tomás Díaz; ejecute Sincronizar-BD.cjs para crearlos.");
-    const rolPorId = { [idTecnico.ricardo]: "ricardo", [idTecnico.tomas]: "tomas" };
+    const idTecnico = { ricardo: tecnicos.find((t) => sinTildes(t.nombre).startsWith("ricardo"))?.idUsuario, ignacio: tecnicos.find((t) => sinTildes(t.nombre).startsWith("ignacio"))?.idUsuario };
+    if (!idTecnico.ricardo || !idTecnico.ignacio) throw new Error("Faltan los técnicos Ricardo Infante o Ignacio López; ejecute Reiniciar-Datos.cjs (o Sincronizar-BD.cjs) para crearlos.");
+    const rolPorId = { [idTecnico.ricardo]: "ricardo", [idTecnico.ignacio]: "ignacio" };
 
     await paso("Especialidades de los técnicos", async () => {
         if (tecnicos.every((t) => t.especialidades.length > 0)) return "omitido";
         await llamar("admin", "PUT", `/tickets/tecnicos/${idTecnico.ricardo}/especialidades`, { especialidades: ["Radios", "Repetidoras"] });
-        await llamar("admin", "PUT", `/tickets/tecnicos/${idTecnico.tomas}/especialidades`, { especialidades: ["Radios"] });
+        await llamar("admin", "PUT", `/tickets/tecnicos/${idTecnico.ignacio}/especialidades`, { especialidades: ["Radios"] });
     });
 
     const ver = (id) => llamar("admin", "GET", `/tickets/${id}`);
@@ -629,8 +672,34 @@ async function etapaTickets() {
             }
             if (b.hasta === "creada") return hizoAlgo ? undefined : "omitido";
 
+            if (b.hasta === "inactivada") {
+                await llamar("admin", "POST", `/tickets/${id}/inactivar`, { version: t.version, motivo: b.motivo });
+                return;
+            }
+
+            // Recepción física (la confirma un técnico) antes de que la boleta pueda tomarse o asignarse.
+            const confirmarRecepcion = async () => {
+                if (t.fechaRecepcionFisica || t.idGiraOrigen) return;
+                await llamar(b.tecnico, "POST", `/tickets/${id}/recepcion-fisica`, { version: t.version });
+                hizoAlgo = true;
+                t = await ver(id);
+            };
+            if (b.hasta === "recibida") {
+                await confirmarRecepcion();
+                return hizoAlgo ? undefined : "omitido";
+            }
+            if (b.hasta === "asignada-coordinador") {
+                await confirmarRecepcion();
+                if (!t.idTecnicoAsignado) {
+                    await llamar("coordinador", "POST", `/tickets/${id}/asignacion`, { version: t.version, idTecnico: idTecnico[b.tecnico], confirmarSobrecarga: true });
+                    hizoAlgo = true;
+                }
+                return hizoAlgo ? undefined : "omitido";
+            }
+
             // Los técnicos toman las boletas disponibles (el sistema ya no las asigna solo).
             if (!t.idTecnicoAsignado) {
+                await confirmarRecepcion();
                 await llamar(b.tecnico, "POST", `/tickets/${id}/tomar`, { version: t.version });
                 hizoAlgo = true;
                 t = await ver(id);
@@ -651,9 +720,9 @@ async function etapaTickets() {
             }
 
             const trabajo = (extra = {}) => ({
-                servicioRealizado: b.servicio, detallesTrabajo: b.trabajo?.detalles ?? "Revisión y pruebas del equipo.", observaciones: null,
+                servicioRealizado: b.directo ? "Mantenimiento estándar" : b.servicio, detallesTrabajo: b.trabajo?.detalles ?? "Revisión y pruebas del equipo.", observaciones: null,
                 hallazgos: b.trabajo?.hallazgos ?? null, acciones: b.trabajo?.acciones ?? null, etapa: b.trabajo?.etapa ?? "En diagnóstico",
-                repuesto: null, resolucion: null, tieneCobro: false, numeroFactura: null, monto: null,
+                repuesto: b.trabajo?.repuesto ?? null, resolucion: null, tieneCobro: !!b.cobro, numeroFactura: b.cobro?.factura ?? null, monto: b.cobro?.monto ?? null,
                 justificacionTecnica: b.trabajo?.justificacion ?? null, proveedor: b.trabajo?.proveedor ?? null, casoProveedor: b.trabajo?.caso ?? null, ...extra,
             });
             if (b.hasta === "proceso") {
@@ -661,17 +730,32 @@ async function etapaTickets() {
                     await llamar(tecnico, "PUT", `/tickets/${id}/trabajo`, { version: t.version, trabajo: trabajo() });
                     hizoAlgo = true;
                 }
+                if (b.usaRepuesto) {
+                    const usados = await llamar(tecnico, "GET", `/tickets/${id}/repuestos`);
+                    if (!(usados ?? []).length) {
+                        const disponibles = await llamar(tecnico, "GET", "/tickets/repuestos");
+                        const r = (disponibles ?? []).find((x) => x.cantidad > 0);
+                        if (r) {
+                            await llamar(tecnico, "POST", `/tickets/${id}/repuestos`, { idRepuesto: r.id, cantidad: 1 });
+                            hizoAlgo = true;
+                        }
+                    }
+                }
                 return hizoAlgo ? undefined : "omitido";
             }
 
             // Mantenimiento: el técnico lo deriva a reparación antes de cerrarlo con una resolución
-            if (b.servicio !== "Reparación" && !t.esReparacion) {
+            if (b.servicio !== "Reparación" && !t.esReparacion && !b.directo) {
                 await llamar(tecnico, "POST", `/tickets/${id}/derivar-reparacion`, { version: t.version });
                 t = await ver(id);
                 const nueva = (await llamar("admin", "GET", `/tickets?Pagina=1&TamanoPagina=20&IncluirInactivos=true&Texto=${encodeURIComponent(serie)}`)).items;
                 t = await ver(nueva.find((x) => x.estado !== "Cerrada")?.idTicket ?? id);
                 // La reparación derivada vuelve a las boletas disponibles: el técnico la toma otra vez.
                 if (!t.idTecnicoAsignado) {
+                    if (!t.fechaRecepcionFisica && !t.idGiraOrigen) {
+                        await llamar(tecnico, "POST", `/tickets/${t.idTicket}/recepcion-fisica`, { version: t.version });
+                        t = await ver(t.idTicket);
+                    }
                     await llamar(tecnico, "POST", `/tickets/${t.idTicket}/tomar`, { version: t.version });
                     t = await ver(t.idTicket);
                 }
@@ -727,23 +811,16 @@ async function etapaStock() {
 // y los archivos de ejemplo (un PDF válido y una imagen que debe rechazarse) en la carpeta Demo.
 async function etapaDemo() {
     titulo("Demostración: registros extra");
-    const roles = await llamar("admin", "GET", "/roles").catch(() => []);
-    const idVendedor = (Array.isArray(roles) ? roles : roles?.roles ?? []).find((r) => sinTildes(r.nombre ?? r.nombreRol).includes("vendedor"))?.idRol ?? 5;
-    await paso("Vendedora Jessica Vargas (segunda vendedora activa)", async () => {
-        try {
-            await llamar("admin", "POST", "/cuentas", {
-                nombre: "Jessica Vargas Solano", correo: "jessica.vargas@radifaxcr.com", cedula: "112340567", fechaNacimiento: "1994-03-15",
-                telefono: "88776655", direccion: "Heredia, Costa Rica", estadoCivil: "Soltero/a", gradoAcademico: "Bachillerato universitario", salario: 650000,
-                idRol: idVendedor, activo: true, password: "Ventas#2026",
-            });
-        } catch (e) { if (/ya (existe|est)/i.test(e.message)) return "omitido"; throw e; }
-    });
+        // Responsable del prospecto: Kimberly (cuenta de prueba). Se busca por correo porque los ids cambian al reiniciar la base.
+    const cuentasVend = await llamar("admin", "GET", "/cuentas?texto=kimberly&pagina=1&tamanoPagina=5");
+    const idKimberly = (cuentasVend.items ?? []).find((c) => c.correo === CUENTAS.vendedor[0])?.idUsuario;
+    if (!idKimberly) throw new Error("No se encontró la cuenta de Kimberly Sánchez.");
     await paso("Prospecto Hotel Los Sueños Jacó (coincide con el cliente Hotel Los Sueños)", async () => {
         const lista = await llamar("vendedor", "GET", "/crm/prospectos");
         const filas = Array.isArray(lista) ? lista : lista?.items ?? lista?.datos ?? [];
         if (filas.some((p) => p.empresa === "Hotel Los Sueños Jacó")) return "omitido";
         await llamar("vendedor", "POST", "/crm/prospectos", {
-            empresa: "Hotel Los Sueños Jacó", sector: "Turismo y hotelería", idVendedor: 5, direccion: "Jacó, Puntarenas", telefono: "26300000", correo: "compras@lossuenos.example",
+            empresa: "Hotel Los Sueños Jacó", sector: "Turismo y hotelería", idVendedor: idKimberly, direccion: "Jacó, Puntarenas", telefono: "26300000", correo: "compras@lossuenos.example",
             contacto: "Carolina Vega", tamanoFlota: 6, fuente: "Referido", confirmarDuplicado: true, justificacionDuplicado: "Sucursal nueva del mismo grupo hotelero.",
         });
     });
@@ -784,12 +861,15 @@ async function etapaDemo() {
 // Nombres de las giras de ejemplo; Preparar-Demo reparte las ya cerradas en los últimos meses para que el panel tenga historia.
 const GIRAS_DEMO = [
     { nombre: "Mantenimiento zona norte", tipo: "Programada", tecnico: "ricardo", clientes: [0, 1, 2], estado: "Cerrada" },
-    { nombre: "Revisión de repetidoras Guanacaste", tipo: "Programada", tecnico: "tomas", clientes: [3, 4], estado: "Cerrada" },
+    { nombre: "Revisión de repetidoras Guanacaste", tipo: "Programada", tecnico: "ignacio", clientes: [3, 4], estado: "Cerrada" },
     { nombre: "Visita preventiva San José centro", tipo: "Programada", tecnico: "ricardo", clientes: [5, 6, 7], estado: "Cerrada" },
-    { nombre: "Visita correctiva Heredia", tipo: "Programada", tecnico: "tomas", clientes: [1], estado: "Cerrada", cerrarBoletas: true },
-    { nombre: "Revisión de radios zona sur", tipo: "Programada", tecnico: "tomas", clientes: [8, 9], estado: "Cerrada" },
+    { nombre: "Visita correctiva Heredia", tipo: "Programada", tecnico: "ignacio", clientes: [1], estado: "Cerrada", cerrarBoletas: true },
+    { nombre: "Revisión de radios zona sur", tipo: "Programada", tecnico: "ignacio", clientes: [8, 9], estado: "Cerrada" },
     { nombre: "Mantenimiento zona Caribe", tipo: "Programada", tecnico: "ricardo", clientes: [2, 3], estado: "En curso" },
-    { nombre: "Entrega de equipos en Alajuela", tipo: "Programada", tecnico: "tomas", clientes: [4, 6], estado: "Planificada" },
+    { nombre: "Entrega de equipos en Alajuela", tipo: "Programada", tecnico: "ignacio", clientes: [4, 6], estado: "Planificada" },
+    { nombre: "Instalación de repetidora Cerro Buenavista", tipo: "Instalacion", tecnico: "ricardo", clientes: [2], estado: "Planificada",
+      sitio: { nombre: "Cerro Buenavista", latitud: 9.7386, longitud: -83.7569, propiedadRadifax: true, resultadoCobertura: "Favorable", referenciaAnalisis: "Estudio de cobertura DEMO-001" } },
+    { nombre: "Visita cancelada por lluvias", tipo: "Programada", tecnico: "ignacio", clientes: [5], estado: "Cancelada", motivo: "Se canceló por lluvias fuertes y deslizamientos en la ruta." },
 ];
 // El técnico atiende y cierra la boleta de mantenimiento de un equipo de la gira (como en «Trabajo y cierre»): así la gira cerrada
 // tiene boletas cerradas y su resumen ejecutivo (GGPR-009) puede generarse con datos reales al cerrarla.
@@ -833,11 +913,15 @@ async function etapaGiras() {
             if (Array.isArray(existentes) && existentes.some((x) => x.nombre === g.nombre)) return "omitido";
             hora += 1;
             const idTec = idDe(g.tecnico);
-            const creada = await llamar("coordinador", "POST", "/giras", { nombre: g.nombre, tipo: g.tipo, fechaInicio: `${hoyTxt}T${String(hora).padStart(2, "0")}:00:00`, objetivo: "Visita de mantenimiento y revisión de los equipos del cliente.", idVehiculo: idDeVehiculo(pos), tecnicos: [idTec] });
+            const creada = await llamar("coordinador", "POST", "/giras", { nombre: g.nombre, tipo: g.tipo, fechaInicio: `${hoyTxt}T${String(hora).padStart(2, "0")}:00:00`, objetivo: "Visita de mantenimiento y revisión de los equipos del cliente.", idVehiculo: idDeVehiculo(pos), tecnicos: [idTec], confirmarTecnicosOcupados: true, ...(g.sitio ? { sitioInstalacion: g.sitio } : {}) });
             const id = creada?.idGira ?? creada?.id ?? creada;
             for (const i of g.clientes) {
                 const c = clientes[i % clientes.length];
                 await llamar("coordinador", "POST", `/giras/${id}/clientes`, { idCliente: c.idCliente ?? c.id, idTecnico: idTec, minutosEstimados: 45 });
+            }
+            if (g.estado === "Cancelada") {
+                await llamar("admin", "DELETE", `/giras/${id}`, { motivo: g.motivo });
+                return;
             }
             if (g.estado === "Planificada") return;
             const paradas = await llamar("coordinador", "GET", `/giras/${id}/paradas`);
@@ -846,7 +930,7 @@ async function etapaGiras() {
             for (const p of visitar) await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Llegada", idGiraCliente: p.idGiraCliente });
             if (g.cerrarBoletas) {
                 for (const p of paradas) for (const eq of p.equipos) {
-                    const quien = ["ricardo", "tomas"].find((k) => idDe(k) === eq.idTecnicoAsignado);
+                    const quien = ["ricardo", "ignacio"].find((k) => idDe(k) === eq.idTecnicoAsignado);
                     const idTicket = eq.idTicket ?? eq.idTicketExistente;
                     if (quien && idTicket) await cerrarBoletaDeGira(quien, idTicket);
                 }
@@ -857,6 +941,40 @@ async function etapaGiras() {
             }
         });
     }
+}
+
+// Giras express: se crean con lo mínimo (cliente, técnico y motivo) y luego se formalizan. Una queda pendiente y otra formalizada.
+async function etapaGirasExpress() {
+    titulo("Giras express");
+    const clientes = await llamar("coordinador", "GET", "/giras/clientes");
+    const tecnicos = await llamar("coordinador", "GET", "/giras/tecnicos");
+    await paso("Vehículo de atención urgente SJB-9001", async () => {
+        const actuales = await llamar("coordinador", "GET", "/giras/vehiculos");
+        if (actuales.some((v) => v.placa === "SJB-9001")) return "omitido";
+        await llamar("coordinador", "POST", "/giras/vehiculos", { placa: "SJB-9001", descripcion: "Vehículo de atención urgente" });
+    });
+    const vehiculos = (await llamar("coordinador", "GET", "/giras/vehiculos")).filter((v) => v.placa === "SJB-9001");
+    const idDe = (clave) => { const t = tecnicos.find((x) => sinTildes(x.nombre).startsWith(clave)); if (!t) throw new Error("No se encontró el técnico " + clave); return t.idUsuario ?? t.id; };
+    const existentes = await llamar("coordinador", "GET", "/giras?historial=true").catch(() => []);
+    const yaHayExpress = (Array.isArray(existentes) ? existentes : []).filter((x) => x.tipo === "Express").length;
+    const cliente = (i) => clientes[i % clientes.length];
+    const crear = async (i, tecnico, motivo) => {
+        const r = await llamar("coordinador", "POST", "/giras/express", { idCliente: cliente(i).idCliente ?? cliente(i).id, idTecnico: idDe(tecnico), motivo });
+        return r?.idGira ?? r?.id;
+    };
+    await paso("Gira express pendiente de formalizar", async () => {
+        if (yaHayExpress >= 1) return "omitido";
+        await crear(3, "ricardo", "El cliente reporta que la repetidora dejó de funcionar y sus unidades no se comunican con la base.");
+    });
+    await paso("Gira express formalizada", async () => {
+        if (yaHayExpress >= 2) return "omitido";
+        const id = await crear(4, "ignacio", "Radio de la gerencia sin señal; el cliente pide atención el mismo día.");
+        const idVehiculo = vehiculos[vehiculos.length - 1]?.id ?? vehiculos[vehiculos.length - 1]?.idVehiculo;
+        await llamar("coordinador", "PUT", `/giras/${id}/formalizar`, {
+            nombre: "Atención urgente de radio sin señal", objetivo: "Diagnóstico en sitio del radio sin señal y reemplazo de antena si hace falta.",
+            idVehiculo, tecnicos: [idDe("ignacio")], confirmarTecnicosOcupados: true,
+        });
+    });
 }
 
 // ---------- Ejecución ----------
@@ -879,13 +997,13 @@ async function etapaGiras() {
     if (sinAcceso.length) {
         console.error("No se puede iniciar sesión con estas cuentas, no se creó nada:");
         sinAcceso.forEach((f) => console.error(" - " + f));
-        console.error("Indique su contraseña con SIGRA_CLAVE_<ROL> (ADMIN, COORDINADOR, RICARDO, TOMAS, VENDEDOR, RECEPCION) o SIGRA_CLAVE_TODAS.");
+        console.error("Indique su contraseña con SIGRA_CLAVE_<ROL> (ADMIN, COORDINADOR, RICARDO, IGNACIO, VENDEDOR, RECEPCION) o SIGRA_CLAVE_TODAS.");
         process.exit(1);
     }
 
     const etapas = [
         ["inventario", etapaInventario], ["contratos", etapaContratos], ["baterias", etapaBaterias], ["repetidoras", etapaRepetidoras],
-        ["contactos", etapaContactos], ["frecuencias", etapaFrecuencias], ["tickets", etapaTickets], ["giras", etapaGiras], ["stock", etapaStock], ["demo", etapaDemo],
+        ["contactos", etapaContactos], ["frecuencias", etapaFrecuencias], ["tickets", etapaTickets], ["giras", etapaGiras], ["girasexpress", etapaGirasExpress], ["stock", etapaStock], ["demo", etapaDemo],
     ];
     for (const [nombre, funcion] of etapas) {
         if (!corre(nombre)) continue;

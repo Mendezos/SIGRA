@@ -32,6 +32,23 @@ public class CambiarRolCuentaDto
     public int IdRol { get; set; }
 }
 
+public class CambiarPasswordCuentaDto
+{
+    public string NuevaPassword { get; set; } = "";
+}
+
+/// <summary>Lo que ve la gerencia de una cuenta: lo necesario para ubicarla, sin cédula, salario ni datos personales.</summary>
+public class CuentaDirectorioDto
+{
+    public int IdUsuario { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Correo { get; set; } = "";
+    public string Rol { get; set; } = "";
+    public bool Activo { get; set; }
+    public bool Bloqueada { get; set; }
+    public DateTime? UltimoAcceso { get; set; }
+}
+
 public class FiltroCuentasDto
 {
     public string? Texto { get; set; }
