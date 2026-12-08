@@ -22,7 +22,10 @@ const API = opcion("api", process.env.SIGRA_API ?? "http://localhost:5044/api");
 const SOLO = opcion("solo", "").split(",").map((s) => s.trim()).filter(Boolean);
 const corre = (etapa) => SOLO.length === 0 || SOLO.includes(etapa);
 
-const CUENTAS = {
+// Si las contraseñas de las cuentas cambiaron (por ejemplo en Azure), se indican sin tocar el archivo:
+//   SIGRA_CLAVE_TODAS=... (la misma para todas)  o  SIGRA_CLAVE_ADMIN, SIGRA_CLAVE_COORDINADOR, SIGRA_CLAVE_RICARDO,
+//   SIGRA_CLAVE_TOMAS, SIGRA_CLAVE_VENDEDOR, SIGRA_CLAVE_RECEPCION (una por cuenta).
+const CLAVES_BASE = {
     admin: ["admin@radifaxcr.com", "Admin#2026"],
     coordinador: ["maria.ceciliano@radifaxcr.com", "Coord#2026"],
     ricardo: ["ricardo.infante@radifaxcr.com", "RadifaxCR2026"],
@@ -30,6 +33,8 @@ const CUENTAS = {
     vendedor: ["kimberly.sanchez@radifaxcr.com", "Ventas#2026"],
     recepcion: ["recepcion@radifaxcr.com", "Ventas#2026"],
 };
+const clave = (rol) => process.env[`SIGRA_CLAVE_${rol.toUpperCase()}`] ?? process.env.SIGRA_CLAVE_TODAS ?? CLAVES_BASE[rol][1];
+const CUENTAS = Object.fromEntries(Object.entries(CLAVES_BASE).map(([rol, [correo]]) => [rol, [correo, clave(rol)]]));
 
 // ---------- Utilidades ----------
 const sesiones = {};
@@ -862,6 +867,19 @@ async function etapaGiras() {
         if (!ping) throw new Error("No se pudo conectar con la API. Inicie la API antes de ejecutar este script.");
     } catch (e) {
         console.error(e.message);
+        process.exit(1);
+    }
+
+    // Comprobación previa: un solo intento de inicio de sesión por cuenta, antes de crear nada.
+    // Así una contraseña distinta no gasta los 3 intentos de cada cuenta ni deja la carga a medias.
+    const sinAcceso = [];
+    for (const rol of Object.keys(CUENTAS)) {
+        try { await cabeceras(rol); } catch (e) { sinAcceso.push(`${rol} (${CUENTAS[rol][0]}): ${e.message}`); }
+    }
+    if (sinAcceso.length) {
+        console.error("No se puede iniciar sesión con estas cuentas, no se creó nada:");
+        sinAcceso.forEach((f) => console.error(" - " + f));
+        console.error("Indique su contraseña con SIGRA_CLAVE_<ROL> (ADMIN, COORDINADOR, RICARDO, TOMAS, VENDEDOR, RECEPCION) o SIGRA_CLAVE_TODAS.");
         process.exit(1);
     }
 
