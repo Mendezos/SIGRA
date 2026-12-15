@@ -460,7 +460,7 @@ public class AlquilerFlujo : IAlquilerFlujo
 
     public Task<List<ContratoDto>> ListarContratosAsync(FiltroContratosDto filtro)
     {
-        var estadosValidos = new[] { "Borrador", "Activo", EstadoPorVencer90, EstadoPorVencer30, "Vencido", "Renovado", "Cancelado" };
+        var estadosValidos = new[] { "Borrador", "Activo", "Programado", EstadoPorVencer90, EstadoPorVencer30, "Vencido", "Renovado", "Cancelado" };
         filtro.Texto = Normalizar(filtro.Texto);
         filtro.Estado = Normalizar(filtro.Estado);
         filtro.Moneda = Normalizar(filtro.Moneda)?.ToUpperInvariant();
@@ -613,6 +613,9 @@ public class AlquilerFlujo : IAlquilerFlujo
         var nuevoInicio = (dto.NuevaFechaInicio ?? contrato.FechaVencimiento.AddDays(1)).Date;
         if (nuevoInicio <= contrato.FechaVencimiento.Date)
             throw new ReglaNegocioException($"Las fechas se superponen con el contrato vigente: la renovación debe comenzar después del {contrato.FechaVencimiento:dd/MM/yyyy}.");
+        // Si el contrato todavía no vence, la renovación arranca justo al día siguiente: así el cliente no queda días sin contrato.
+        if (contrato.Estado != "Vencido" && nuevoInicio > contrato.FechaVencimiento.Date.AddDays(1))
+            throw new ReglaNegocioException($"La renovación debe iniciar el {contrato.FechaVencimiento.AddDays(1):dd/MM/yyyy}, el día siguiente al vencimiento, para que el cliente no quede días sin contrato.");
 
         if (dto.NuevaFechaVencimiento.Value.Date <= nuevoInicio)
             throw new ReglaNegocioException("La nueva fecha de vencimiento debe ser posterior a la fecha de inicio de la renovación.");

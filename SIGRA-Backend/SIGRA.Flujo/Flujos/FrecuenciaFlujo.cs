@@ -87,8 +87,15 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         if (frecuencia!.Length > 30 || potencia!.Length > 30 || zona!.Length > 200)
             throw new ReglaNegocioException("Alguno de los datos excede la longitud permitida.");
 
-        if (!frecuencia.Any(char.IsDigit))
-            throw new ReglaNegocioException("La frecuencia solicitada debe indicar un valor numérico (por ejemplo 450.125 MHz).");
+        // Un solo número en MHz, con decimales opcionales (450.125 o 450,125, con o sin "MHz"). Se guarda como "450.125 MHz".
+        var formato = System.Text.RegularExpressions.Regex.Match(frecuencia, @"^(\d{2,4})(?:[.,](\d{1,6}))?\s*(?:mhz)?$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!formato.Success)
+            throw new ReglaNegocioException("La frecuencia debe ser un solo número en MHz, con decimales si los tiene (por ejemplo 450.125 MHz).");
+        var mhz = decimal.Parse(formato.Groups[1].Value + (formato.Groups[2].Success ? "." + formato.Groups[2].Value : ""), System.Globalization.CultureInfo.InvariantCulture);
+        if (mhz is < 30 or > 3000)
+            throw new ReglaNegocioException("La frecuencia debe estar entre 30 y 3000 MHz (bandas VHF y UHF).");
+        frecuencia = formato.Groups[1].Value + (formato.Groups[2].Success ? "." + formato.Groups[2].Value : "") + " MHz";
 
         if (!potencia.Any(char.IsDigit))
             throw new ReglaNegocioException("La potencia debe indicar un valor numérico (por ejemplo 40 W).");

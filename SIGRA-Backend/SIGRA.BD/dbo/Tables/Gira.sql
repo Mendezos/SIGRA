@@ -20,6 +20,7 @@
     [IncidentesCierre] NVARCHAR (2000) NULL,
     [AtencionAdicional] NVARCHAR (2000) NULL,
     [ExcepcionRegreso] NVARCHAR (500) NULL,
+    [MotivoBoletasAbiertas] NVARCHAR (500) NULL,
     [MotivoExpress] NVARCHAR (500) NULL,
     [ExpressFormalizada] BIT CONSTRAINT [DF_Gira_ExpressFormalizada] DEFAULT (0) NOT NULL,
     CONSTRAINT [PK_Gira] PRIMARY KEY CLUSTERED ([IdGira] ASC),

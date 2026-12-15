@@ -5,20 +5,17 @@ CREATE PROCEDURE sp_Contrato_Listar
     @IdCategoria INT = NULL,          -- tipo de equipo (categoría) que incluye el contrato
     @VenceDesde  DATE = NULL,
     @VenceHasta  DATE = NULL,
-    @IdVendedor  INT = NULL
+    @IdVendedor  INT = NULL,
+    @IdTecnico   INT = NULL           -- técnico: solo contratos de clientes que atiende (boletas asignadas o paradas de sus giras)
 AS
 BEGIN
     SET NOCOUNT ON;
 
     SELECT x.*
     FROM (
-        SELECT c.IdContrato, cl.Empresa, c.Estado AS EstadoRegistrado, CASE
-        WHEN c.Estado IN ('Activo', 'Renovado') AND c.FechaVencimiento < dbo.fn_HoyCR()
-             AND NOT (c.Estado = 'Renovado' AND EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato)) THEN 'Vencido'
-        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 30, dbo.fn_HoyCR()) THEN N'Por vencer (30 días)'
-        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 90, dbo.fn_HoyCR()) THEN N'Por vencer (90 días)'
-        ELSE c.Estado
-    END AS Estado,
+        SELECT c.IdContrato, c.IdCliente, cl.Empresa, c.Estado AS EstadoRegistrado, dbo.fn_ContratoEstado(c.Estado, c.FechaInicio, c.FechaVencimiento,
+               CASE WHEN EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato) THEN 1 ELSE 0 END) AS Estado,
+           dbo.fn_ContratoVigente(c.Estado, c.FechaInicio, c.FechaVencimiento) AS Vigente,
            c.FechaInicio, c.FechaVencimiento, c.MontoMensual, c.Moneda, c.Condiciones, c.CubreReparaciones, c.MontoCobertura, c.IdVendedor, v.Nombre AS Vendedor,
            c.MotivoCancelacion, c.FechaCancelacion, c.IdPlantilla, c.VersionPlantilla, p.Nombre AS PlantillaNombre, c.FechaFirma,
            c.ClausulasAdicionales, c.Responsabilidades, c.Penalizacion, c.IdContratoOrigen,
@@ -42,6 +39,10 @@ BEGIN
     WHERE (@Estado IS NULL OR x.Estado = @Estado)
       AND (@Moneda IS NULL OR x.Moneda = @Moneda)
       AND (@IdVendedor IS NULL OR x.IdVendedor = @IdVendedor)
+      AND (@IdTecnico IS NULL
+           OR EXISTS (SELECT 1 FROM vw_TicketDetalle t WHERE t.IdCliente = x.IdCliente AND t.IdTecnicoAsignado = @IdTecnico AND t.Activo = 1)
+           OR EXISTS (SELECT 1 FROM GiraCliente gc INNER JOIN GiraTecnico gt ON gt.IdGira = gc.IdGira
+                      WHERE gc.IdCliente = x.IdCliente AND gt.IdUsuario = @IdTecnico))
       AND (@VenceDesde IS NULL OR x.FechaVencimiento >= @VenceDesde)
       AND (@VenceHasta IS NULL OR x.FechaVencimiento <= @VenceHasta)
       AND (@IdCategoria IS NULL OR EXISTS (

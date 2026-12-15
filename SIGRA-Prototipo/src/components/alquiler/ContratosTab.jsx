@@ -24,6 +24,7 @@ const columnas = [
 
 const COLORES_ESTADO = {
     Borrador: "#8B8FA3",
+    Programado: "#6C63B5",
     Activo: "#2F7D28",
     Renovado: "#3B82A0",
     "Por vencer (90 días)": "#E0C14B",
@@ -37,7 +38,8 @@ function Resumen({ todos }) {
     todos.forEach((c) => { conteo[c.estado] = (conteo[c.estado] ?? 0) + 1; });
     const datos = Object.entries(conteo).map(([name, value]) => ({ name, value }));
     const porVencer = (conteo["Por vencer (90 días)"] ?? 0) + (conteo["Por vencer (30 días)"] ?? 0);
-    const vigentes = (conteo.Activo ?? 0) + porVencer;
+    // Misma regla que Inicio y Clientes: la calcula el servidor (activado y con hoy dentro de sus fechas).
+    const vigentes = todos.filter((c) => c.vigente).length;
 
     const tarjetas = [
         { titulo: "Contratos vigentes", valor: vigentes, color: COLORS.greenDark },

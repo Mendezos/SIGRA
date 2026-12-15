@@ -319,6 +319,18 @@ const PESTANAS_CUENTA = [
 ];
 
 function DetalleGeneral({ cuenta, pestana }) {
+    if (cuenta.errorDetalle) {
+        return <p className="text-sm py-6 text-center" role="alert" style={{ color: COLORS.red }}>{cuenta.errorDetalle}</p>;
+    }
+    if (!cuenta.detalleCargado) {
+        return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2" aria-busy="true" aria-label="Cargando datos de la cuenta">
+                {Array.from({ length: 8 }, (_, i) => (
+                    <div key={i} className="h-14 rounded-xl animate-pulse" style={{ background: "#F1F4F0" }} />
+                ))}
+            </div>
+        );
+    }
     if (pestana === "acceso") {
         return (
             <DetailGrid
@@ -374,7 +386,7 @@ function DetalleCuentaModal({ cuenta, open, onClose, abrir }) {
             onTabChange={setPestana}
             footer={(
                 <>
-                    <Button onClick={() => abrir("editar")}>Editar datos</Button>
+                    <Button disabled={!cuenta.detalleCargado} onClick={() => abrir("editar")}>Editar datos</Button>
                     <Button disabled={!cuenta.activo} onClick={() => abrir("rol")}>
                         Cambiar rol
                     </Button>
@@ -428,11 +440,9 @@ const columnasCuentas = [
         key: "bloqueoTexto",
         label: "Bloqueo",
         render: (c) => (
-            <span title={c.bloqueada ? `Hasta ${formatearFechaHora(c.bloqueadoHasta)}` : undefined}>
-                <Pill tone={c.bloqueada ? "warning" : "neutral"}>
-                    {c.bloqueada ? "Bloqueada" : "Sin bloqueo"}
-                </Pill>
-            </span>
+            <Pill tone={c.bloqueada ? "warning" : "neutral"}>
+                {c.bloqueada ? "Bloqueada" : "Sin bloqueo"}
+            </Pill>
         ),
     },
     { key: "ultimoAccesoTexto", label: "Último acceso" },
@@ -656,9 +666,6 @@ export default function CuentasPanel({ user, onChanged }) {
     const filas = datos.items.map((cuenta) => ({
         ...cuenta,
         id: cuenta.idUsuario,
-        fechaNacimientoTexto: formatearFechaCorta(cuenta.fechaNacimiento, "—"),
-        salarioTexto: formatearColones(cuenta.salario, "—"),
-        fechaCreacionTexto: formatearFechaHora(cuenta.fechaCreacion, "—"),
         ultimoAccesoTexto: formatearFechaHora(cuenta.ultimoAcceso, "Sin registro"),
     }));
 
@@ -671,6 +678,18 @@ export default function CuentasPanel({ user, onChanged }) {
         objetivo: a.objetivo || "—",
         resumenTexto: resumirDetalle(a.detalle),
     }));
+
+    // El listado no trae datos personales: al abrir una cuenta se piden aparte.
+    async function verCuenta(fila) {
+        setSeleccionada({ ...fila, detalleCargado: false });
+        try {
+            const detalle = await api.obtenerCuenta(fila.idUsuario);
+            setSeleccionada((actual) => (actual?.idUsuario === fila.idUsuario ? { ...actual, ...detalle, detalleCargado: true } : actual));
+        } catch (e) {
+            const errorDetalle = e?.message || "No se pudieron cargar los datos de la cuenta.";
+            setSeleccionada((actual) => (actual?.idUsuario === fila.idUsuario ? { ...actual, errorDetalle } : actual));
+        }
+    }
 
     function abrir(tipo) {
         setError("");
@@ -920,13 +939,13 @@ export default function CuentasPanel({ user, onChanged }) {
                             key: "acciones",
                             label: "Acciones",
                             render: (c) => (
-                                <Button onClick={(e) => { e.stopPropagation(); setSeleccionada(c); }} aria-label={`Ver detalle de ${c.nombre}`}>
+                                <Button onClick={(e) => { e.stopPropagation(); verCuenta(c); }} aria-label={`Ver detalle de ${c.nombre}`}>
                                     Ver detalle
                                 </Button>
                             ),
                         }]}
                         rows={filas}
-                        onRowClick={setSeleccionada}
+                        onRowClick={verCuenta}
                         loading={cargando}
                         serverPagination={{
                             page: pagina,

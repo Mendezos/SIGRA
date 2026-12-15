@@ -29,7 +29,7 @@ const ETIQUETAS_ACCION = {
 };
 
 const ESTADOS_RENOVABLES = ["Por vencer (90 días)", "Por vencer (30 días)", "Vencido"];
-const ESTADOS_CANCELABLES = ["Activo", "Por vencer (90 días)", "Por vencer (30 días)"];
+const ESTADOS_CANCELABLES = ["Programado", "Activo", "Por vencer (90 días)", "Por vencer (30 días)"];
 
 function Resumen({ detalle }) {
     const { contrato, equipos } = detalle;

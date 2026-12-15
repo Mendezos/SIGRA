@@ -4,13 +4,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT c.IdContrato, cl.Empresa, c.Estado AS EstadoRegistrado, CASE
-        WHEN c.Estado IN ('Activo', 'Renovado') AND c.FechaVencimiento < dbo.fn_HoyCR()
-             AND NOT (c.Estado = 'Renovado' AND EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato)) THEN 'Vencido'
-        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 30, dbo.fn_HoyCR()) THEN N'Por vencer (30 días)'
-        WHEN c.Estado = 'Activo' AND c.FechaVencimiento <= DATEADD(DAY, 90, dbo.fn_HoyCR()) THEN N'Por vencer (90 días)'
-        ELSE c.Estado
-    END AS Estado,
+    SELECT c.IdContrato, cl.Empresa, c.Estado AS EstadoRegistrado, dbo.fn_ContratoEstado(c.Estado, c.FechaInicio, c.FechaVencimiento,
+               CASE WHEN EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato) THEN 1 ELSE 0 END) AS Estado,
+           dbo.fn_ContratoVigente(c.Estado, c.FechaInicio, c.FechaVencimiento) AS Vigente,
            c.FechaInicio, c.FechaVencimiento, c.MontoMensual, c.Moneda, c.Condiciones, c.CubreReparaciones, c.MontoCobertura, c.IdVendedor, v.Nombre AS Vendedor,
            c.MotivoCancelacion, c.FechaCancelacion, c.IdPlantilla, c.VersionPlantilla, p.Nombre AS PlantillaNombre, c.FechaFirma,
            c.ClausulasAdicionales, c.Responsabilidades, c.Penalizacion, c.IdContratoOrigen,

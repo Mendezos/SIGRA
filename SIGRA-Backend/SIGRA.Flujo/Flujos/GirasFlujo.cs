@@ -78,6 +78,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
         foreach (var texto in new[] { dto.Observaciones, dto.Incidentes, dto.AtencionAdicional })
             if (texto?.Length > 2000) throw new ReglaNegocioException("Las observaciones no pueden superar 2000 caracteres.");
         if (dto.ExcepcionRegreso?.Length > 500) throw new ReglaNegocioException("La excepción no puede superar 500 caracteres.");
+        if (dto.MotivoBoletasAbiertas?.Length > 500) throw new ReglaNegocioException("El motivo no puede superar 500 caracteres.");
         if (dto.Ventas is null || dto.Ventas.Any(v => v.IdCliente <= 0 || v.IdEquipo <= 0 || v.Cantidad <= 0 || v.Monto <= 0))
             throw new ReglaNegocioException("Revise el cliente, equipo, cantidad y monto de cada venta.");
         if (dto.SalidaManual.HasValue) dto.SalidaManual = DateTime.SpecifyKind(dto.SalidaManual.Value, DateTimeKind.Unspecified).AddHours(6);

@@ -442,7 +442,7 @@ export default function Dashboard({
             )}
 
             <NotificationsBell role={user.role} onNavigate={handleNavigate} />
-            <IAChatPanel />
+            <IAChatPanel user={user} />
 
             <DesbloquearCuentaModal
                 open={desbloqueoModalOpen}

@@ -8,7 +8,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT c.IdCliente, c.Empresa, c.Contacto, c.Correo, c.Telefono, c.Sector, c.Activo, c.IdVendedor, v.Nombre AS Vendedor,
-           (SELECT COUNT(*) FROM Contrato ct WHERE ct.IdCliente = c.IdCliente AND ct.Estado IN ('Activo', 'Renovado')) AS ContratosVigentes,
+           (SELECT COUNT(*) FROM Contrato ct WHERE ct.IdCliente = c.IdCliente AND dbo.fn_ContratoVigente(ct.Estado, ct.FechaInicio, ct.FechaVencimiento) = 1) AS ContratosVigentes,
            (SELECT COUNT(*) FROM Ticket t WHERE t.IdCliente = c.IdCliente AND t.Activo = 1 AND t.Estado IN ('Creada', 'Asignada', 'En proceso')) AS TicketsAbiertos
     FROM Cliente c
     LEFT JOIN Usuario v ON v.IdUsuario = c.IdVendedor

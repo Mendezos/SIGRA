@@ -33,6 +33,7 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(opciones =>
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<SIGRA.API.Extensions.CarteraVendedor>();
 builder.Services.AddScoped<IGestionCuentasDA, GestionCuentasDA>();
 builder.Services.AddScoped<IGestionCuentasFlujo, GestionCuentasFlujo>();
 builder.Services.AddScoped<IPasswordCuentasFlujo, PasswordCuentasFlujo>();

@@ -230,7 +230,7 @@ export default function SolicitudFormModal({ user, renovacionDe, onClose, onSave
                 </FieldLabel>
 
                 <FieldLabel label="Frecuencia solicitada *">
-                    <input value={form.frecuencia} onChange={set("frecuencia")} maxLength={30} placeholder="Ej. 450.125 MHz" className={inputClass} style={inputStyle} />
+                    <input value={form.frecuencia} onChange={set("frecuencia")} maxLength={30} inputMode="decimal" pattern="^\s*\d{2,4}([.,]\d{1,6})?\s*([Mm][Hh][Zz])?\s*$" title="Un solo número en MHz, con decimales si los tiene (por ejemplo 450.125)" placeholder="Ej. 450.125 MHz" className={inputClass} style={inputStyle} />
                 </FieldLabel>
                 <FieldLabel label="Banda *">
                     <select value={form.banda} onChange={set("banda")} className={inputClass} style={inputStyle}>

@@ -14,9 +14,19 @@ import ResumenEjecutivoGira from "./ResumenEjecutivoGira";
 import { rolPermitido } from "../../utils/roles";
 import SitioInstalacionForm from "./SitioInstalacionForm";
 import { sitioInstalacionInicial, sitioListoParaPlanificar } from "./sitioInstalacion";
+import { formatearFechaAgenda, formatearFechaHora } from "../../utils/format";
 
 const inicial = { nombre: "", tipo: "Programada", fechaInicio: "", objetivo: "", idVehiculo: "", tecnicos: [] };
-const cierreInicial = { observaciones: "", incidentes: "", atencionAdicional: "", excepcionRegreso: "", salidaManual: "", regresoManual: "" };
+const cierreInicial = { observaciones: "", incidentes: "", atencionAdicional: "", excepcionRegreso: "", motivoBoletasAbiertas: "", salidaManual: "", regresoManual: "" };
+const MIN_MOTIVO_BOLETAS = 10;
+
+// Duración real de la gira: de la salida al regreso registrados.
+function duracionReal(minutos) {
+    if (minutos == null) return "sin registrar";
+    if (minutos < 1) return "menos de 1 min";
+    const h = Math.floor(minutos / 60), m = minutos % 60;
+    return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
 
 function distancia(a, b) {
     const radianes = valor => valor * Math.PI / 180;
@@ -27,11 +37,8 @@ function distancia(a, b) {
     return 2 * Math.atan2(Math.sqrt(termino), Math.sqrt(Math.max(0, 1 - termino)));
 }
 
-function fechaCostaRica(fecha) {
-    if (!fecha) return "Sin registrar";
-    const utc = fecha.endsWith("Z") ? fecha : `${fecha}Z`;
-    return new Date(utc).toLocaleString("es-CR", { timeZone: "America/Costa_Rica", dateStyle: "short", timeStyle: "short" });
-}
+// Las horas reales (salida y regreso) se guardan en UTC y se muestran en hora de Costa Rica, dd/mm/aaaa.
+const fechaCostaRica = (fecha) => formatearFechaHora(fecha, "Sin registrar");
 
 export default function GirasPanel({ user, onNavigate }) {
     const [form, setForm] = useState(inicial);
@@ -538,12 +545,13 @@ export default function GirasPanel({ user, onNavigate }) {
                                             ? <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ color: COLORS.red, background: COLORS.redTint }}><Zap size={12} /> Express</span>
                                             : gira.tipo === "Instalacion" ? "Instalación" : gira.tipo}
                                     </td>
-                                    <td className="whitespace-nowrap px-4 py-3">{gira.fechaInicio.replace("T", " ").slice(0, 16)}</td>
+                                    <td className="whitespace-nowrap px-4 py-3">{formatearFechaAgenda(gira.fechaInicio)}</td>
                                     <td className="min-w-32 px-4 py-3">{gira.tecnicos || "Sin asignar"}</td>
                                     <td className="min-w-32 px-4 py-3">
                                         <StatusBadge value={gira.estado} />
+                                        {gira.atrasada && <span className="ml-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: COLORS.red, background: COLORS.redTint }} title="La fecha programada ya pasó y la gira no ha iniciado">Atrasada</span>}
                                         {gira.estado === "Cerrada" && <div className="mt-1 text-xs" style={{ color: COLORS.muted }}>
-                                            Real: {gira.minutosReales ?? "—"} min · Estimada: {gira.minutosEstimadosCierre ?? "—"} min
+                                            Real: {duracionReal(gira.minutosReales)} · Estimada: {gira.minutosEstimadosCierre ?? "—"} min
                                             {gira.minutosReales != null && gira.minutosEstimadosCierre != null && gira.minutosReales > gira.minutosEstimadosCierre && <div className="text-amber-700">Superó el tiempo estimado</div>}
                                             {gira.boletasPendientes > 0 && <div>{gira.boletasPendientes} boletas pendientes</div>}
                                         </div>}
@@ -599,6 +607,11 @@ export default function GirasPanel({ user, onNavigate }) {
                     </div>)}
                     <Button onClick={() => { setVentasCierre(actual => [...actual, { idCliente: "", idEquipo: "", cantidad: "1", monto: "" }]); setConfirmarCierre({ regresos: false, boletas: false, stock: false }); setAdvertenciaCierre(""); }}>Agregar venta</Button>
                 </fieldset>
+                {(advertenciaCierre === "BOLETAS_PENDIENTES" || confirmarCierre.boletas) && <FieldLabel label="Motivo para cerrar con boletas abiertas (obligatorio)">
+                    <textarea className={inputClass} style={inputStyle} required minLength={MIN_MOTIVO_BOLETAS} maxLength={500}
+                        placeholder="Ej.: el repuesto no llegó; la boleta queda en seguimiento en el taller."
+                        value={cierre.motivoBoletasAbiertas} onChange={e => setCierre(v => ({ ...v, motivoBoletasAbiertas: e.target.value }))} />
+                </FieldLabel>}
                 {advertenciaCierre === "REGRESOS_PENDIENTES" && <FieldLabel label="Constancia de la excepción">
                     <textarea className={inputClass} style={inputStyle} required maxLength={500} value={cierre.excepcionRegreso} onChange={e => setCierre(v => ({ ...v, excepcionRegreso: e.target.value }))} />
                 </FieldLabel>}
@@ -606,7 +619,8 @@ export default function GirasPanel({ user, onNavigate }) {
                     {!advertenciaCierre && <Button type="submit" variant="primary" disabled={guardando}>
                         {guardando ? "Procesando cierre…" : "Confirmar cierre"}
                     </Button>}
-                    {advertenciaCierre && <Button type="button" variant="primary" disabled={guardando || (advertenciaCierre === "REGRESOS_PENDIENTES" && !cierre.excepcionRegreso.trim())}
+                    {advertenciaCierre && <Button type="button" variant="primary" disabled={guardando || (advertenciaCierre === "REGRESOS_PENDIENTES" && !cierre.excepcionRegreso.trim())
+                        || (advertenciaCierre === "BOLETAS_PENDIENTES" && cierre.motivoBoletasAbiertas.trim().length < MIN_MOTIVO_BOLETAS)}
                         onClick={() => {
                             const clave = advertenciaCierre === "REGRESOS_PENDIENTES" ? "regresos" : advertenciaCierre === "VENTAS_SIN_STOCK" ? "stock" : "boletas";
                             const confirmaciones = { ...confirmarCierre, [clave]: true };
@@ -635,7 +649,8 @@ export default function GirasPanel({ user, onNavigate }) {
                     <h3 className="font-medium">Resumen de cierre</h3>
                     <p>Salida: {fechaCostaRica(giraDetalle.fechaSalidaReal)} {giraDetalle.salidaIngresadaManual && "(registrada manualmente)"}</p>
                     <p>Regreso: {fechaCostaRica(giraDetalle.fechaRegresoReal)} {giraDetalle.regresoIngresadoManual && "(registrado manualmente)"}</p>
-                    <p>Duración real: {giraDetalle.minutosReales ?? "—"} min · Estimada: {giraDetalle.minutosEstimadosCierre ?? "—"} min</p>
+                    <p>Duración real: {duracionReal(giraDetalle.minutosReales)} · Estimada: {giraDetalle.minutosEstimadosCierre ?? "—"} min</p>
+                    {giraDetalle.motivoBoletasAbiertas && <p>Cerrada con boletas pendientes. Motivo: {giraDetalle.motivoBoletasAbiertas}</p>}
                     {giraDetalle.observacionesCierre && <p>Observaciones: {giraDetalle.observacionesCierre}</p>}
                     {giraDetalle.incidentesCierre && <p>Incidentes: {giraDetalle.incidentesCierre}</p>}
                     {giraDetalle.atencionAdicional && <p>Atención adicional: {giraDetalle.atencionAdicional}</p>}

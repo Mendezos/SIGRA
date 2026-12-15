@@ -51,6 +51,19 @@ export function formatearFechaHoraExacta(value, vacio = "Sin registro") {
 }
 
 // Fecha sin hora (por ejemplo fecha de nacimiento): no se desplaza por zona horaria.
+// Fecha de agenda (por ejemplo, la fecha programada de una gira): ya está en hora de Costa Rica, no se convierte.
+// Muestra dd/mm/aaaa y la hora solo si la tiene (h:mm a. m.).
+export function formatearFechaAgenda(value, vacio = "Sin fecha") {
+    if (!value) return vacio;
+    const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (!m) return vacio;
+    const [, anio, mes, dia, hh, mm] = m;
+    const fecha = `${dia}/${mes}/${anio}`;
+    if (!hh || (hh === "00" && mm === "00")) return fecha;
+    const h = Number(hh);
+    return `${fecha} ${h % 12 || 12}:${mm} ${h < 12 ? "a. m." : "p. m."}`;
+}
+
 export function formatearFechaCorta(value, vacio = "Sin registro") {
     if (!value) return vacio;
 

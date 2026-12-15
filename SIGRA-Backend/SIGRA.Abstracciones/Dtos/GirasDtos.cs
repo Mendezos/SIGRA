@@ -88,6 +88,9 @@ public class GiraListadoDto
     public string? IncidentesCierre { get; set; }
     public string? AtencionAdicional { get; set; }
     public string? ExcepcionRegreso { get; set; }
+    public string? MotivoBoletasAbiertas { get; set; }
+    /// <summary>Planificada y su fecha ya pasó sin que la gira iniciara.</summary>
+    public bool Atrasada { get; set; }
     public string? NombreSitioInstalacion { get; set; }
     public decimal? LatitudSitioInstalacion { get; set; }
     public decimal? LongitudSitioInstalacion { get; set; }
@@ -201,6 +204,7 @@ public class OperacionTecnicoGiraDto
 public class CerrarGiraDto
 {
     public bool ConfirmarBoletasPendientes { get; set; }
+    public string? MotivoBoletasAbiertas { get; set; }
     public bool ConfirmarRegresosPendientes { get; set; }
     public string? ExcepcionRegreso { get; set; }
     public string? Observaciones { get; set; }

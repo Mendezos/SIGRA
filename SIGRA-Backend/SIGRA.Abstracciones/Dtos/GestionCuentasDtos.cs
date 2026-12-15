@@ -83,6 +83,21 @@ public class OpcionCuentaDto
     public string Nombre { get; set; } = "";
 }
 
+// Fila del listado de cuentas: solo identificación, rol y estado. Los datos personales
+// (cédula, salario, dirección, etc.) se consultan en el detalle de cada cuenta.
+public class CuentaListadoDto
+{
+    public int IdUsuario { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Correo { get; set; } = "";
+    public int IdRol { get; set; }
+    public string Rol { get; set; } = "";
+    public bool Activo { get; set; }
+    public bool Bloqueada { get; set; }
+    public DateTime? UltimoAcceso { get; set; }
+    public string? PosibleDuplicado { get; set; }
+}
+
 public class CuentaDto
 {
     public int IdUsuario { get; set; }

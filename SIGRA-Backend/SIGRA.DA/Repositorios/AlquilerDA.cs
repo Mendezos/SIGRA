@@ -163,7 +163,8 @@ public class AlquilerDA : IAlquilerDA
             filtro.IdCategoria,
             filtro.VenceDesde,
             filtro.VenceHasta,
-            filtro.IdVendedor
+            filtro.IdVendedor,
+            filtro.IdTecnico
         });
 
     private static readonly System.Text.Json.JsonSerializerOptions JsonCamel = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };

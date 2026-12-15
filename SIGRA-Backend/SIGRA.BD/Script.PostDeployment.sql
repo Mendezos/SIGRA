@@ -102,7 +102,6 @@ VALUES
     (N'Vendedor / Ejecutivo de cuenta', 3, 1, 1, 1, 0),
     (N'Vendedor / Ejecutivo de cuenta', 5, 1, 0, 0, 0),
     (N'Vendedor / Ejecutivo de cuenta', 7, 1, 1, 1, 0),
-    (N'Vendedor / Ejecutivo de cuenta', 8, 1, 0, 0, 0),
     (N'Vendedor / Ejecutivo de cuenta', 9, 1, 1, 1, 1),
     (N'Vendedor / Ejecutivo de cuenta', 10, 1, 1, 1, 0),
     (N'Vendedor / Ejecutivo de cuenta', 11, 1, 1, 1, 0);

@@ -153,7 +153,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         {
             await c.ExecuteAsync("sp_Gira_Cerrar", new { IdGira = idGira, IdUsuario = idUsuario,
                 dto.ConfirmarBoletasPendientes, dto.ConfirmarRegresosPendientes, dto.ExcepcionRegreso,
-                dto.Observaciones, dto.Incidentes, dto.AtencionAdicional, dto.SalidaManual, dto.RegresoManual,
+                dto.Observaciones, dto.Incidentes, dto.AtencionAdicional, dto.SalidaManual, dto.RegresoManual, dto.MotivoBoletasAbiertas,
                 Ventas = JsonSerializer.Serialize(dto.Ventas, new JsonSerializerOptions(JsonSerializerDefaults.Web)), dto.ConfirmarSinStock
             }, commandType: CommandType.StoredProcedure);
         }
@@ -367,7 +367,8 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         const string sql = """
             SELECT g.IdGira, g.Nombre, g.Tipo, g.FechaInicio, g.Estado, g.MinutosEstimadosCierre, g.ExpressFormalizada,
                    g.FechaSalidaReal, g.FechaRegresoReal, g.SalidaIngresadaManual, g.RegresoIngresadoManual,
-                   g.ObservacionesCierre, g.IncidentesCierre, g.AtencionAdicional, g.ExcepcionRegreso,
+                   g.ObservacionesCierre, g.IncidentesCierre, g.AtencionAdicional, g.ExcepcionRegreso, g.MotivoBoletasAbiertas,
+                   CAST(CASE WHEN g.Estado = 'Planificada' AND CONVERT(DATE, g.FechaInicio) < dbo.fn_HoyCR() THEN 1 ELSE 0 END AS BIT) AS Atrasada,
                    s.NombreSitio AS NombreSitioInstalacion, s.Latitud AS LatitudSitioInstalacion,
                    s.Longitud AS LongitudSitioInstalacion, s.PropiedadRadifax AS PropiedadRadifaxSitio,
                    s.ReferenciaAnalisis AS ReferenciaAnalisisSitio, s.IdGiraPrevia AS IdGiraPreviaSitio,

@@ -20,6 +20,8 @@ public class InformesDA(IConexionFactory factory) : IInformesDA
                    c.FechaVencimiento AS Vence, c.Moneda, c.MontoMensual AS [Monto mensual], ISNULL(u.Nombre, '') AS Vendedor
             FROM Contrato c INNER JOIN Cliente cl ON cl.IdCliente = c.IdCliente LEFT JOIN Usuario u ON u.IdUsuario = c.IdVendedor
             WHERE c.Estado NOT IN ('Borrador', 'Cancelado') AND c.FechaVencimiento BETWEEN @Desde AND @Hasta
+              -- Un contrato que ya tiene su renovación no está "por vencer": la continuidad ya está asegurada.
+              AND NOT EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato AND s.Estado <> 'Cancelado')
             ORDER BY c.FechaVencimiento
             """,
         ["facturacion"] = """
