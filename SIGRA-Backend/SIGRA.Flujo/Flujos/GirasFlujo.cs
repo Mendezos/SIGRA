@@ -7,6 +7,7 @@ namespace SIGRA.Flujo.Flujos;
 
 public class GirasFlujo(IGirasDA da) : IGirasFlujo
 {
+    public Task<string?> CodigoAsync(int idGira) => da.CodigoAsync(idGira);
     public Task<List<OpcionGiraDto>> TecnicosAsync() => da.TecnicosAsync();
     public Task<List<OpcionGiraDto>> VehiculosAsync() => da.VehiculosAsync();
     public Task CrearVehiculoAsync(CrearVehiculoGiraDto vehiculo, int idUsuario)

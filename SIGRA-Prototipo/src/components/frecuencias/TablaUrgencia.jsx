@@ -68,7 +68,7 @@ export default function TablaUrgencia({ solicitudes, cargando, mensajeVacio, onV
                     <li key={s.idSolicitud} className="rounded-xl bg-white p-4" style={{ border: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="text-xs" style={{ color: COLORS.muted }}>{api.codigoSolicitud(s.idSolicitud)}</p>
+                                <p className="text-xs" style={{ color: COLORS.muted }}>{s.codigo}</p>
                                 <p className="text-sm break-words" style={{ fontWeight: 600 }}>{s.empresa}</p>
                             </div>
                             <StatusBadge value={s.estado} />
@@ -79,7 +79,7 @@ export default function TablaUrgencia({ solicitudes, cargando, mensajeVacio, onV
                             <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Vence</dt><dd>{s.fechaVencimiento ? fechaCorta(`${s.fechaVencimiento.slice(0, 10)}T00:00:00`) : "—"}</dd>
                             <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Tiempo</dt><dd style={{ fontWeight: 600 }}>{tiempoRestante(s)}</dd>
                         </dl>
-                        <Button className="mt-3 w-full" onClick={() => onVer(s)} aria-label={`Ver detalle de ${api.codigoSolicitud(s.idSolicitud)}`}>Ver detalle</Button>
+                        <Button className="mt-3 w-full" onClick={() => onVer(s)} aria-label={`Ver detalle de ${s.codigo}`}>Ver detalle</Button>
                     </li>
                 ))}
             </ul>
@@ -96,13 +96,13 @@ export default function TablaUrgencia({ solicitudes, cargando, mensajeVacio, onV
                         {visibles.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center" style={{ color: COLORS.muted }}>{cargando ? "Cargando..." : mensajeVacio}</td></tr>}
                         {visibles.map((s) => (
                             <tr key={s.idSolicitud} style={{ borderTop: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
-                                <td className="px-4 py-3 whitespace-nowrap" style={{ fontWeight: 600 }}>{api.codigoSolicitud(s.idSolicitud)}</td>
+                                <td className="px-4 py-3 whitespace-nowrap" style={{ fontWeight: 600 }}>{s.codigo}</td>
                                 <td className="px-4 py-3">{s.empresa}<span className="block text-xs" style={{ color: COLORS.muted }}>Repetidora {s.numeroSerie} · {s.vendedor}</span></td>
                                 <td className="px-4 py-3 whitespace-nowrap">{api.textoFrecuencia(s.frecuencia)}{s.banda && <span className="block text-xs" style={{ color: COLORS.muted }}>Banda {s.banda}</span>}</td>
                                 <td className="px-4 py-3"><StatusBadge value={s.estado} /></td>
                                 <td className="px-4 py-3 whitespace-nowrap">{s.fechaVencimiento ? fechaCorta(`${s.fechaVencimiento.slice(0, 10)}T00:00:00`) : "—"}</td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ fontWeight: 600 }}>{tiempoRestante(s)}</td>
-                                <td className="px-4 py-3 text-right"><Button className="whitespace-nowrap" onClick={() => onVer(s)} aria-label={`Ver detalle de ${api.codigoSolicitud(s.idSolicitud)}`}>Ver detalle</Button></td>
+                                <td className="px-4 py-3 text-right"><Button className="whitespace-nowrap" onClick={() => onVer(s)} aria-label={`Ver detalle de ${s.codigo}`}>Ver detalle</Button></td>
                             </tr>
                         ))}
                     </tbody>

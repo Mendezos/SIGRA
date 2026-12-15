@@ -135,9 +135,9 @@ export default function GirasPanel({ user, onNavigate }) {
             setSitioInstalacion(sitioInstalacionInicial);
             setCreacion(null);
             setConfirmacion(false);
-            setMensaje({ tone: "success", text: `La gira GIR-${resultado.idGira} se creó en estado ${resultado.estado}.` });
+            setMensaje({ tone: "success", text: `La gira ${resultado.codigo} se creó en estado ${resultado.estado}.` });
             listarGiras(historial).then(setGiras).catch(() => {
-                setMensaje({ tone: "warning", text: `La gira GIR-${resultado.idGira} se creó. Actualizá la página para consultar el listado.` });
+                setMensaje({ tone: "warning", text: `La gira ${resultado.codigo} se creó. Actualice la página para consultar el listado.` });
             });
         } catch (error) {
             setConfirmacion(error.codigo === "TECNICO_OCUPADO");
@@ -155,9 +155,9 @@ export default function GirasPanel({ user, onNavigate }) {
             const resultado = await crearGiraExpress({ idCliente: Number(express.idCliente), idTecnico: Number(express.idTecnico), motivo: express.motivo });
             setExpress({ idCliente: "", idTecnico: "", motivo: "" });
             setCreacion(null);
-            setMensaje({ tone: "success", text: `Se creó la gira express GIR-${resultado.idGira} y su boleta.` });
+            setMensaje({ tone: "success", text: `Se creó la gira express ${resultado.codigo} y su boleta.` });
             listarGiras(historial).then(setGiras).catch(() =>
-                setMensaje({ tone: "warning", text: "La gira express se creó. Actualizá el listado para consultarla." }));
+                setMensaje({ tone: "warning", text: "La gira express se creó. Actualice el listado para consultarla." }));
         } catch (error) {
             setMensaje({ tone: "error", text: error.message });
         } finally {
@@ -174,7 +174,7 @@ export default function GirasPanel({ user, onNavigate }) {
             setMotivo("");
             setMensaje({ tone: "success", text: "La gira fue cancelada." });
             listarGiras(historial).then(setGiras).catch(() => {
-                setMensaje({ tone: "warning", text: "La gira fue cancelada. Actualizá la página para consultar el listado." });
+                setMensaje({ tone: "warning", text: "La gira fue cancelada. Actualice la página para consultar el listado." });
             });
         } catch (error) {
             setMensaje({ tone: "error", text: error.message });
@@ -216,7 +216,7 @@ export default function GirasPanel({ user, onNavigate }) {
                 : actual);
         } catch (error) {
             if (cierreExitoso) {
-                setMensaje({ tone: "warning", text: "La gira se cerró. Actualizá la página para consultar el resumen completo." });
+                setMensaje({ tone: "warning", text: "La gira se cerró. Actualice la página para consultar el resumen completo." });
             } else if (["REGRESOS_PENDIENTES", "BOLETAS_PENDIENTES", "VENTAS_SIN_STOCK"].includes(error.codigo)) {
                 setAdvertenciaCierre(error.codigo);
                 setMensaje({ tone: "warning", text: error.message });
@@ -313,7 +313,7 @@ export default function GirasPanel({ user, onNavigate }) {
             listarGiras(historial).then(lista => {
                 setGiras(lista);
                 setGiraDetalle(lista.find(g => g.idGira === giraDetalle.idGira) ?? null);
-            }).catch(() => setMensaje({ tone: "warning", text: "La gira se formalizó. Actualizá la página para verla." }));
+            }).catch(() => setMensaje({ tone: "warning", text: "La gira se formalizó. Actualice la página para verla." }));
         } catch (error) {
             setConfirmarFormalizacion(error.codigo === "TECNICO_OCUPADO");
             setMensaje({ tone: error.codigo === "TECNICO_OCUPADO" ? "warning" : "error", text: error.message });
@@ -532,7 +532,7 @@ export default function GirasPanel({ user, onNavigate }) {
                         {giras.slice((paginaActual - 1) * tamano, paginaActual * tamano).map(gira => <li key={gira.idGira} className="rounded-xl bg-white p-4" style={{ border: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <p className="text-xs" style={{ color: COLORS.muted }}>GIR-{gira.idGira} · {gira.tipo === "Instalacion" ? "Instalación" : gira.tipo}</p>
+                                    <p className="text-xs" style={{ color: COLORS.muted }}>{gira.codigo} · {gira.tipo === "Instalacion" ? "Instalación" : gira.tipo}</p>
                                     <p className="text-sm font-semibold break-words">{gira.nombre}</p>
                                 </div>
                                 <div className="flex flex-col items-end gap-1">
@@ -565,7 +565,7 @@ export default function GirasPanel({ user, onNavigate }) {
                                 {giras.slice((paginaActual - 1) * tamano, paginaActual * tamano).map(gira => <tr key={gira.idGira} className="hover:bg-[#F6FAF5]">
                                     <td className="min-w-40 px-4 py-3">
                                         <div className="font-semibold">{gira.nombre}</div>
-                                        <div className="mt-0.5 text-xs" style={{ color: COLORS.muted }}>GIR-{gira.idGira}</div>
+                                        <div className="mt-0.5 text-xs" style={{ color: COLORS.muted }}>{gira.codigo}</div>
                                     </td>
                                     <td className="whitespace-nowrap px-4 py-3">
                                         {gira.tipo === "Express"
@@ -600,7 +600,7 @@ export default function GirasPanel({ user, onNavigate }) {
                 </>}
             </section>
             {giraResumen && <ResumenEjecutivoGira key={giraResumen.idGira} gira={giraResumen} onClose={() => setGiraResumen(null)} />}
-            {giraCerrar && <Modal open title={"Cierre de GIR-" + giraCerrar.idGira} width="max-w-3xl" onClose={() => !guardando && setGiraCerrar(null)}><form className="space-y-4" onSubmit={guardarCierre}>
+            {giraCerrar && <Modal open title={"Cierre de " + giraCerrar.codigo} width="max-w-3xl" onClose={() => !guardando && setGiraCerrar(null)}><form className="space-y-4" onSubmit={guardarCierre}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
                 {[["observaciones", "Observaciones generales"], ["incidentes", "Incidentes"], ["atencionAdicional", "Atención adicional"]].map(([campo, etiqueta]) =>
                     <label className="block" key={campo}>{etiqueta}
@@ -659,7 +659,7 @@ export default function GirasPanel({ user, onNavigate }) {
                 </div>
             </form></Modal>}
             {giraDetalle && <Modal open title={giraDetalle.nombre}
-                subtitle={["GIR-" + giraDetalle.idGira, giraDetalle.tipo === "Instalacion" ? "Instalación" : giraDetalle.tipo].join(" · ")}
+                subtitle={[giraDetalle.codigo, giraDetalle.tipo === "Instalacion" ? "Instalación" : giraDetalle.tipo].join(" · ")}
                 icon={Route} headerExtra={<StatusBadge value={giraDetalle.estado} />}
                 tabs={tabsDetalle} activeTab={tabDetalleActiva} onTabChange={setTabDetalle}
                 width="max-w-5xl" onClose={() => !guardando && setGiraDetalle(null)}>
@@ -669,7 +669,7 @@ export default function GirasPanel({ user, onNavigate }) {
                     <p>Latitud {giraDetalle.latitudSitioInstalacion} · Longitud {giraDetalle.longitudSitioInstalacion}
                         {" · "}{giraDetalle.propiedadRadifaxSitio ? "Terreno de Radifax" : "Terreno de un tercero"}</p>
                     {giraDetalle.referenciaAnalisisSitio && <p className="break-words">Análisis favorable · {giraDetalle.referenciaAnalisisSitio}</p>}
-                    {giraDetalle.idGiraPreviaSitio && <p>Instalación previa · GIR-{giraDetalle.idGiraPreviaSitio}</p>}
+                    {giraDetalle.idGiraPreviaSitio && <p>Instalación previa · {giraDetalle.codigoGiraPreviaSitio}</p>}
                     {giraDetalle.idEquipoPrevioSitio && <p>Instalación previa · Ficha de repetidora {giraDetalle.idEquipoPrevioSitio}</p>}
                 </section>}
                 {tabDetalleActiva === "cierre" && giraDetalle.estado === "Cerrada" && <div className="space-y-2 rounded-xl border border-gray-200 p-4 text-sm">
@@ -895,7 +895,7 @@ export default function GirasPanel({ user, onNavigate }) {
                         text: "La boleta se guardó. Vuelva a abrir la gira para actualizar sus datos.",
                     }));
             }} />}
-            {giraCancelar && <Modal open title={"Cancelar GIR-" + giraCancelar} tone="danger" onClose={() => !guardando && setGiraCancelar(null)}><form className="space-y-4" onSubmit={cancelar}>
+            {giraCancelar && <Modal open title={"Cancelar " + (giras.find((g) => g.idGira === giraCancelar)?.codigo ?? "la gira")} tone="danger" onClose={() => !guardando && setGiraCancelar(null)}><form className="space-y-4" onSubmit={cancelar}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
                 <FieldLabel label="Motivo">
                     <textarea className={inputClass} style={inputStyle} required maxLength={500} value={motivo} onChange={e => setMotivo(e.target.value)} />

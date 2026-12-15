@@ -234,7 +234,7 @@ function SeccionAlquiler({ onVer }) {
                                 <ul className="space-y-2">
                                     {proximos.map((c) => (
                                         <li key={c.idContrato} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm" style={{ backgroundColor: "#FBF3DE", color: "#7A5E10" }}>
-                                            <span className="min-w-0 truncate"><strong>{alquiler.codigoContrato(c.idContrato)}</strong> · {c.empresa}</span>
+                                            <span className="min-w-0 truncate"><strong>{c.codigo}</strong> · {c.empresa}</span>
                                             <span className="shrink-0 text-xs">{c.estado}</span>
                                         </li>
                                     ))}

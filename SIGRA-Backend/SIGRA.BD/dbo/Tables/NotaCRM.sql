@@ -1,5 +1,6 @@
 CREATE TABLE [dbo].[NotaCRM] (
     [IdNota]       INT            IDENTITY (1, 1) NOT NULL,
+    [Codigo]            VARCHAR (20)   NULL,
     [IdProspecto]  INT            NULL,
     [IdCliente]    INT            NULL,
     [Categoria]    VARCHAR (30)   NOT NULL,

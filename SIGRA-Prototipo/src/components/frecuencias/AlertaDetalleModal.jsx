@@ -35,7 +35,7 @@ export default function AlertaDetalleModal({ alerta: a, canAtender, onVerSolicit
         <Modal
             open
             onClose={onClose}
-            title={`Alerta de vencimiento · ${api.codigoSolicitud(a.idSolicitud)}`}
+            title={`Alerta de vencimiento · ${a.codigoSolicitud}`}
             subtitle={`${a.empresa} · ${a.frecuencia}`}
             icon={BellRing}
             tone={a.urgente && !a.atendida ? "danger" : "default"}

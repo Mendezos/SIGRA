@@ -9,7 +9,6 @@ function query(params) {
     return text ? `?${text}` : "";
 }
 
-export const codigoSolicitud = (id) => `SF-${String(id).padStart(4, "0")}`;
 
 export const ESTADO_INICIAL = "En solicitud";
 export const BANDAS = ["VHF", "UHF", "700 MHz", "800 MHz", "900 MHz"];

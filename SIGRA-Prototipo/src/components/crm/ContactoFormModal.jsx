@@ -103,7 +103,7 @@ export default function ContactoFormModal({ contacto, empresaInicial, onClose, o
             open
             onClose={onClose}
             icon={editando ? Pencil : UserPlus}
-            title={editando ? `Editar contacto ${api.codigoContacto(contacto.idContactoEmpresa)}` : "Registrar contacto"}
+            title={editando ? `Editar contacto ${contacto.codigo}` : "Registrar contacto"}
             subtitle={editando ? `${contacto.empresa} · ${contacto.tipo}` : "Debe ingresar el nombre y al menos un teléfono o un correo."}
             width="max-w-3xl"
             footer={
@@ -127,7 +127,7 @@ export default function ContactoFormModal({ contacto, empresaInicial, onClose, o
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm" style={{ border: `1px solid ${COLORS.border}` }}>
                         <span style={{ color: COLORS.charcoal }}>
-                            <strong>{existente.nombre}</strong> · {api.codigoContacto(existente.idContactoEmpresa)}
+                            <strong>{existente.nombre}</strong> · {existente.codigo}
                             {existente.activo ? "" : " · Inactivo"}
                             <span className="block text-xs" style={{ color: COLORS.muted }}>
                                 {[existente.telefono, existente.correo].filter(Boolean).join(" · ")}

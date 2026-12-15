@@ -226,7 +226,7 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false,
                 {errorVentasGiras && <Notice tone="error">{errorVentasGiras}</Notice>}
                 {!errorVentasGiras && ventasGiras.length === 0 && <p className="text-sm mt-2">No hay ventas registradas en giras.</p>}
                 {ventasGiras.map(venta => <p key={venta.idGiraVenta} className="text-sm mt-2">
-                    GIR-{venta.idGira} · {venta.cliente} · {venta.equipo} · {venta.cantidad} · {dinero(venta.monto)} · {venta.estado}
+                    {venta.codigoGira} · {venta.cliente} · {venta.equipo} · {venta.cantidad} · {dinero(venta.monto)} · {venta.estado}
                 </p>)}
             </div>
             {mensaje && (!registrarAbierto || mensaje.tone !== "error") && (

@@ -70,7 +70,7 @@ export default function RenovarContratoModal({ detalle, onClose, onSaved }) {
             open
             onClose={onClose}
             icon={RefreshCw}
-            title={`Renovar contrato ${api.codigoContrato(contrato.idContrato)}`}
+            title={`Renovar contrato ${contrato.codigo}`}
             subtitle={`${contrato.empresa} · vence el ${fechaCorta(contrato.fechaVencimiento)} · ${dinero(contrato.montoMensual, contrato.moneda)} al mes`}
             width="max-w-2xl"
             footer={

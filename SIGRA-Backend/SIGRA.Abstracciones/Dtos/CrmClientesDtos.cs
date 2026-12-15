@@ -5,6 +5,7 @@ namespace SIGRA.Abstracciones.Dtos;
 public class ClienteCrmDto
 {
     public int IdCliente { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
     public string? Contacto { get; set; }
     public string? Correo { get; set; }
@@ -20,6 +21,7 @@ public class ClienteCrmDto
 public class ClienteEmpresaDto
 {
     public int IdCliente { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
     public string? Contacto { get; set; }
     public string? Correo { get; set; }
@@ -34,6 +36,7 @@ public class ClienteEmpresaDto
     public bool VendedorActivo { get; set; }
     public DateTimeOffset FechaRegistro { get; set; }
     public int? IdProspectoOrigen { get; set; }
+    public string? CodigoProspectoOrigen { get; set; }
 }
 
 public class ResponsableCambioDto
@@ -65,12 +68,14 @@ public class EquipoClienteDto
     public string Categoria { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public DateTime FechaAsignacion { get; set; }
 }
 
 public class ContratoClienteDto
 {
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string Estado { get; set; } = string.Empty;
     public DateTime FechaInicio { get; set; }
     public DateTime FechaVencimiento { get; set; }
@@ -82,6 +87,7 @@ public class ContratoClienteDto
 public class FrecuenciaClienteDto
 {
     public int IdSolicitud { get; set; }
+    public string? CodigoSolicitud { get; set; }
     public string Estado { get; set; } = string.Empty;
     public string? Frecuencia { get; set; }
     public string? Banda { get; set; }

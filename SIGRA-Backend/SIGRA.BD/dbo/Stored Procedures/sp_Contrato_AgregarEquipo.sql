@@ -8,7 +8,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @Etiqueta VARCHAR(20) = 'CT-' + RIGHT('0000' + CAST(@IdContrato AS VARCHAR(10)), 4);
+    DECLARE @Etiqueta VARCHAR(20) = dbo.fn_CodigoContrato(@IdContrato);
 
     BEGIN TRANSACTION;
 

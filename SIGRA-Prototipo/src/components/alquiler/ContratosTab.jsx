@@ -128,7 +128,7 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
         () =>
             contratos.map((c) => ({
                 id: c.idContrato,
-                codigo: api.codigoContrato(c.idContrato),
+                codigo: c.codigo,
                 empresa: c.empresa,
                 equipos: c.cantidadEquipos === 1 ? c.series : `${c.cantidadEquipos} equipos`,
                 inicio: fechaCorta(c.fechaInicio),

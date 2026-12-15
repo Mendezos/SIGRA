@@ -59,6 +59,14 @@ public class TicketsFlujo(ITicketsDA da, IExportacionService exportacion, INotif
     public async Task<TicketDetalleDto> ObtenerAsync(int idTicket, int idUsuario)
     { await Actor(idUsuario); return await Ticket(idTicket); }
 
+    // La dirección del portal usa el número de boleta, no el identificador interno.
+    public async Task<TicketDetalleDto> ObtenerPorNumeroAsync(long numeroBoleta, int idUsuario)
+    {
+        await Actor(idUsuario);
+        var id = await da.IdPorNumeroAsync(numeroBoleta) ?? throw new ReglaNegocioException("La boleta indicada no existe.");
+        return await Ticket(id);
+    }
+
     public async Task<SeguimientoTicketDto> SeguimientoAsync(string codigo, int idUsuario)
     {
         await Actor(idUsuario, soloInterno: true);

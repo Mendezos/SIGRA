@@ -121,6 +121,7 @@ public class RegistrarContratoDto
 public class ContratoDto
 {
     public int IdContrato { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
     public string EstadoRegistrado { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
@@ -144,7 +145,9 @@ public class ContratoDto
     public string? Responsabilidades { get; set; }
     public string? Penalizacion { get; set; }
     public int? IdContratoOrigen { get; set; }
+    public string? CodigoContratoOrigen { get; set; }
     public int? IdContratoSucesor { get; set; }
+    public string? CodigoContratoSucesor { get; set; }
     public decimal? PenalizacionMonto { get; set; }
     public string? PenalizacionJustificacion { get; set; }
     public string? ObservacionesCancelacion { get; set; }
@@ -179,6 +182,7 @@ public class FiltroContratosDto
 public class ContratoOperativoDto
 {
     public int IdContrato { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
     public bool Vigente { get; set; }
@@ -194,6 +198,7 @@ public class ContratoOperativoDto
     public static ContratoOperativoDto De(ContratoDto c) => new()
     {
         IdContrato = c.IdContrato, Empresa = c.Empresa, Estado = c.Estado, Vigente = c.Vigente,
+        Codigo = c.Codigo,
         FechaInicio = c.FechaInicio, FechaVencimiento = c.FechaVencimiento, CubreReparaciones = c.CubreReparaciones,
         Contacto = c.Contacto, Telefono = c.Telefono, Direccion = c.Direccion,
         CantidadEquipos = c.CantidadEquipos, Series = c.Series,
@@ -253,6 +258,7 @@ public class RadioDto
     public string Estado { get; set; } = string.Empty;
     public string? Ubicacion { get; set; }
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string Empresa { get; set; } = string.Empty;
     public DateTime FechaAsignacion { get; set; }
     public DateTime? UltimoCambioBateria { get; set; }
@@ -303,6 +309,7 @@ public class AuditoriaContratoDto
 public class AlertaContratoDto
 {
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string Empresa { get; set; } = string.Empty;
     public string? Contacto { get; set; }
     public string? CorreoCliente { get; set; }
@@ -369,6 +376,7 @@ public class RepetidoraDto
     public string Categoria { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
     public int? IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string? Empresa { get; set; }
     public string? EstadoContrato { get; set; }
     public DateTime? FechaAsignacion { get; set; }

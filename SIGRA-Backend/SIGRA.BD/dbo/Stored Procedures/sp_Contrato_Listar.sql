@@ -13,13 +13,14 @@ BEGIN
 
     SELECT x.*
     FROM (
-        SELECT c.IdContrato, c.IdCliente, cl.Empresa, c.Estado AS EstadoRegistrado, dbo.fn_ContratoEstado(c.Estado, c.FechaInicio, c.FechaVencimiento,
+        SELECT c.IdContrato, c.Codigo, c.IdCliente, cl.Empresa, c.Estado AS EstadoRegistrado, dbo.fn_ContratoEstado(c.Estado, c.FechaInicio, c.FechaVencimiento,
                CASE WHEN EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato) THEN 1 ELSE 0 END) AS Estado,
            dbo.fn_ContratoVigente(c.Estado, c.FechaInicio, c.FechaVencimiento) AS Vigente,
            c.FechaInicio, c.FechaVencimiento, c.MontoMensual, c.Moneda, c.Condiciones, c.CubreReparaciones, c.MontoCobertura, c.IdVendedor, v.Nombre AS Vendedor,
            c.MotivoCancelacion, c.FechaCancelacion, c.IdPlantilla, c.VersionPlantilla, p.Nombre AS PlantillaNombre, c.FechaFirma,
-           c.ClausulasAdicionales, c.Responsabilidades, c.Penalizacion, c.IdContratoOrigen,
+           c.ClausulasAdicionales, c.Responsabilidades, c.Penalizacion, c.IdContratoOrigen, dbo.fn_CodigoContrato(c.IdContratoOrigen) AS CodigoContratoOrigen,
            (SELECT TOP 1 s.IdContrato FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato ORDER BY s.IdContrato DESC) AS IdContratoSucesor,
+           (SELECT TOP 1 s.Codigo FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato ORDER BY s.IdContrato DESC) AS CodigoContratoSucesor,
            c.PenalizacionMonto, c.PenalizacionJustificacion, c.ObservacionesCancelacion,
            cl.Contacto, cl.Telefono, cl.Correo, cl.Direccion,
            CAST(CASE WHEN EXISTS (SELECT 1 FROM ContratoDocumento d WHERE d.IdContrato = c.IdContrato) THEN 1 ELSE 0 END AS BIT) AS TieneDocumento,
@@ -52,7 +53,7 @@ BEGIN
             INNER JOIN ModeloEquipo m ON m.IdModelo = e.IdModelo
             WHERE m.IdCategoria = @IdCategoria))
       AND (@Texto IS NULL OR x.Empresa LIKE '%' + @Texto + '%'
-           OR 'CT-' + RIGHT('0000' + CAST(x.IdContrato AS VARCHAR(10)), 4) LIKE '%' + @Texto + '%'
+           OR x.Codigo LIKE '%' + @Texto + '%'
            OR x.Series LIKE '%' + @Texto + '%')
     ORDER BY CASE WHEN @Estado LIKE 'Por vencer%' THEN x.FechaVencimiento END ASC, x.IdContrato DESC;
 END

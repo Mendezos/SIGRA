@@ -5,6 +5,7 @@ public class FiltroAuditoriaCrmDto
 {
     public string? Entidad { get; set; }
     public int? IdEntidad { get; set; }
+    public string? CodigoEntidad { get; set; }
     public int? IdAutor { get; set; }
     public string? Accion { get; set; }
     public string? Empresa { get; set; }
@@ -20,6 +21,7 @@ public class EventoAuditoriaCrmDto
     public long IdAuditoria { get; set; }
     public string Entidad { get; set; } = "";
     public int? IdEntidad { get; set; }
+    public string? CodigoEntidad { get; set; }
     public string Accion { get; set; } = "";
     public string? Detalle { get; set; }
     public int? IdAutor { get; set; }

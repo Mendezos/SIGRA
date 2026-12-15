@@ -147,7 +147,7 @@ export default function ClientePerfilModal({ idCliente, version = 0, puedeAsigna
             open
             onClose={onClose}
             icon={Building2}
-            title={c ? `${api.codigoCliente(c.idCliente)} · ${c.empresa}` : "Perfil del cliente"}
+            title={c ? `${c.codigo} · ${c.empresa}` : "Perfil del cliente"}
             subtitle={c ? `Cliente desde el ${fechaLocal(c.fechaRegistro)} · Responsable: ${c.vendedor ?? "Sin asignar"}` : undefined}
             width="max-w-4xl"
             headerExtra={c ? <StatusBadge value={c.activo ? "Activo" : "Inactivo"} /> : null}
@@ -238,7 +238,7 @@ export default function ClientePerfilModal({ idCliente, version = 0, puedeAsigna
                             { label: "Dirección", value: c.direccion, wide: true },
                             { label: "Tamaño de la flota", value: c.tamanoFlota },
                             { label: "Responsable comercial", value: c.vendedor ? `${c.vendedor}${c.vendedorActivo ? "" : " (inactivo)"}` : "Sin asignar" },
-                            ...(c.idProspectoOrigen ? [{ label: "Prospecto de origen", value: `PR-${String(c.idProspectoOrigen).padStart(4, "0")}` }] : []),
+                            ...(c.codigoProspectoOrigen ? [{ label: "Prospecto de origen", value: c.codigoProspectoOrigen }] : []),
                             ...(!c.activo ? [{ label: "Motivo de la inactivación", value: c.motivoInactivacion, wide: true }] : []),
                         ]}
                     />
@@ -259,9 +259,9 @@ export default function ClientePerfilModal({ idCliente, version = 0, puedeAsigna
             {perfil && !modoOperacion && pestana === "alquiler" && (
                 <>
                     <Seccion titulo="Equipos en alquiler" seccion={perfil.equipos} render={(e) => (<>
-                        <strong>{e.numeroSerie}</strong> · {e.marca} {e.modelo}<Sub>{e.categoria} · {e.estado} · contrato CT-{String(e.idContrato).padStart(4, "0")} desde {fechaCorta(e.fechaAsignacion)}</Sub></>)} />
+                        <strong>{e.numeroSerie}</strong> · {e.marca} {e.modelo}<Sub>{e.categoria} · {e.estado} · contrato {e.codigoContrato} desde {fechaCorta(e.fechaAsignacion)}</Sub></>)} />
                     <Seccion titulo="Contratos" seccion={perfil.contratos} render={(k) => (<>
-                        <strong>CT-{String(k.idContrato).padStart(4, "0")}</strong> <StatusBadge value={k.estado} /> · {dinero(k.montoMensual, k.moneda)} al mes
+                        <strong>{k.codigoContrato}</strong> <StatusBadge value={k.estado} /> · {dinero(k.montoMensual, k.moneda)} al mes
                         <Sub>{fechaCorta(k.fechaInicio)} a {fechaCorta(k.fechaVencimiento)} · {k.cantidadEquipos} equipo(s)</Sub></>)} />
                 </>
             )}
@@ -281,7 +281,7 @@ export default function ClientePerfilModal({ idCliente, version = 0, puedeAsigna
                     <Seccion titulo="Facturas" seccion={perfil.facturas} render={(f) => (<>
                         <strong>{f.numeroFactura}</strong> · {f.tipo} · {dinero(f.total, f.moneda)} <StatusBadge value={f.estadoCobro} /><Sub>{fechaCorta(f.fecha)} · {f.estado}</Sub></>)} />
                     <Seccion titulo="Cotizaciones" seccion={perfil.cotizaciones} render={(q) => (<>
-                        <strong>COT-{String(q.idCotizacion).padStart(4, "0")}</strong> · {dinero(q.monto, q.moneda)} <StatusBadge value={q.estado} /><Sub>{fechaCorta(q.fecha)} · versión {q.version}</Sub></>)} />
+                        <strong>{q.codigo}</strong> · {dinero(q.monto, q.moneda)} <StatusBadge value={q.estado} /><Sub>{fechaCorta(q.fecha)} · versión {q.version}</Sub></>)} />
                 </>
             )}
 
@@ -292,7 +292,7 @@ export default function ClientePerfilModal({ idCliente, version = 0, puedeAsigna
                     {historialFinanciero && historialClienteId === idCliente && (
                         <>
                             <Seccion titulo="Contratos" seccion={{ visible: true, items: historialFinanciero.contratos, mensaje: "No hay contratos registrados." }} render={(contrato) => (<>
-                                <strong>CT-{String(contrato.idContrato).padStart(4, "0")}</strong> · <StatusBadge value={contrato.estado} /> · {dinero(contrato.montoMensual, contrato.moneda)}
+                                <strong>{contrato.codigoContrato}</strong> · <StatusBadge value={contrato.estado} /> · {dinero(contrato.montoMensual, contrato.moneda)}
                                 <Sub>{fechaCorta(contrato.fechaInicio)} a {fechaCorta(contrato.fechaVencimiento)}</Sub>
                             </>)} />
                             <Seccion titulo="Facturas" seccion={{ visible: true, items: historialFinanciero.facturas, mensaje: "No hay facturas registradas." }} render={(factura) => (<>

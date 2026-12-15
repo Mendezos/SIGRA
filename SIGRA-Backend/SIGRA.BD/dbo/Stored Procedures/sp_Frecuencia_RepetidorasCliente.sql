@@ -5,7 +5,7 @@ BEGIN
     SET NOCOUNT ON;
 
     -- Repetidoras del módulo de alquiler cuyo contrato más reciente pertenece al cliente.
-    SELECT e.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo, ce.IdContrato, ct.Estado AS EstadoContrato
+    SELECT e.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo, ce.IdContrato, ct.Codigo AS CodigoContrato, ct.Estado AS EstadoContrato
     FROM Equipo e
     INNER JOIN ModeloEquipo m ON m.IdModelo = e.IdModelo
     INNER JOIN CategoriaEquipo cat ON cat.IdCategoria = m.IdCategoria

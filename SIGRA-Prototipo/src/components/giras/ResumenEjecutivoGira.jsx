@@ -22,7 +22,7 @@ export default function ResumenEjecutivoGira({ gira, onClose }) {
         return () => { activo = false; };
     }, [gira.idGira]);
 
-    return <Modal open title="Resumen ejecutivo" subtitle={`GIR-${gira.idGira} · ${gira.nombre}`}
+    return <Modal open title="Resumen ejecutivo" subtitle={`${gira.codigo} · ${gira.nombre}`}
         icon={FileText} width="max-w-3xl" onClose={onClose}>
         <div className="space-y-4 text-sm">
             {error && <Notice tone="error">No se pudo consultar el resumen. Cierre esta ventana e inténtelo de nuevo.</Notice>}

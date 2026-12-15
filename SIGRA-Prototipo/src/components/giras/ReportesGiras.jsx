@@ -126,7 +126,7 @@ export default function ReportesGiras({ giras, onSeleccionar }) {
                         <table aria-label="Giras del período" className={tabla}>
                             <thead style={{ backgroundColor: COLORS.greenTint }}><tr><th scope="col">Gira</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
                             <tbody className="divide-y divide-gray-200">{visible.map(g => <tr key={g.idGira}>
-                                <td><span className="block font-medium">{g.nombre}</span><span className="text-xs text-gray-600">GIR-{g.idGira}</span></td>
+                                <td><span className="block font-medium">{g.nombre}</span><span className="text-xs text-gray-600">{g.codigo}</span></td>
                                 <td>{tipos.find(t => t.id === g.tipo)?.nombre ?? g.tipo}</td>
                                 <td className="whitespace-nowrap">{fechaReporte.format(new Date(g.fechaInicio.slice(0, 10) + "T12:00:00"))}</td>
                                 <td><StatusBadge value={g.estado} /></td>
@@ -148,7 +148,7 @@ export default function ReportesGiras({ giras, onSeleccionar }) {
                     const gira = giras.find(g => g.idGira === idGira);
                     return <article key={idGira} className="border-t border-gray-200 px-4 py-3">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h4 className="text-sm font-semibold">GIR-{idGira}{gira ? ` · ${gira.nombre}` : ""}</h4>
+                            <h4 className="text-sm font-semibold">{gira ? `${gira.codigo} · ${gira.nombre}` : boletas[0]?.codigoGira}</h4>
                             {gira && <Button onClick={() => onSeleccionar(gira)}>Ver gira</Button>}
                         </div>
                         <ul className="mt-2 divide-y divide-gray-200 rounded-lg bg-[#F6FAF5] px-3">

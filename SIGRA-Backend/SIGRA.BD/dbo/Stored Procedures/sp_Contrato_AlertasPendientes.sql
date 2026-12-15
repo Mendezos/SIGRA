@@ -5,7 +5,7 @@ BEGIN
 
     DECLARE @Hoy DATE = dbo.fn_HoyCR();
 
-    SELECT c.IdContrato, cl.Empresa, cl.Contacto, cl.Correo AS CorreoCliente, c.FechaInicio, c.FechaVencimiento, t.Tipo, c.IdVendedor
+    SELECT c.IdContrato, c.Codigo AS CodigoContrato, cl.Empresa, cl.Contacto, cl.Correo AS CorreoCliente, c.FechaInicio, c.FechaVencimiento, t.Tipo, c.IdVendedor
     FROM Contrato c
     INNER JOIN Cliente cl ON cl.IdCliente = c.IdCliente
     CROSS APPLY (

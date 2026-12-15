@@ -2,14 +2,14 @@ import { BatteryCharging, PhoneCall } from "lucide-react";
 import Modal from "../Modal";
 import { Button, DetailGrid } from "../ui";
 import { formatearFechaHora } from "../../utils/format";
-import { codigoBateria, estaAbierto } from "../../services/crmRecordatoriosService";
+import { estaAbierto } from "../../services/crmRecordatoriosService";
 import { BateriaEstado, BateriaVencimiento } from "./BateriaEstado";
 import { fechaLocal } from "./helpers";
 
 // Detalle de un recordatorio de batería: datos de la compra, el aviso y, si ya se gestionó, todo el seguimiento de la atención.
 export default function BateriaDetalleModal({ recordatorio: r, puedeAtender, onAtender, onClose }) {
     const abierto = estaAbierto(r.estado);
-    const reemplaza = (r.reemplaza ?? []).map(codigoBateria).join(", ");
+    const reemplaza = r.codigosReemplazados ?? "";
 
     const compra = [
         { label: "Cliente", value: r.cliente },
@@ -29,7 +29,7 @@ export default function BateriaDetalleModal({ recordatorio: r, puedeAtender, onA
     if (r.estado === "Cerrado") {
         estado.push({ label: "Cerrado el", value: formatearFechaHora(r.fechaCierre) });
         estado.push({ label: "Motivo del cierre", value: r.motivoCierre, wide: true });
-        if (r.idRecordatorioNuevo) estado.push({ label: "Reemplazado por", value: codigoBateria(r.idRecordatorioNuevo) });
+        if (r.idRecordatorioNuevo) estado.push({ label: "Reemplazado por", value: r.codigoRecordatorioNuevo });
     }
 
     const atencion = [

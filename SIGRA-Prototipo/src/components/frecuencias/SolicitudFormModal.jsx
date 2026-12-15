@@ -157,7 +157,7 @@ export default function SolicitudFormModal({ user, renovacionDe, onClose, onSave
             open
             onClose={onClose}
             icon={Antenna}
-            title={renovacionDe ? `Renovar frecuencia ${api.codigoSolicitud(renovacionDe.idSolicitud)}` : "Nueva solicitud de frecuencia"}
+            title={renovacionDe ? `Renovar frecuencia ${renovacionDe.codigo}` : "Nueva solicitud de frecuencia"}
             subtitle={
                 renovacionDe
                     ? `${renovacionDe.empresa} · ${renovacionDe.frecuencia} · vence el ${fechaCorta(renovacionDe.fechaVencimiento)}`
@@ -223,7 +223,7 @@ export default function SolicitudFormModal({ user, renovacionDe, onClose, onSave
                         </option>
                         {repetidoras.map((r) => (
                             <option key={r.idEquipo} value={r.idEquipo}>
-                                {r.numeroSerie} · {r.marca} {r.modelo} · {`CT-${String(r.idContrato).padStart(4, "0")}`}
+                                {r.numeroSerie} · {r.marca} {r.modelo} · {r.codigoContrato}
                             </option>
                         ))}
                     </select>

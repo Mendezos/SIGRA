@@ -41,7 +41,7 @@ public class NotificacionesPruebas
     private static AlertaFrecuenciaDto Alerta(int id, string tipo = "Primera", int idVendedor = 6) => new()
     {
         IdAlerta = id,
-        IdSolicitud = 40 + id,
+        IdSolicitud = 40 + id, CodigoSolicitud = $"SF-{40 + id:0000}",
         Tipo = tipo,
         FechaVencimiento = new DateTime(2027, 3, 15),
         DiasRestantes = 120,

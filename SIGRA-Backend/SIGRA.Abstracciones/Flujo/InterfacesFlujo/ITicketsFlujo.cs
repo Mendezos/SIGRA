@@ -4,6 +4,7 @@ namespace SIGRA.Abstracciones.Flujo;
 
 public interface ITicketsFlujo
 {
+    Task<TicketDetalleDto> ObtenerPorNumeroAsync(long numeroBoleta, int idUsuario);
     Task<List<ResponsableAuditoriaTicketDto>> ResponsablesAuditoriaAsync(int idUsuario);
     Task<PaginaDto<TicketDetalleDto>> ListarAsync(FiltroTicketsDto filtro, int idUsuario);
     Task<ResumenTicketsDto> ResumenAsync(int idUsuario);

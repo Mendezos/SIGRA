@@ -6,7 +6,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT p.IdPlantilla AS Id, p.Nombre, p.IdCategoria, ISNULL(c.Nombre, N'Cualquier equipo') AS TipoEquipo,
+    SELECT p.IdPlantilla AS Id, p.Codigo, p.Nombre, p.IdCategoria, ISNULL(c.Nombre, N'Cualquier equipo') AS TipoEquipo,
            p.VersionActual, p.Activa, p.FechaCreacion
     FROM PlantillaContrato p
     LEFT JOIN CategoriaEquipo c ON c.IdCategoria = p.IdCategoria

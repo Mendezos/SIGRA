@@ -38,8 +38,8 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
 
     private DateTime AhoraCostaRica() => TimeZoneInfo.ConvertTime(_reloj.GetUtcNow(), ZonaCostaRica).DateTime;
 
-    private static string CodigoProspecto(int id) => $"PR-{id:0000}";
-    private static string CodigoContacto(int id) => $"CT-{id:0000}";
+    private Task<string> CodigoProspecto(int id) => catalogos.CodigoAsync("Prospecto", id);
+    private Task<string> CodigoContacto(int id) => catalogos.CodigoAsync("ContactoEmpresa", id);
 
     // ====================================================================================================================
     // Prospectos
@@ -116,7 +116,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
         {
             Prospecto = prospecto,
             Coincidencias = coincidencias,
-            Mensaje = $"El prospecto {CodigoProspecto(id)} se registró correctamente en la etapa {prospecto.Estado}."
+            Mensaje = $"El prospecto {await CodigoProspecto(id)} se registró correctamente en la etapa {prospecto.Estado}."
         };
     }
 
@@ -195,7 +195,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
                 {
                     Resultado = ResultadosProspecto.SinCambios,
                     EstadoActual = fila.Estado,
-                    Mensaje = $"El prospecto {CodigoProspecto(idProspecto)} ya se encuentra en estado {fila.Estado}. No se registró ningún movimiento nuevo.",
+                    Mensaje = $"El prospecto {await CodigoProspecto(idProspecto)} ya se encuentra en estado {fila.Estado}. No se registró ningún movimiento nuevo.",
                     Prospecto = await da.ObtenerProspectoAsync(idProspecto)
                 };
         }
@@ -210,7 +210,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             EstadoActual = EstadoDescartado,
             SeguimientosCancelados = fila.SeguimientosCancelados,
             SeriesCanceladas = fila.SeriesCanceladas,
-            Mensaje = $"El prospecto {CodigoProspecto(idProspecto)} se descartó. Se cancelaron {fila.SeguimientosCancelados} seguimiento(s) pendiente(s) y {fila.SeriesCanceladas} serie(s) de contacto; el historial se conserva.",
+            Mensaje = $"El prospecto {await CodigoProspecto(idProspecto)} se descartó. Se cancelaron {fila.SeguimientosCancelados} seguimiento(s) pendiente(s) y {fila.SeriesCanceladas} serie(s) de contacto; el historial se conserva.",
             Prospecto = await da.ObtenerProspectoAsync(idProspecto)
         };
     }
@@ -253,7 +253,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
                 {
                     Resultado = ResultadosProspecto.SinCambios,
                     EstadoActual = fila.Estado,
-                    Mensaje = $"El prospecto {CodigoProspecto(idProspecto)} ya está activo (estado actual: {fila.Estado}). No se registró ningún movimiento nuevo.",
+                    Mensaje = $"El prospecto {await CodigoProspecto(idProspecto)} ya está activo (estado actual: {fila.Estado}). No se registró ningún movimiento nuevo.",
                     Prospecto = await da.ObtenerProspectoAsync(idProspecto)
                 };
         }
@@ -268,7 +268,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             Resultado = ResultadosProspecto.Aplicado,
             EstadoActual = estadoInicial,
             IdSeguimientoCreado = fila.IdSeguimiento,
-            Mensaje = $"El prospecto {CodigoProspecto(idProspecto)} se reactivó en estado {estadoInicial} y se programó el seguimiento del {fechaHora:dd/MM/yyyy} a las {fechaHora:hh:mm tt}.",
+            Mensaje = $"El prospecto {await CodigoProspecto(idProspecto)} se reactivó en estado {estadoInicial} y se programó el seguimiento del {fechaHora:dd/MM/yyyy} a las {fechaHora:hh:mm tt}.",
             Prospecto = reactivado
         };
     }
@@ -283,7 +283,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             EstadoActual = EstadoConvertido,
             IdCliente = fila.IdCliente ?? prospecto.IdCliente,
             ClienteEmpresa = cliente,
-            Mensaje = $"El prospecto {CodigoProspecto(prospecto.IdProspecto)} ya fue convertido en cliente y no se puede {accion}." +
+            Mensaje = $"El prospecto {prospecto.Codigo} ya fue convertido en cliente y no se puede {accion}." +
                       (cliente is null ? " Abra el perfil del cliente vinculado." : $" Abra el perfil del cliente «{cliente}»."),
             Prospecto = prospecto
         };
@@ -338,7 +338,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             {
                 Resultado = ResultadosContacto.Duplicado,
                 ContactoExistente = await da.ObtenerContactoAsync(existente.IdContactoEmpresa),
-                Mensaje = $"Esta empresa ya tiene al contacto «{existente.Nombre}» ({CodigoContacto(existente.IdContactoEmpresa)}) con {ConDeterminante(existente.MotivoCoincidencia)}. Abra el contacto existente en lugar de crear uno nuevo."
+                Mensaje = $"Esta empresa ya tiene al contacto «{existente.Nombre}» ({await CodigoContacto(existente.IdContactoEmpresa)}) con {ConDeterminante(existente.MotivoCoincidencia)}. Abra el contacto existente en lugar de crear uno nuevo."
             };
         }
 
@@ -364,7 +364,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             Resultado = ResultadosContacto.Guardado,
             Contacto = contacto,
             PrincipalActual = principalActual,
-            Mensaje = $"El contacto {CodigoContacto(id)} se registró y quedó vinculado a «{contacto.Empresa}»." +
+            Mensaje = $"El contacto {await CodigoContacto(id)} se registró y quedó vinculado a «{contacto.Empresa}»." +
                       (principalActual is not null ? $" «{principalActual.Nombre}» dejó de ser el contacto principal." : "")
         };
     }
@@ -389,7 +389,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             if (coincidencias.Count > 0)
             {
                 var otro = coincidencias[0];
-                throw new ReglaNegocioException($"El dato ingresado ya pertenece al contacto «{otro.Nombre}» ({CodigoContacto(otro.IdContactoEmpresa)}) de la misma empresa ({otro.MotivoCoincidencia}). Corrija el dato para guardar los cambios.");
+                throw new ReglaNegocioException($"El dato ingresado ya pertenece al contacto «{otro.Nombre}» ({await CodigoContacto(otro.IdContactoEmpresa)}) de la misma empresa ({otro.MotivoCoincidencia}). Corrija el dato para guardar los cambios.");
             }
         }
 
@@ -424,7 +424,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             Resultado = ResultadosContacto.Guardado,
             Contacto = actualizado,
             PrincipalActual = principalActual,
-            Mensaje = $"Los datos del contacto {CodigoContacto(idContactoEmpresa)} se actualizaron." +
+            Mensaje = $"Los datos del contacto {await CodigoContacto(idContactoEmpresa)} se actualizaron." +
                       (principalActual is not null && dto.ConfirmarCambioPrincipal ? $" «{principalActual.Nombre}» dejó de ser el contacto principal." : "")
         };
     }
@@ -444,7 +444,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             {
                 Resultado = ResultadosProspecto.SinCambios,
                 Contacto = actual,
-                Mensaje = $"El contacto {CodigoContacto(idContactoEmpresa)} ya se encuentra inactivo. No se registró ningún cambio."
+                Mensaje = $"El contacto {await CodigoContacto(idContactoEmpresa)} ya se encuentra inactivo. No se registró ningún cambio."
             };
 
         if (actual.EsPrincipal)
@@ -467,7 +467,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             {
                 Resultado = ResultadosProspecto.SinCambios,
                 Contacto = contacto,
-                Mensaje = $"El contacto {CodigoContacto(idContactoEmpresa)} ya se encuentra inactivo. No se registró ningún cambio."
+                Mensaje = $"El contacto {await CodigoContacto(idContactoEmpresa)} ya se encuentra inactivo. No se registró ningún cambio."
             };
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, "ContactoEmpresa", idContactoEmpresa, "CONTACTO_DESACTIVADO",
@@ -477,7 +477,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
         {
             Resultado = ResultadosProspecto.Aplicado,
             Contacto = contacto,
-            Mensaje = $"El contacto {CodigoContacto(idContactoEmpresa)} quedó Inactivo; sus interacciones y seguimientos pasados se conservan." +
+            Mensaje = $"El contacto {await CodigoContacto(idContactoEmpresa)} quedó Inactivo; sus interacciones y seguimientos pasados se conservan." +
                       (fila.NombreNuevoPrincipal is null ? "" : $" «{fila.NombreNuevoPrincipal}» es ahora el contacto principal.")
         };
     }
@@ -491,7 +491,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             {
                 Resultado = ResultadosProspecto.SinCambios,
                 Contacto = actual,
-                Mensaje = $"El contacto {CodigoContacto(idContactoEmpresa)} ya se encuentra activo. No se registró ningún cambio."
+                Mensaje = $"El contacto {await CodigoContacto(idContactoEmpresa)} ya se encuentra activo. No se registró ningún cambio."
             };
 
         var fila = await da.ReactivarContactoAsync(idContactoEmpresa, idUsuario);
@@ -502,7 +502,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             {
                 Resultado = ResultadosProspecto.SinCambios,
                 Contacto = contacto,
-                Mensaje = $"El contacto {CodigoContacto(idContactoEmpresa)} ya se encuentra activo. No se registró ningún cambio."
+                Mensaje = $"El contacto {await CodigoContacto(idContactoEmpresa)} ya se encuentra activo. No se registró ningún cambio."
             };
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, "ContactoEmpresa", idContactoEmpresa, "CONTACTO_REACTIVADO",
@@ -513,7 +513,7 @@ public class CrmProspectosFlujo(ICrmProspectosDA da, ICrmCatalogosDA catalogos, 
             Resultado = ResultadosProspecto.Aplicado,
             SinMarcaPrincipal = fila.SinMarcaPrincipal,
             Contacto = contacto,
-            Mensaje = $"El contacto {CodigoContacto(idContactoEmpresa)} quedó Activo y ya puede usarse en seguimientos." +
+            Mensaje = $"El contacto {await CodigoContacto(idContactoEmpresa)} quedó Activo y ya puede usarse en seguimientos." +
                       (fila.SinMarcaPrincipal ? " Se reactivó sin la marca de contacto principal porque la empresa ya tiene otro." : "")
         };
     }

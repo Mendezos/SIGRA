@@ -383,7 +383,8 @@ public class AlquilerFlujo : IAlquilerFlujo
         Comparar("Teléfono", contrato.Telefono, datos.Telefono);
         Comparar("Correo", contrato.Correo, datos.Correo);
         Comparar("Dirección", contrato.Direccion, datos.Direccion);
-        Comparar("Plantilla", contrato.IdPlantilla is null ? null : $"PL-{contrato.IdPlantilla:000} v{contrato.VersionPlantilla}", $"PL-{datos.IdPlantilla:000} v{datos.VersionPlantilla}");
+        var plantillaNueva = datos.IdPlantilla is null ? null : await _plantillaDA.ObtenerAsync(datos.IdPlantilla.Value, null);
+        Comparar("Plantilla", contrato.IdPlantilla is null ? null : $"{contrato.PlantillaNombre} v{contrato.VersionPlantilla}", $"{plantillaNueva?.Nombre} v{datos.VersionPlantilla}");
         Comparar("Inicio", contrato.FechaInicio.ToString("yyyy-MM-dd"), datos.FechaInicio.ToString("yyyy-MM-dd"));
         Comparar("Vencimiento", contrato.FechaVencimiento.ToString("yyyy-MM-dd"), datos.FechaVencimiento.ToString("yyyy-MM-dd"));
         Comparar("Fecha de firma", contrato.FechaFirma?.ToString("yyyy-MM-dd"), datos.FechaFirma?.ToString("yyyy-MM-dd"));
@@ -442,11 +443,11 @@ public class AlquilerFlujo : IAlquilerFlujo
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Contrato", idContrato, "CONTRATO_ACTIVADO",
             $"Documento firmado {nombre}, firma {fechaFirma:yyyy-MM-dd}; equipos asignados: {string.Join(", ", detalle.Equipos.Select(e => e.NumeroSerie))}"
-            + (contrato.IdContratoOrigen is null ? "" : $". Renueva el contrato CT-{contrato.IdContratoOrigen:0000}"));
+            + (contrato.IdContratoOrigen is null ? "" : $". Renueva el contrato {contrato.CodigoContratoOrigen}"));
 
         if (contrato.IdContratoOrigen is not null)
             await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Contrato", contrato.IdContratoOrigen.Value, "CONTRATO_RENOVADO",
-                $"Renovado por el contrato CT-{idContrato:0000}, vigente desde {(fechaInicioReal ?? contrato.FechaInicio):yyyy-MM-dd}");
+                $"Renovado por el contrato {contrato.Codigo}, vigente desde {(fechaInicioReal ?? contrato.FechaInicio):yyyy-MM-dd}");
 
         return await ObtenerContratoAsync(idContrato);
     }
@@ -601,7 +602,7 @@ public class AlquilerFlujo : IAlquilerFlujo
             throw new ReglaNegocioException("El contrato todavía está en borrador. Actívelo con el documento firmado antes de renovarlo.");
 
         if (contrato.IdContratoSucesor is not null)
-            throw new ReglaNegocioException($"El contrato ya fue renovado por CT-{contrato.IdContratoSucesor:0000}.");
+            throw new ReglaNegocioException($"El contrato ya fue renovado por {contrato.CodigoContratoSucesor}.");
 
         if (contrato.Estado is not (EstadoPorVencer90 or EstadoPorVencer30 or "Vencido"))
             throw new ReglaNegocioException("El contrato aún no se encuentra en periodo de renovación.");
@@ -682,13 +683,14 @@ public class AlquilerFlujo : IAlquilerFlujo
         var accesorios = detalle.Accesorios.Select(a => new AccesorioContratoItemDto { IdAccesorioModelo = a.IdAccesorioModelo, Cantidad = a.Cantidad }).ToList();
 
         var idNuevo = await _alquilerDA.InsertarContratoAsync(datos, idsEquipo, accesorios, idUsuario);
+        var codigoNuevo = (await _alquilerDA.ObtenerContratoAsync(idNuevo))?.Codigo;
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Contrato", idContrato, "RENOVACION_REGISTRADA",
-            $"Borrador de renovación CT-{idNuevo:0000}: {nuevoInicio:yyyy-MM-dd} a {dto.NuevaFechaVencimiento:yyyy-MM-dd}"
+            $"Borrador de renovación {codigoNuevo}: {nuevoInicio:yyyy-MM-dd} a {dto.NuevaFechaVencimiento:yyyy-MM-dd}"
             + (dto.NuevoMonto is null ? "" : $"; precio mensual {contrato.MontoMensual:0.##} -> {dto.NuevoMonto:0.##}")
             + (observacion is null ? "" : $". {observacion}"));
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Contrato", idNuevo, "CONTRATO_REGISTRADO",
-            $"Borrador que renueva el contrato CT-{idContrato:0000}");
+            $"Borrador que renueva el contrato {contrato.Codigo}");
         foreach (var equipo in agregar)
             await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Contrato", idNuevo, "EQUIPO_AGREGADO", equipo.NumeroSerie);
         foreach (var id in retirar)
@@ -786,7 +788,7 @@ public class AlquilerFlujo : IAlquilerFlujo
 
         foreach (var alerta in pendientes)
         {
-            var codigo = $"CT-{alerta.IdContrato:0000}";
+            var codigo = alerta.CodigoContrato ?? string.Empty;
             var (asunto, mensaje) = ArmarAlerta(alerta, codigo);
 
             // Aviso en la campana del vendedor responsable y de los administradores (el correo sale por su canal actual).
@@ -945,7 +947,7 @@ public class AlquilerFlujo : IAlquilerFlujo
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Repetidora", repetidora.IdEquipo,
             esEdicion ? "FICHA_REPETIDORA_ACTUALIZADA" : "FICHA_REPETIDORA_REGISTRADA",
-            $"{repetidora.NumeroSerie} ({repetidora.Marca} {repetidora.Modelo}), contrato CT-{repetidora.IdContrato:0000}, {repetidora.Empresa}. {clasificacion} ({(clasificacion == ClasificacionAlquilada ? "facturable" : "sin cobro")})");
+            $"{repetidora.NumeroSerie} ({repetidora.Marca} {repetidora.Modelo}), contrato {repetidora.CodigoContrato}, {repetidora.Empresa}. {clasificacion} ({(clasificacion == ClasificacionAlquilada ? "facturable" : "sin cobro")})");
 
         return await ObtenerRepetidoraPorSerieAsync(repetidora.NumeroSerie);
     }
@@ -1004,7 +1006,7 @@ public class AlquilerFlujo : IAlquilerFlujo
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "Repetidora", repetidora.IdEquipo,
             resultado.ListaParaInstalacion ? "CHECKLIST_INSTALACION_COMPLETO" : "CHECKLIST_INSTALACION_INCOMPLETO",
-            $"{repetidora.NumeroSerie}, contrato CT-{repetidora.IdContrato:0000}: " +
+            $"{repetidora.NumeroSerie}, contrato {repetidora.CodigoContrato}: " +
             (resultado.ListaParaInstalacion ? "todos los requisitos cumplidos" : $"{resultado.Pendientes.Count} requisito(s) pendiente(s)"));
 
         return resultado;

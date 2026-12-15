@@ -12,6 +12,12 @@ namespace SIGRA.DA.Repositorios;
 
 public class TicketsDA(IConexionFactory conexionFactory) : ITicketsDA
 {
+    public async Task<int?> IdPorNumeroAsync(long numeroBoleta)
+    {
+        using var conexion = conexionFactory.CrearConexion();
+        return await conexion.ExecuteScalarAsync<int?>("SELECT IdTicket FROM dbo.TicketGestion WHERE NumeroBoleta = @NumeroBoleta", new { NumeroBoleta = numeroBoleta });
+    }
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private async Task<List<T>> ConsultarAsync<T>(string procedimiento, object? parametros = null)

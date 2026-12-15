@@ -10,8 +10,6 @@ function query(params) {
 }
 
 // ---------- Identificadores y textos ----------
-export const codigoProspecto = (id) => `PR-${String(id).padStart(4, "0")}`;
-export const codigoContacto = (id) => `CT-${String(id).padStart(4, "0")}`;
 
 export const MENSAJE_SIN_PROSPECTOS = "No se encontró ningún prospecto con los criterios de búsqueda ingresados";
 export const MENSAJE_RANGO_INVALIDO = "La fecha inicial no puede ser posterior a la final";

@@ -16,7 +16,7 @@ public class InformesDA(IConexionFactory factory) : IInformesDA
     private static readonly Dictionary<string, string> Consultas = new()
     {
         ["contratos-vencer"] = """
-            SELECT CONCAT('CT-', RIGHT('0000' + CAST(c.IdContrato AS VARCHAR(10)), 4)) AS Contrato, cl.Empresa AS Cliente, c.Estado,
+            SELECT c.Codigo AS Contrato, cl.Empresa AS Cliente, c.Estado,
                    c.FechaVencimiento AS Vence, c.Moneda, c.MontoMensual AS [Monto mensual], ISNULL(u.Nombre, '') AS Vendedor
             FROM Contrato c INNER JOIN Cliente cl ON cl.IdCliente = c.IdCliente LEFT JOIN Usuario u ON u.IdUsuario = c.IdVendedor
             WHERE c.Estado NOT IN ('Borrador', 'Cancelado') AND c.FechaVencimiento BETWEEN @Desde AND @Hasta

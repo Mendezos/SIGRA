@@ -46,7 +46,9 @@ public sealed class SitioInstalacionGiraDto
 public sealed class InstalacionPreviaGiraDto
 {
     public int? IdGira { get; init; }
+    public string? CodigoGira { get; init; }
     public int? IdEquipo { get; init; }
+    public string? NumeroSerie { get; init; }
     public string? NombreGira { get; init; }
     public string NombreSitio { get; init; } = "";
     public DateTime FechaAntecedente { get; init; }
@@ -68,6 +70,7 @@ public class CrearVehiculoGiraDto
 public class GiraListadoDto
 {
     public int IdGira { get; set; }
+    public string Codigo { get; set; } = "";
     public string Nombre { get; set; } = "";
     public string Tipo { get; set; } = "";
     public DateTime FechaInicio { get; set; }
@@ -97,6 +100,7 @@ public class GiraListadoDto
     public bool? PropiedadRadifaxSitio { get; set; }
     public string? ReferenciaAnalisisSitio { get; set; }
     public int? IdGiraPreviaSitio { get; set; }
+    public string? CodigoGiraPreviaSitio { get; set; }
     public int? IdEquipoPrevioSitio { get; set; }
 }
 
@@ -227,6 +231,7 @@ public class VentaGiraEntradaDto
 public class BoletaPendienteGiraDto
 {
     public int IdGira { get; set; }
+    public string? CodigoGira { get; set; }
     public int IdTicket { get; set; }
     public long? NumeroBoleta { get; set; }
     public string Cliente { get; set; } = string.Empty;
@@ -238,6 +243,7 @@ public class VentaGiraDto
 {
     public int IdGiraVenta { get; set; }
     public int IdGira { get; set; }
+    public string? CodigoGira { get; set; }
     public string Cliente { get; set; } = "";
     public string Equipo { get; set; } = "";
     public int Cantidad { get; set; }
@@ -258,6 +264,7 @@ public class AuditoriaGiraDto
 {
     public long IdAuditoria { get; set; }
     public int? IdGira { get; set; }
+    public string? CodigoGira { get; set; }
     public int? IdUsuario { get; set; }
     public string Usuario { get; set; } = "";
     public string Accion { get; set; } = "";

@@ -50,7 +50,7 @@ export default function VencidasTab({ onVerSolicitud }) {
         () =>
             vencidas.map((s) => ({
                 id: s.idSolicitud,
-                codigo: api.codigoSolicitud(s.idSolicitud),
+                codigo: s.codigo,
                 empresa: s.empresa,
                 repetidora: s.numeroSerie,
                 frecuencia: s.frecuencia || "—",
@@ -59,7 +59,7 @@ export default function VencidasTab({ onVerSolicitud }) {
                 diasVencida: -s.diasParaVencer,
                 vendedor: s.vendedor,
                 renovacion: s.idSolicitudRenovacion
-                    ? `Iniciada: ${api.codigoSolicitud(s.idSolicitudRenovacion)} (${s.estadoRenovacion})`
+                    ? `Iniciada: ${s.codigoSolicitudRenovacion} (${s.estadoRenovacion})`
                     : "Sin renovación",
             })),
         [vencidas]

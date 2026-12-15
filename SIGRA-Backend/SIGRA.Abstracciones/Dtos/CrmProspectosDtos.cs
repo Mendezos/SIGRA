@@ -8,6 +8,7 @@ namespace SIGRA.Abstracciones.Dtos;
 public class ProspectoDto
 {
     public int IdProspecto { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
     public string? Contacto { get; set; }
     public string? Correo { get; set; }
@@ -35,6 +36,7 @@ public class ProspectoDto
 
 public class CoincidenciaProspectoDto
 {
+    public string Codigo { get; set; } = string.Empty;
     public string Tipo { get; set; } = string.Empty;          // "Prospecto" | "Cliente"
     public int IdEmpresa { get; set; }
     public string Empresa { get; set; } = string.Empty;
@@ -156,6 +158,7 @@ public class ProspectoAccionResultadoDto
 public class ProspectoContactoDto
 {
     public int IdContactoEmpresa { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
     public string? Cargo { get; set; }
     public string? Telefono { get; set; }
@@ -170,6 +173,7 @@ public class ProspectoContactoDto
 public class ProspectoCotizacionDto
 {
     public int IdCotizacion { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public DateTime Fecha { get; set; }
     public decimal Monto { get; set; }
     public string Moneda { get; set; } = "CRC";
@@ -180,6 +184,7 @@ public class ProspectoCotizacionDto
 public class ProspectoNotaDto
 {
     public int IdNota { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Categoria { get; set; } = string.Empty;
     public string Texto { get; set; } = string.Empty;
     public string Visibilidad { get; set; } = string.Empty;
@@ -190,6 +195,7 @@ public class ProspectoNotaDto
 public class ProspectoInteraccionDto
 {
     public int IdInteraccion { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     // Hora de pared de Costa Rica.
     public DateTime Fecha { get; set; }
     public string Tipo { get; set; } = string.Empty;
@@ -203,6 +209,7 @@ public class ProspectoInteraccionDto
 public class ProspectoSeguimientoDto
 {
     public int IdSeguimiento { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Tipo { get; set; } = string.Empty;
     // Hora de pared de Costa Rica.
     public DateTime FechaHora { get; set; }
@@ -241,6 +248,7 @@ public class ProspectoDetalleDto
 public class ContactoEmpresaDto
 {
     public int IdContactoEmpresa { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Tipo { get; set; } = string.Empty;          // "Prospecto" | "Cliente"
     public int IdEmpresa { get; set; }
     public string Empresa { get; set; } = string.Empty;

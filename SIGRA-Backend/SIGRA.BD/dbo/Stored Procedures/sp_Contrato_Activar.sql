@@ -14,7 +14,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     DECLARE @Estado VARCHAR(30), @Inicio DATE, @Vencimiento DATE, @Origen INT, @OrigenVence DATE;
-    DECLARE @Etiqueta VARCHAR(20) = 'CT-' + RIGHT('0000' + CAST(@IdContrato AS VARCHAR(10)), 4);
+    DECLARE @Etiqueta VARCHAR(20) = dbo.fn_CodigoContrato(@IdContrato);
     DECLARE @Nuevos TABLE (IdEquipo INT PRIMARY KEY);
     DECLARE @Traspaso TABLE (IdEquipo INT PRIMARY KEY);
     DECLARE @Liberados TABLE (IdEquipo INT PRIMARY KEY);

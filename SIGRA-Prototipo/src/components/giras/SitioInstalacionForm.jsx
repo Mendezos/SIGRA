@@ -58,7 +58,7 @@ export default function SitioInstalacionForm({ sitio, onChange, guardando }) {
             <h3 className="font-semibold">Instalaciones previas en este punto</h3>
             <ul className="space-y-1">
                 {sitio.historial.map(g => <li key={g.idGira ? `gira-${g.idGira}` : `equipo-${g.idEquipo}`}>
-                    {g.idGira ? `GIR-${g.idGira} · ${g.nombreGira}` : `Ficha de repetidora ${g.idEquipo} · ${g.nombreSitio}`}
+                    {g.idGira ? `${g.codigoGira} · ${g.nombreGira}` : `Ficha de repetidora ${g.numeroSerie ?? ""} · ${g.nombreSitio}`}
                     {" · "}{new Date(`${g.fechaAntecedente.slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-CR", { timeZone: "America/Costa_Rica" })}
                 </li>)}
             </ul>

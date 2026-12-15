@@ -83,7 +83,7 @@ export default function ProspectoDetalleModal({ idProspecto, version = 0, puedeE
             open
             onClose={onClose}
             icon={Building2}
-            title={p ? `${api.codigoProspecto(p.idProspecto)} · ${p.empresa}` : "Detalle del prospecto"}
+            title={p ? `${p.codigo} · ${p.empresa}` : "Detalle del prospecto"}
             subtitle={p ? `Ingresó el ${fechaLocal(p.fechaIngreso)} · Responsable: ${p.vendedor ?? "Sin asignar"}` : undefined}
             width="max-w-4xl"
             headerExtra={p ? <StatusBadge value={p.estado} /> : null}
@@ -133,7 +133,7 @@ export default function ProspectoDetalleModal({ idProspecto, version = 0, puedeE
                     <span className="flex flex-wrap items-center gap-3">
                         <span>
                             Este prospecto ya fue convertido en cliente y no se puede editar ni descartar.
-                            {p.clienteEmpresa ? ` Cliente vinculado: ${p.clienteEmpresa} (ID ${p.idCliente}).` : ""}
+                            {p.clienteEmpresa ? ` Cliente vinculado: ${p.clienteEmpresa}.` : ""}
                         </span>
                         {p.idCliente && onAbrirCliente && (
                             <Button className="flex items-center gap-1.5" onClick={() => { onClose(); onAbrirCliente(p.idCliente); }}>
@@ -155,7 +155,7 @@ export default function ProspectoDetalleModal({ idProspecto, version = 0, puedeE
                 <DetailGrid
                     title="Datos de la empresa"
                     items={[
-                        { label: "Identificador", value: api.codigoProspecto(p.idProspecto) },
+                        { label: "Identificador", value: p.codigo },
                         { label: "Empresa", value: p.empresa },
                         { label: "Sector", value: p.sector },
                         { label: "Fuente del contacto", value: p.fuente },
@@ -203,7 +203,7 @@ export default function ProspectoDetalleModal({ idProspecto, version = 0, puedeE
                     render={(c) => (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span>
-                                <strong>COT-{String(c.idCotizacion).padStart(4, "0")}</strong> · {fechaLocal(c.fecha)} · v{c.version}
+                                <strong>{c.codigo}</strong> · {fechaLocal(c.fecha)} · v{c.version}
                             </span>
                             <span className="flex items-center gap-3">
                                 <strong>{monto(c.monto, c.moneda)}</strong>

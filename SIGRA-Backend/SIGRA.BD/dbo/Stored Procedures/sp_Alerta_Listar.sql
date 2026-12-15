@@ -6,7 +6,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT a.IdAlerta, a.IdSolicitud, a.Tipo, CAST(CASE WHEN a.Tipo = 'Final' THEN 1 ELSE 0 END AS BIT) AS Urgente,
+    SELECT a.IdAlerta, a.IdSolicitud, dbo.fn_CodigoSolicitud(a.IdSolicitud) AS CodigoSolicitud, a.Tipo, CAST(CASE WHEN a.Tipo = 'Final' THEN 1 ELSE 0 END AS BIT) AS Urgente,
            a.FechaAlerta, a.FechaVencimiento,
            DATEDIFF(DAY, dbo.fn_HoyCR(), a.FechaVencimiento) AS DiasRestantes,
            a.CorreoEnviado, a.FechaEnvio, a.ErrorEnvio,

@@ -14,7 +14,7 @@ public class CrmAuditoriaDA(IConexionFactory factory) : ICrmAuditoriaDA
         using var c = factory.CrearConexion();
         using var r = await c.QueryMultipleAsync("sp_CrmAuditoria_Consultar", new
         {
-            f.Entidad, f.IdEntidad, f.IdAutor, f.Accion, f.Empresa, f.IdVendedor,
+            f.Entidad, f.IdEntidad, f.CodigoEntidad, f.IdAutor, f.Accion, f.Empresa, f.IdVendedor,
             Desde = f.Desde?.Date, Hasta = f.Hasta?.Date, f.Pagina, f.TamanoPagina,
         }, commandType: CommandType.StoredProcedure);
         var pagina = await r.ReadFirstAsync<PaginaAuditoriaCrmDto>();

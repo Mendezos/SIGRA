@@ -73,7 +73,7 @@ export default function ProspectoConvertirModal({ prospecto, onClose, onHecho })
             onClose={onClose}
             icon={UserCheck}
             title="Convertir en cliente"
-            subtitle={`${prospectos.codigoProspecto(prospecto.idProspecto)} · ${prospecto.empresa}`}
+            subtitle={`${prospectos.prospecto.codigo} · ${prospecto.empresa}`}
             width="max-w-xl"
             footer={
                 <div className="flex justify-end gap-3">
@@ -98,7 +98,7 @@ export default function ProspectoConvertirModal({ prospecto, onClose, onHecho })
                         {coincidencias.map((c) => (
                             <li key={c.idEmpresa} className="flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm" style={{ border: `1px solid ${COLORS.border}` }}>
                                 <span>
-                                    <strong>{api.codigoCliente(c.idEmpresa)} · {c.empresa}</strong>
+                                    <strong>{c.codigo} · {c.empresa}</strong>
                                     <span className="block text-xs" style={{ color: COLORS.muted }}>Coincide: {c.motivoCoincidencia}</span>
                                 </span>
                                 <Button variant="primary" disabled={guardando} onClick={() => convertir(c.idEmpresa)}>Vincular</Button>
@@ -111,7 +111,7 @@ export default function ProspectoConvertirModal({ prospecto, onClose, onHecho })
                     <p className="text-sm mb-4" style={{ color: COLORS.charcoal }}>
                         El cliente se crea con los datos de la empresa y sus contactos; las cotizaciones, notas, seguimientos e interacciones del prospecto pasan al cliente. Complete la venta inicial.
                     </p>
-                    {origen && <p className="text-xs mb-4" style={{ color: COLORS.muted }}>Datos tomados de la cotización COT-{String(origen.idCotizacion).padStart(4, "0")} ({origen.estado}). Puede cambiarlos.</p>}
+                    {origen && <p className="text-xs mb-4" style={{ color: COLORS.muted }}>Datos tomados de la cotización {origen.codigo} ({origen.estado}). Puede cambiarlos.</p>}
                     <form className="grid grid-cols-1 sm:grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); convertir(); }} noValidate>
                         <div className="sm:col-span-2">
                             <FieldLabel label="Producto o servicio *">

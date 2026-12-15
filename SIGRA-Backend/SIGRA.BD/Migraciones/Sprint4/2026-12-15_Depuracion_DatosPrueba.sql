@@ -72,6 +72,15 @@ BEGIN
     DEALLOCATE cur;
 END;
 
+-- Las cuentas retiradas se numeran en orden (01, 02...), sin mostrar el identificador interno.
+;WITH r AS (
+    SELECT IdUsuario, RIGHT('00' + CAST(ROW_NUMBER() OVER (ORDER BY IdUsuario) AS VARCHAR(3)), 2) AS N
+    FROM Usuario WHERE Nombre LIKE N'Cuenta retirada %' AND Correo LIKE 'retirada.%@radifaxcr.com'
+)
+UPDATE u SET Nombre = N'Cuenta retirada ' + r.N, Correo = 'retirada.' + r.N + '@radifaxcr.com'
+FROM Usuario u INNER JOIN r ON r.IdUsuario = u.IdUsuario
+WHERE u.Nombre <> N'Cuenta retirada ' + r.N;
+
 -------------------------------------------------------------------------------------------------
 -- 3) Roles de prueba: se borran (con sus permisos) si nadie los tiene asignados.
 -------------------------------------------------------------------------------------------------

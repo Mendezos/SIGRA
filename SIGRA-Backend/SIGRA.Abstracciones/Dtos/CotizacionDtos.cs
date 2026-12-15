@@ -20,6 +20,7 @@ public class CotizacionDto
 {
     public int IdUsuario { get; set; }
     public int IdCotizacion { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public int IdProspecto { get; set; }
     public DateOnly Fecha { get; set; }
     public decimal Monto { get; set; }

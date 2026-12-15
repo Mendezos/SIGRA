@@ -56,7 +56,7 @@ export default function ClientesTab({ target, puedeAsignar, puedeEditar }) {
 
     const filas = useMemo(() => clientes.map((c) => ({
         id: c.idCliente,
-        codigo: api.codigoCliente(c.idCliente),
+        codigo: c.codigo,
         empresa: c.empresa,
         contacto: c.contacto ?? "—",
         vendedor: c.vendedor ?? "Sin asignar",

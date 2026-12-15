@@ -49,7 +49,7 @@ export default function AuditoriaGiras() {
         </form>
         {consultado && eventos.length === 0 && <p className="mt-3">No hay eventos para los filtros seleccionados.</p>}
         {eventos.map(evento => <article key={evento.idAuditoria} className="mt-3 rounded-xl border bg-white p-4" style={{ borderColor: COLORS.border }}>
-            <p className="font-medium">{evento.idGira == null ? "Configuración general" : `GIR-${evento.idGira}`} · {evento.accion}</p>
+            <p className="font-medium">{evento.idGira == null ? "Configuración general" : evento.codigoGira} · {evento.accion}</p>
             <p className="text-sm">{evento.usuario} · {formatearFechaAgenda(evento.fecha)} (hora de Costa Rica)</p>
             {evento.detalle && <pre className="text-xs whitespace-pre-wrap break-words mt-2">{(() => { try { return JSON.stringify(JSON.parse(evento.detalle), null, 2); } catch { return evento.detalle; } })()}</pre>}
         </article>)}

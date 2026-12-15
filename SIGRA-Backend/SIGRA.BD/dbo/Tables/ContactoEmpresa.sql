@@ -1,5 +1,6 @@
 CREATE TABLE [dbo].[ContactoEmpresa] (
     [IdContactoEmpresa]   INT           IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [IdProspecto]         INT           NULL,
     [IdCliente]           INT           NULL,
     [Nombre]              VARCHAR (150) NOT NULL,

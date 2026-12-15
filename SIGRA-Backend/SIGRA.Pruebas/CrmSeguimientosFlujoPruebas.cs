@@ -20,7 +20,7 @@ public class CrmSeguimientosFlujoPruebas
     private const int Admin = 1;
 
     private readonly ICrmSeguimientosDA _da = Substitute.For<ICrmSeguimientosDA>();
-    private readonly ICrmCatalogosDA _catalogos = Substitute.For<ICrmCatalogosDA>();
+    private readonly ICrmCatalogosDA _catalogos = CatalogosDePrueba.Crear();
     private readonly IAuditoriaDA _auditoria = Substitute.For<IAuditoriaDA>();
     private readonly CrmSeguimientosFlujo _flujo;
 
@@ -49,7 +49,7 @@ public class CrmSeguimientosFlujoPruebas
 
     private static CrmSeguimientoDto Seguimiento(string estado = "Pendiente", int responsable = Kimberly, DateTime? fechaHora = null) => new()
     {
-        IdSeguimiento = 10,
+        IdSeguimiento = 10, Codigo = "SG-0010",
         TipoEmpresa = "Prospecto",
         IdEmpresa = 1,
         Empresa = "Refinadora Costarricense",
@@ -605,7 +605,7 @@ public class CrmSeguimientosFlujoPruebas
 
     private static CrmSerieDetalleDto Serie(string estado = "Activa", int responsable = Kimberly) => new()
     {
-        IdSerie = 20,
+        IdSerie = 20, Codigo = "SC-0020",
         Empresa = "Refinadora Costarricense",
         Periodicidad = "Mensual",
         Estado = estado,

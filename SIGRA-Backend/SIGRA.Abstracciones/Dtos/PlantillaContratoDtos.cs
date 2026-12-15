@@ -3,6 +3,7 @@ namespace SIGRA.Abstracciones.Dtos;
 public class PlantillaContratoDto
 {
     public int Id { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = "";
     public int? IdCategoria { get; set; }
     public string TipoEquipo { get; set; } = "";

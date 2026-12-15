@@ -80,7 +80,7 @@ function FichaRepetidoraModal({ repetidora: r, canEditar, onEditar, onChecklist,
                     items={[
                         { icon: Radio, label: "Modelo", value: `${r.marca} ${r.modelo}` },
                         { icon: Tag, label: "Número de serie", value: r.numeroSerie },
-                        { icon: Building2, label: "Contrato asociado", value: `${api.codigoContrato(r.idContrato)} · ${r.empresa}`, wide: true },
+                        { icon: Building2, label: "Contrato asociado", value: `${r.codigoContrato} · ${r.empresa}`, wide: true },
                         { icon: Waves, label: "Frecuencia de transmisión", value: r.frecuencia },
                         { icon: Waves, label: "Frecuencia de recepción", value: r.frecuenciaRecepcion },
                         { icon: Gauge, label: "Potencia", value: r.potencia },
@@ -159,7 +159,7 @@ export default function RepetidorasTab({ canRegistrar }) {
                 id: r.idEquipo,
                 serie: r.numeroSerie,
                 modelo: `${r.marca} ${r.modelo}`,
-                contrato: api.codigoContrato(r.idContrato),
+                contrato: r.codigoContrato,
                 empresa: r.empresa,
                 direccion: r.direccionInstalacion || "—",
                 clasificacion: r.clasificacion || "—",
@@ -260,7 +260,7 @@ export default function RepetidorasTab({ canRegistrar }) {
                         setMensaje(
                             edicion
                                 ? `La ficha técnica de la repetidora ${guardada.numeroSerie} se actualizó.`
-                                : `La ficha técnica de la repetidora ${guardada.numeroSerie} se guardó y quedó vinculada al contrato ${api.codigoContrato(guardada.idContrato)}.${guardada.sinCoordenadas ? " Se marcó como sin coordenadas registradas." : ""}`
+                                : `La ficha técnica de la repetidora ${guardada.numeroSerie} se guardó y quedó vinculada al contrato ${guardada.codigoContrato}.${guardada.sinCoordenadas ? " Se marcó como sin coordenadas registradas." : ""}`
                         );
                         await cargar();
                         setFicha(guardada);

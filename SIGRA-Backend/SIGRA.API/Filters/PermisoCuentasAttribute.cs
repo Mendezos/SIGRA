@@ -22,7 +22,7 @@ public class PermisoCuentasAttribute(string accion)
         if (usuario is null || !usuario.Activo
             || usuario.NombreRol != "Administrador del sistema")
         {
-            context.Result = new ForbidResult();
+            context.Result = new ObjectResult(new { mensaje = "Acceso denegado: su rol no tiene permiso para realizar esta acción." }) { StatusCode = StatusCodes.Status403Forbidden };
             return;
         }
 
@@ -30,7 +30,7 @@ public class PermisoCuentasAttribute(string accion)
 
         if (!roles.Any(r => r.IdRol == usuario.IdRol && r.Activo))
         {
-            context.Result = new ForbidResult();
+            context.Result = new ObjectResult(new { mensaje = "Acceso denegado: su rol no tiene permiso para realizar esta acción." }) { StatusCode = StatusCodes.Status403Forbidden };
             return;
         }
 
@@ -47,6 +47,6 @@ public class PermisoCuentasAttribute(string accion)
         });
 
         if (!permitido)
-            context.Result = new ForbidResult();
+            context.Result = new ObjectResult(new { mensaje = "Acceso denegado: su rol no tiene permiso para realizar esta acción." }) { StatusCode = StatusCodes.Status403Forbidden };
     }
 }

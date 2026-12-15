@@ -7,7 +7,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT c.IdCotizacion, c.Fecha, c.Monto, c.Moneda, c.Estado
+    SELECT c.IdCotizacion, c.Codigo, c.Fecha, c.Monto, c.Moneda, c.Estado
     FROM Cotizacion c
     WHERE (@TipoEmpresa = 'Prospecto' AND c.IdProspecto = @IdEmpresa)
        OR (@TipoEmpresa = 'Cliente' AND c.IdCliente = @IdEmpresa)

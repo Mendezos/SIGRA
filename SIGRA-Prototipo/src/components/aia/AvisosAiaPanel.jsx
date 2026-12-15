@@ -31,7 +31,7 @@ function DetalleAviso({ aviso }) {
                 <ul className="space-y-1">
                     {boletas.map((b) => (
                         <li key={b.idTicket} style={{ color: COLORS.charcoal }}>
-                            <span style={{ fontWeight: 600 }}>{b.numeroBoleta ? `Boleta ${b.numeroBoleta}` : `Boleta #${b.idTicket}`}</span>
+                            <span style={{ fontWeight: 600 }}>{b.numeroBoleta ? `Boleta ${b.numeroBoleta}` : "Boleta"}</span>
                             <span style={{ color: COLORS.muted }}> · {fechaDia(b.fecha)} · {b.tipoServicio} · {b.estado}</span>
                             {b.problema && <span className="block" style={{ color: COLORS.muted }}>{b.problema}</span>}
                         </li>

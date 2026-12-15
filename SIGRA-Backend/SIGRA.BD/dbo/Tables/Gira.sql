@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[Gira] (
     [IdGira]      INT           IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [Nombre]      VARCHAR (150) NOT NULL,
     [FechaInicio] DATETIME      NOT NULL,
     [FechaFin]    DATETIME      NULL,

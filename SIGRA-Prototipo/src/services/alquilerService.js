@@ -20,7 +20,6 @@ export const ESTADOS_CONTRATO = [
     { value: "Cancelado", label: "Cancelado" },
 ];
 
-export const codigoContrato = (id) => `CT-${String(id).padStart(4, "0")}`;
 
 // Contactos iniciales
 export const listarVendedores = () => apiRequest("/alquiler/vendedores");

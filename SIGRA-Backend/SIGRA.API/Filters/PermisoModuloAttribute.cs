@@ -29,7 +29,7 @@ public class PermisoModuloAttribute(int idModulo) : Attribute, IAsyncAuthorizati
         var usuario = await usuarios.ObtenerPorIdAsync(http.User.ObtenerIdUsuario());
         if (usuario is null || !usuario.Activo)
         {
-            context.Result = new ForbidResult();
+            context.Result = new ObjectResult(new { mensaje = "Acceso denegado: su rol no tiene permiso para realizar esta acción." }) { StatusCode = StatusCodes.Status403Forbidden };
             return;
         }
 

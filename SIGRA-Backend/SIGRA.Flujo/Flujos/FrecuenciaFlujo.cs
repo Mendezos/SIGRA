@@ -131,7 +131,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
                 throw new ReglaNegocioException(MensajeRenovarCancelada);
 
             if (origen.IdSolicitudRenovacion is not null)
-                throw new ReglaNegocioException($"La frecuencia ya tiene una renovación iniciada (SF-{origen.IdSolicitudRenovacion:0000}).");
+                throw new ReglaNegocioException($"La frecuencia ya tiene una renovación iniciada ({origen.CodigoSolicitudRenovacion}).");
 
             if (origen.Estado is not ("Vigente" or "Por renovar" or "Vencida"))
                 throw new ReglaNegocioException("Solo se puede iniciar la renovación de una frecuencia vigente, por renovar o vencida.");
@@ -155,13 +155,13 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         var creada = await ObtenerSolicitudAsync(idSolicitud, null);
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", idSolicitud, "SOLICITUD_FRECUENCIA_REGISTRADA",
-            $"SF-{idSolicitud:0000}: {cliente.Empresa}, repetidora {repetidora.NumeroSerie}, {frecuencia} ({banda}), {potencia}, {zona}. " +
+            $"{creada.Codigo}: {cliente.Empresa}, repetidora {repetidora.NumeroSerie}, {frecuencia} ({banda}), {potencia}, {zona}. " +
             $"Vendedor responsable: {creada.Vendedor}. {documentos.Count} documento(s) adjunto(s)" +
-            (origen is null ? string.Empty : $". Renovación de SF-{origen.IdSolicitud:0000}"));
+            (origen is null ? string.Empty : $". Renovación de {origen.Codigo}"));
 
         if (origen is not null)
             await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", origen.IdSolicitud, "RENOVACION_FRECUENCIA_INICIADA",
-                $"SF-{origen.IdSolicitud:0000}: {cliente.Empresa}, {origen.Frecuencia}. Renovación SF-{idSolicitud:0000} presentada el {dto.FechaPresentacion.Value:dd/MM/yyyy}. " +
+                $"{origen.Codigo}: {cliente.Empresa}, {origen.Frecuencia}. Renovación {creada.Codigo} presentada el {dto.FechaPresentacion.Value:dd/MM/yyyy}. " +
                 $"Estado {origen.Estado} -> {(origen.Estado == "Vencida" ? "Vencida" : "En renovación")}");
 
         return creada;
@@ -281,12 +281,12 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         var otorgada = await ObtenerSolicitudAsync(idSolicitud, null);
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", idSolicitud, "FRECUENCIA_OTORGADA",
-            $"SF-{idSolicitud:0000}: {solicitud.Empresa}, repetidora {solicitud.NumeroSerie}, {solicitud.Frecuencia}. " +
+            $"{otorgada.Codigo}: {solicitud.Empresa}, repetidora {solicitud.NumeroSerie}, {solicitud.Frecuencia}. " +
             $"Estado {EstadoInicial} -> Otorgada -> {otorgada.Estado}. Resolución {resolucion}, otorgada el {fecha:dd/MM/yyyy}, vence el {otorgada.FechaVencimiento:dd/MM/yyyy}");
 
         if (otorgada.IdSolicitudOrigen is not null)
             await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", otorgada.IdSolicitudOrigen, "FRECUENCIA_RENOVADA",
-                $"SF-{otorgada.IdSolicitudOrigen:0000} renovada por SF-{idSolicitud:0000}: nueva resolución {resolucion}, otorgada el {fecha:dd/MM/yyyy}, " +
+                $"{otorgada.CodigoSolicitudOrigen} renovada por {otorgada.Codigo}: nueva resolución {resolucion}, otorgada el {fecha:dd/MM/yyyy}, " +
                 $"vence el {otorgada.FechaVencimiento:dd/MM/yyyy}. Se reinicia el ciclo de alertas");
 
         return otorgada;
@@ -309,7 +309,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         await _frecuenciaDA.CancelarSolicitudAsync(idSolicitud, motivo, idUsuario);
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", idSolicitud, "SOLICITUD_FRECUENCIA_CANCELADA",
-            $"SF-{idSolicitud:0000}: {solicitud.Empresa}, repetidora {solicitud.NumeroSerie}, {solicitud.Frecuencia}. " +
+            $"{solicitud.Codigo}: {solicitud.Empresa}, repetidora {solicitud.NumeroSerie}, {solicitud.Frecuencia}. " +
             $"Estado {solicitud.Estado} -> Cancelada. Motivo: {motivo}. Se detuvieron sus alertas de vencimiento");
 
         return await ObtenerSolicitudAsync(idSolicitud, null);
@@ -365,7 +365,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
                 var s = await _frecuenciaDA.ObtenerSolicitudAsync(idSolicitud);
                 if (s is null) continue;
                 await _auditoriaDA.RegistrarAsync(null, ModuloAuditoria, "SolicitudFrecuencia", idSolicitud, "FRECUENCIA_VENCIDA",
-                    $"SF-{idSolicitud:0000}: {s.Empresa}, {s.Frecuencia} venció el {s.FechaVencimiento:dd/MM/yyyy} sin renovarse. Estado -> Vencida");
+                    $"{s.Codigo}: {s.Empresa}, {s.Frecuencia} venció el {s.FechaVencimiento:dd/MM/yyyy} sin renovarse. Estado -> Vencida");
             }
 
             List<AdministradorDto>? administradores = null;
@@ -374,7 +374,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
                 var a = (await _frecuenciaDA.ListarAlertasAsync(idAlerta, null, null)).FirstOrDefault();
                 if (a is null) continue;
                 await _auditoriaDA.RegistrarAsync(null, ModuloAuditoria, "SolicitudFrecuencia", a.IdSolicitud, "ALERTA_VENCIMIENTO_GENERADA",
-                    $"SF-{a.IdSolicitud:0000}: alerta {DescripcionTipo(a.Tipo)} para {a.Vendedor} ({a.Empresa}, {a.Frecuencia}, vence {a.FechaVencimiento:dd/MM/yyyy}, {a.DiasRestantes} días)");
+                    $"{a.CodigoSolicitud}: alerta {DescripcionTipo(a.Tipo)} para {a.Vendedor} ({a.Empresa}, {a.Frecuencia}, vence {a.FechaVencimiento:dd/MM/yyyy}, {a.DiasRestantes} días)");
 
                 // Aviso en la campana del vendedor responsable y de los administradores (el correo sale por su canal actual).
                 administradores ??= await ListarAdministradoresParaAvisoAsync();
@@ -453,7 +453,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         var titulo = a.Tipo == "Final"
             ? $"URGENTE: la frecuencia de {a.Empresa} vence en {plazo}"
             : $"La frecuencia de {a.Empresa} vence en {plazo}";
-        var mensaje = $"Frecuencia {(string.IsNullOrWhiteSpace(a.Frecuencia) ? "sin dato" : a.Frecuencia)} de {a.Empresa} (repetidora {a.NumeroSerie}), solicitud SF-{a.IdSolicitud:0000}. " +
+        var mensaje = $"Frecuencia {(string.IsNullOrWhiteSpace(a.Frecuencia) ? "sin dato" : a.Frecuencia)} de {a.Empresa} (repetidora {a.NumeroSerie}), solicitud {a.CodigoSolicitud}. " +
                       $"Vence el {a.FechaVencimiento:dd/MM/yyyy} (alerta de {plazo}). Vendedor responsable: {a.Vendedor}. " +
                       "Inicie la renovación en Frecuencias de radio y marque la alerta como atendida.";
         return (titulo, mensaje);
@@ -515,7 +515,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         await _frecuenciaDA.AtenderAlertaAsync(idAlerta, nota, idUsuario);
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", alerta.IdSolicitud, "ALERTA_VENCIMIENTO_ATENDIDA",
-            $"SF-{alerta.IdSolicitud:0000}: alerta {DescripcionTipo(alerta.Tipo)} ({alerta.Empresa}, {alerta.Frecuencia}). Nota: {nota}");
+            $"{alerta.CodigoSolicitud}: alerta {DescripcionTipo(alerta.Tipo)} ({alerta.Empresa}, {alerta.Frecuencia}). Nota: {nota}");
 
         return (await _frecuenciaDA.ListarAlertasAsync(idAlerta, null, null)).First();
     }
@@ -537,7 +537,7 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
             doc.TipoContenido, doc.Contenido, idUsuario);
 
         await _auditoriaDA.RegistrarAsync(idUsuario, ModuloAuditoria, "SolicitudFrecuencia", solicitud.IdSolicitud, "DOCUMENTO_SOLICITUD_ADJUNTADO",
-            $"SF-{solicitud.IdSolicitud:0000}: {doc.Tipo} \"{doc.NombreArchivo}\" ({doc.Contenido.Length / 1024} KB)");
+            $"{solicitud.Codigo}: {doc.Tipo} \"{doc.NombreArchivo}\" ({doc.Contenido.Length / 1024} KB)");
 
         return (await _frecuenciaDA.ListarDocumentosAsync(solicitud.IdSolicitud)).First(d => d.IdDocumento == idDocumento);
     }

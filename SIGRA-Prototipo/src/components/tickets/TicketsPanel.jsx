@@ -39,20 +39,20 @@ export default function TicketsPanel({ user, navTarget }) {
         return () => { vivo = false; };
     }, [consulta, pagina, tamanoPagina, recarga]);
     const actualizar = useCallback(() => setRecarga(r => r + 1), []);
-    // La boleta abierta está en la dirección (/tickets/{id}): así el enlace se puede compartir y Atrás la cierra.
-    const idRuta = Number(useRuta()[1]) || null;
+    // La boleta abierta está en la dirección (/tickets/{número de boleta}): así el enlace se puede compartir y Atrás la cierra.
+    const numeroRuta = Number(useRuta()[1]) || null;
     useEffect(() => {
         let vivo = true;
         Promise.resolve().then(async () => {
             if (!vivo) return;
-            if (!idRuta) { setDetalle(null); return; }
-            try { const boleta = await api.obtener(idRuta); if (vivo) setDetalle(boleta); }
+            if (!numeroRuta) { setDetalle(null); return; }
+            try { const boleta = await api.obtenerPorNumero(numeroRuta); if (vivo) setDetalle(boleta); }
             catch (e) { if (vivo) { setError(e.message); irA("/tickets"); } }
         });
         return () => { vivo = false; };
-    }, [idRuta]);
+    }, [numeroRuta]);
     function cambiarFiltro(key, value) { setFiltro(f => ({ ...f, [key]: value })); setPagina(1); }
-    function abrir(row) { setError(""); irA(`/tickets/${row.idTicket}`); }
+    function abrir(row) { setError(""); irA(`/tickets/${row.numeroBoleta}`); }
     function guardado(boleta) { setAviso(`La boleta ${boleta.numeroBoleta} se guardó correctamente.${boleta.codigoCorto || boleta.codigoSeguimiento ? ` Código de seguimiento para el cliente: ${boleta.codigoCorto || boleta.codigoSeguimiento}.` : ""}`); actualizar(); }
     const tabs = [{ key: "boletas", label: "Boletas" }, { key: "historial", label: "Historial" },
         ...((gestion(user) || user.role === "Gerente") ? [{ key: "indicadores", label: "Indicadores" }] : []),
@@ -76,7 +76,7 @@ export default function TicketsPanel({ user, navTarget }) {
                 </div>
             </form>
             {cargando && <p role="status" className="text-sm text-[#6E6E6E]">Cargando boletas...</p>}
-            <DataTable columns={columnas} rows={datos.items.map(b => ({ ...b, id: b.idTicket, giraTexto: b.idGiraOrigen ? `GIR-${b.idGiraOrigen}` : "—", tecnicoTexto: b.tecnico ?? b.estadoAsignacion ?? "Sin asignar", etapaTexto: b.esReparacion ? <StatusBadge value={b.trabajo.etapa} /> : "—", recepcionTexto: b.fechaRecepcionFisica ? "Confirmada" : "Pendiente", fechaTexto: fecha(b.fechaRecepcion) }))} onRowClick={abrir} pagination={false} showCount={false} showSearch={false} showEstadoFilter={false} hideInactiveToggle initialShowInactive emptyMessage="No se encontraron boletas con esos filtros." tableClassName="min-w-[1100px]" />
+            <DataTable columns={columnas} rows={datos.items.map(b => ({ ...b, id: b.idTicket, giraTexto: b.codigoGiraOrigen ?? "—", tecnicoTexto: b.tecnico ?? b.estadoAsignacion ?? "Sin asignar", etapaTexto: b.esReparacion ? <StatusBadge value={b.trabajo.etapa} /> : "—", recepcionTexto: b.fechaRecepcionFisica ? "Confirmada" : "Pendiente", fechaTexto: fecha(b.fechaRecepcion) }))} onRowClick={abrir} pagination={false} showCount={false} showSearch={false} showEstadoFilter={false} hideInactiveToggle initialShowInactive emptyMessage="No se encontraron boletas con esos filtros." tableClassName="min-w-[1100px]" />
             <Paginacion sizes={[12, 24, 48]} total={datos.total} page={pagina} pageSize={tamanoPagina} loading={cargando} itemLabel="boletas" onPageChange={setPagina} onPageSizeChange={(n) => { setTamano(n); setPagina(1); }} />
         </> : <TicketsReportes key={tab} tab={tab} numeroInicial={numeroAuditoria} user={user} clientes={clientes} tecnicos={tecnicos} onChanged={actualizar} />}
         {creando && <EntradaTicketModal onClose={() => setCreando(false)} onSaved={guardado} />}

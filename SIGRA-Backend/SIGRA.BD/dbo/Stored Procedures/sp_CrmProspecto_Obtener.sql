@@ -6,7 +6,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT p.IdProspecto, p.Empresa, p.Contacto, p.Correo, p.Telefono, p.Estado, p.Sector, p.Direccion, p.TamanoFlota, p.Fuente,
+    SELECT p.IdProspecto, p.Codigo, p.Empresa, p.Contacto, p.Correo, p.Telefono, p.Estado, p.Sector, p.Direccion, p.TamanoFlota, p.Fuente,
            p.IdVendedor, v.Nombre AS Vendedor, CAST(ISNULL(v.Activo, 0) AS BIT) AS VendedorActivo,
            p.FechaIngreso, p.JustificacionDuplicado, p.MotivoDescarte, p.ObservacionDescarte, p.FechaDescarte,
            p.IdCliente, c.Empresa AS ClienteEmpresa,

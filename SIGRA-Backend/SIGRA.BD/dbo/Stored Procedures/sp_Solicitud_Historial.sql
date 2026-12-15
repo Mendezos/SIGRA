@@ -23,8 +23,8 @@ BEGIN
         FROM SolicitudFrecuencia s
         INNER JOIN Cadena c ON s.IdSolicitudOrigen = c.IdSolicitud
     )
-    SELECT c.Ciclo, s.IdSolicitud, s.Estado, s.Frecuencia, s.FechaPresentacion, s.FechaOtorgamiento,
-           s.NumeroResolucion, s.FechaVencimiento, s.IdSolicitudOrigen,
+    SELECT c.Ciclo, s.IdSolicitud, s.Codigo, s.Estado, s.Frecuencia, s.FechaPresentacion, s.FechaOtorgamiento,
+           s.NumeroResolucion, s.FechaVencimiento, s.IdSolicitudOrigen, dbo.fn_CodigoSolicitud(s.IdSolicitudOrigen) AS CodigoSolicitudOrigen,
            CAST(CASE WHEN s.IdSolicitud = @IdSolicitud THEN 1 ELSE 0 END AS BIT) AS EsActual
     FROM Cadena c
     INNER JOIN SolicitudFrecuencia s ON s.IdSolicitud = c.IdSolicitud

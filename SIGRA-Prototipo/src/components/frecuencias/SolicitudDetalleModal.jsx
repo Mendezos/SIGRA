@@ -130,7 +130,7 @@ export default function SolicitudDetalleModal({ solicitud: s, canAdjuntar, onOto
         <Modal
             open
             onClose={onClose}
-            title={`Solicitud ${api.codigoSolicitud(s.idSolicitud)}`}
+            title={`Solicitud ${s.codigo}`}
             subtitle={`${s.empresa} · repetidora ${s.numeroSerie}`}
             icon={Antenna}
             width="max-w-3xl"
@@ -195,10 +195,10 @@ export default function SolicitudDetalleModal({ solicitud: s, canAdjuntar, onOto
                           ]
                         : []),
                     ...(s.idSolicitudOrigen
-                        ? [{ icon: RefreshCw, label: "Renovación de", value: api.codigoSolicitud(s.idSolicitudOrigen), wide: true }]
+                        ? [{ icon: RefreshCw, label: "Renovación de", value: s.codigoSolicitudOrigen, wide: true }]
                         : []),
                     ...(s.idSolicitudRenovacion
-                        ? [{ icon: RefreshCw, label: "Renovación iniciada", value: `${api.codigoSolicitud(s.idSolicitudRenovacion)} · ${s.estadoRenovacion}`, wide: true }]
+                        ? [{ icon: RefreshCw, label: "Renovación iniciada", value: `${s.codigoSolicitudRenovacion} · ${s.estadoRenovacion}`, wide: true }]
                         : []),
                 ]}
             />

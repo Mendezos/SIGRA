@@ -28,6 +28,8 @@ import ModuleView from "../components/ModuleView";
 import IndicadoresInicio from "../components/inicio/IndicadoresInicio";
 import InicioResumen from "../components/inicio/InicioResumen";
 import PaginaNoEncontrada from "../components/PaginaNoEncontrada";
+import AccesoDenegado from "../components/AccesoDenegado";
+import LimiteErrores from "../components/LimiteErrores";
 
 // Mientras se descarga el código de un módulo que se abre por primera vez.
 function CargandoModulo() {
@@ -46,6 +48,7 @@ import DesbloquearCuentaModal from "../components/DesbloquearCuentaModal";
 import PerfilModal from "../components/PerfilModal";
 import ConfirmModal from "../components/ConfirmModal";
 import SeguimientoTickets from "../components/tickets/SeguimientoTickets";
+import { obtener as obtenerBoleta } from "../services/ticketsService";
 
 const COLORS = {
     green: "#2F7D28",
@@ -343,6 +346,8 @@ export default function Dashboard({
     const active = MODULES.some((module) => module.id === segmento) ? segmento : null;
     // Una dirección que no corresponde a ningún módulo no abre el inicio en silencio: muestra "Página no encontrada".
     const rutaInexistente = !!segmento && !active;
+    // Escribir la dirección de un módulo sin permiso muestra "Acceso denegado" (el servidor también lo rechaza).
+    const sinPermiso = !!active && !canAccessModule(user.permisos, active);
     const setActive = (moduleId) => irA(moduleId ? `/${moduleId}` : "/");
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notice, setNotice] = useState("");
@@ -362,7 +367,11 @@ export default function Dashboard({
 
     function handleNavigate(target) {
         if (!target?.moduleId) return;
-        irA(target.moduleId === "tickets" && target.id ? `/tickets/${target.id}` : `/${target.moduleId}`);
+        irA(`/${target.moduleId}`);
+        // La dirección de una boleta usa su número, nunca el identificador interno.
+        if (target.moduleId === "tickets" && target.id) {
+            obtenerBoleta(target.id).then((b) => irA(`/tickets/${b.numeroBoleta}`)).catch(() => {});
+        }
         setNavTarget({ ...target, nonce: Date.now() });
         setMobileMenuOpen(false);
         setNotice("");
@@ -370,7 +379,7 @@ export default function Dashboard({
 
     const currentModule =
         MODULES.find(
-            (module) => module.id === active
+            (module) => module.id === active && !sinPermiso
         ) ?? null;
 
     function updateModuleData(moduleId, updater) {
@@ -390,7 +399,7 @@ export default function Dashboard({
 
     function handleGenerateTicket(boleta) {
         setNotice(`La boleta ${boleta.numeroBoleta} fue registrada correctamente y quedó en estado ${boleta.estado}.${boleta.codigoCorto || boleta.codigoSeguimiento ? ` Código de seguimiento para el cliente: ${boleta.codigoCorto || boleta.codigoSeguimiento}.` : ""}`);
-        irA(boleta.idTicket ? `/tickets/${boleta.idTicket}` : "/tickets");
+        irA(boleta.numeroBoleta ? `/tickets/${boleta.numeroBoleta}` : "/tickets");
     }
 
     return (
@@ -417,6 +426,7 @@ export default function Dashboard({
             />
 
             {currentModule ? (
+                <LimiteErrores clave={active}>
                 <Suspense fallback={<CargandoModulo />}>
                     <ModuleView
                         key={currentModule.id}
@@ -437,6 +447,9 @@ export default function Dashboard({
                         onNavigate={handleNavigate}
                     />
                 </Suspense>
+                </LimiteErrores>
+            ) : sinPermiso ? (
+                <AccesoDenegado modulo={MODULES.find((m) => m.id === active)?.label} onVolver={() => setActive(null)} />
             ) : rutaInexistente ? (
                 <PaginaNoEncontrada ruta={window.location.pathname} onVolver={() => setActive(null)} />
             ) : (

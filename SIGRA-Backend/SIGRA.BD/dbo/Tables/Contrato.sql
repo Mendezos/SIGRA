@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[Contrato] (
     [IdContrato]       INT             IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [IdCliente]        INT             NOT NULL,
     [Estado]           VARCHAR (30)    CONSTRAINT [DF_Contrato_Estado] DEFAULT ('Activo') NOT NULL,
     [FechaInicio]      DATE            NOT NULL,

@@ -166,7 +166,7 @@ export default function ContratoFormModal({ detalle, esAdmin, onClose, onSaved }
             open
             onClose={onClose}
             icon={FileText}
-            title={edita ? `Editar borrador ${api.codigoContrato(c.idContrato)}` : "Registrar contrato de alquiler"}
+            title={edita ? `Editar borrador ${c.codigo}` : "Registrar contrato de alquiler"}
             subtitle="Queda en Borrador: los equipos se asignan y pasan a Alquilado cuando se activa con el documento firmado."
             width="max-w-4xl"
             footer={
