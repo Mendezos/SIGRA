@@ -511,6 +511,9 @@ export default function GirasPanel({ user, onNavigate }) {
                             <Plus size={16} /> Crear gira
                         </Button>
                     </div>}
+                    {!puedeCrear && vista === "lista" && <p className="ml-auto text-xs" style={{ color: COLORS.muted }}>
+                        Solo el Coordinador técnico, con permiso de escritura en Giras, puede crear y planificar giras.
+                    </p>}
                 </div>}
                 {vista === "calendario" && <CalendarioGiras giras={giras} tecnicos={tecnicos} onSeleccionar={abrirGira} />}
                 {vista === "reportes" && <ReportesGiras giras={giras} onSeleccionar={abrirGira} />}
@@ -888,10 +891,10 @@ export default function GirasPanel({ user, onNavigate }) {
             </Modal>}
             {puedeCrear && creacion === "programada" && <Modal open onClose={() => !guardando && setCreacion(null)} title="Crear gira" subtitle="Planifique una salida del equipo técnico" icon={Plus} width="max-w-3xl"><form className="space-y-4" onSubmit={e => { e.preventDefault(); guardar(); }}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
-                <FieldLabel label="Nombre o código">
+                <FieldLabel label="Nombre o código *">
                     <input className={inputClass} style={inputStyle} required maxLength={150} value={form.nombre} onChange={e => cambiar("nombre", e.target.value)} />
                 </FieldLabel>
-                <FieldLabel label="Tipo de gira">
+                <FieldLabel label="Tipo de gira *">
                     <select className={inputClass} style={inputStyle} value={form.tipo} onChange={e => cambiar("tipo", e.target.value)}>
                         <option value="Programada">Mantenimiento programado</option>
                         <option value="Instalacion">Instalación de repetidora</option>
@@ -899,24 +902,24 @@ export default function GirasPanel({ user, onNavigate }) {
                 </FieldLabel>
                 {form.tipo === "Instalacion" && <SitioInstalacionForm sitio={sitioInstalacion} guardando={guardando}
                     onChange={sitio => { setSitioInstalacion(sitio); setConfirmacion(false); setMensaje(null); }} />}
-                <FieldLabel label="Fecha y hora programadas">
+                <FieldLabel label="Fecha y hora programadas *">
                     <input className={inputClass} style={inputStyle} type="datetime-local" required value={form.fechaInicio} onChange={e => cambiar("fechaInicio", e.target.value)} />
                 </FieldLabel>
                 <fieldset>
-                    <legend className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: COLORS.muted }}>Técnicos asignados</legend>
+                    <legend className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: COLORS.muted }}>Técnicos asignados *</legend>
                     {tecnicos.length === 0 && <p className="text-sm text-gray-500">No hay técnicos disponibles en el catálogo.</p>}
                     {tecnicos.map(t => <label key={t.id} className="flex gap-2 mt-2">
                         <input type="checkbox" className="accent-[#5EB453]" checked={form.tecnicos.includes(t.id)} onChange={e => cambiar("tecnicos", e.target.checked ? [...form.tecnicos, t.id] : form.tecnicos.filter(id => id !== t.id))} />
                         {t.nombre}
                     </label>)}
                 </fieldset>
-                <FieldLabel label="Vehículo opcional">
+                <FieldLabel label="Vehículo (opcional)">
                     <select className={inputClass} style={inputStyle} value={form.idVehiculo} onChange={e => cambiar("idVehiculo", e.target.value)}>
                         <option value="">Sin vehículo</option>
                         {vehiculos.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
                     </select>
                 </FieldLabel>
-                <FieldLabel label="Objetivo">
+                <FieldLabel label="Objetivo *">
                     <textarea className={inputClass} style={inputStyle} required maxLength={1000} value={form.objetivo} onChange={e => cambiar("objetivo", e.target.value)} />
                 </FieldLabel>
                 <div className="flex gap-3">
@@ -926,19 +929,19 @@ export default function GirasPanel({ user, onNavigate }) {
             </form></Modal>}
             {puedeCrear && creacion === "express" && <Modal open onClose={() => !guardando && setCreacion(null)} title="Registrar gira express" subtitle="Atención de una emergencia" icon={Plus} width="max-w-3xl"><form className="space-y-4" onSubmit={guardarExpress}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
-                <FieldLabel label="Cliente">
+                <FieldLabel label="Cliente *">
                     <select className={inputClass} style={inputStyle} required value={express.idCliente} onChange={e => setExpress(v => ({ ...v, idCliente: e.target.value }))}>
                         <option value="">Seleccionar cliente</option>
                         {clientes.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                     </select>
                 </FieldLabel>
-                <FieldLabel label="Técnico asignado">
+                <FieldLabel label="Técnico asignado *">
                     <select className={inputClass} style={inputStyle} required value={express.idTecnico} onChange={e => setExpress(v => ({ ...v, idTecnico: e.target.value }))}>
                         <option value="">Seleccionar técnico</option>
                         {tecnicos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                     </select>
                 </FieldLabel>
-                <FieldLabel label="Motivo de la emergencia">
+                <FieldLabel label="Motivo de la emergencia *">
                     <textarea className={inputClass} style={inputStyle} required maxLength={500} value={express.motivo} onChange={e => setExpress(v => ({ ...v, motivo: e.target.value }))} />
                 </FieldLabel>
                 <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4"><Button disabled={guardando} onClick={() => setCreacion(null)}>Volver</Button><Button type="submit" variant="primary" disabled={guardando}>Crear gira express</Button></div>

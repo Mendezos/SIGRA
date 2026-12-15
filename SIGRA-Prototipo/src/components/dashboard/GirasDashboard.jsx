@@ -1,3 +1,4 @@
+import { NOMBRE_TIPO_GIRA, nombreTipoGira } from "../giras/tiposGira";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarCheck, Download, MapPinned, PlayCircle, RefreshCw, Route } from "lucide-react";
 import StatusBadge from "../StatusBadge";
@@ -10,7 +11,7 @@ import { Columnas, Indicador, SinDatos, Tarjeta } from "../charts/Tablero";
 import { AVISO, PALETA } from "../charts/paleta";
 
 const SIN_FILTROS = { tipo: "", desde: "", hasta: "" };
-const TIPOS = [["Programada", "Programada"], ["Express", "Express"], ["Instalacion", "Instalación"]];
+const TIPOS = Object.entries(NOMBRE_TIPO_GIRA);
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const mesCorto = (v) => `${MESES[Number(String(v).slice(5, 7)) - 1]} ${String(v).slice(2, 4)}`;
 const fecha = (v) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : "Nunca");
@@ -121,7 +122,7 @@ export default function GirasDashboard() {
                             <Tabla columnas={["Salida", "Gira", "Tipo", "Estado", "Técnicos", "Clientes", "Boletas cerradas"]}>
                                 {hoy.map((g) => (
                                     <tr key={g.idGira} style={{ borderTop: `1px solid ${COLORS.border}` }}>
-                                        <Celda>{hora(g.fechaInicio)}</Celda><Celda fuerte>{g.nombre}</Celda><Celda>{g.tipo}</Celda>
+                                        <Celda>{hora(g.fechaInicio)}</Celda><Celda fuerte>{g.nombre}</Celda><Celda>{nombreTipoGira(g.tipo)}</Celda>
                                         <Celda><StatusBadge value={g.estado} /></Celda><Celda>{g.tecnicos}</Celda><Celda>{g.clientes}</Celda><Celda>{g.boletasCerradas} de {g.boletasTotales}</Celda>
                                     </tr>
                                 ))}
@@ -154,7 +155,7 @@ export default function GirasDashboard() {
                             <Tabla columnas={["Fecha", "Gira", "Tipo", "Estado", "Técnicos", "Clientes", "Boletas cerradas", "Duración real"]}>
                                 {datos.historial.map((g) => (
                                     <tr key={g.idGira} style={{ borderTop: `1px solid ${COLORS.border}` }}>
-                                        <Celda>{fecha(g.fechaInicio)}</Celda><Celda fuerte>{g.nombre}</Celda><Celda>{g.tipo}</Celda><Celda><StatusBadge value={g.estado} /></Celda>
+                                        <Celda>{fecha(g.fechaInicio)}</Celda><Celda fuerte>{g.nombre}</Celda><Celda>{nombreTipoGira(g.tipo)}</Celda><Celda><StatusBadge value={g.estado} /></Celda>
                                         <Celda>{g.tecnicos}</Celda><Celda>{g.clientes}</Celda><Celda>{g.boletasCerradas} de {g.boletasTotales}</Celda>
                                         <Celda>{g.minutosReales != null ? `${g.minutosReales} min${g.minutosEstimadosCierre ? ` (estimado ${g.minutosEstimadosCierre})` : ""}` : "—"}</Celda>
                                     </tr>

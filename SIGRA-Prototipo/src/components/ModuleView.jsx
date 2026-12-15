@@ -285,7 +285,7 @@ export default function ModuleView({
     }, [esAdminUsuarios, resumenVersion]);
 
     // Encabezados de Contratos y Clientes: salen de la base de datos; sin respuesta quedan como "Sin datos".
-    const { datos: indicadores } = useIndicadores(module.id === "contratos" || module.id === "clientes");
+    const { datos: indicadores } = useIndicadores(module.id === "contratos" || module.id === "clientes", resumenVersion);
 
     const permissions = getModulePermissions(
         user,
@@ -735,10 +735,10 @@ export default function ModuleView({
                         />
                     ) : module.id === "contratos" &&
                       currentTab.key === "facturas" ? (
-                        <FacturasPanel puedeCrear={permissions.create} puedeEditar={permissions.edit} />
+                        <FacturasPanel puedeCrear={permissions.create} puedeEditar={permissions.edit} onChanged={() => setResumenVersion((v) => v + 1)} />
                     ) : module.id === "contratos" &&
                       currentTab.key === "notasCredito" ? (
-                        <NotasCreditoPanel puedeCrear={permissions.create} />
+                        <NotasCreditoPanel puedeCrear={permissions.create} onChanged={() => setResumenVersion((v) => v + 1)} />
                     ) : module.id === "contratos" &&
                       currentTab.key === "encuestas" ? (
                         <EncuestasPanel puedeCrear={permissions.create} />

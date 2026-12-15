@@ -68,6 +68,7 @@ export default function InicioResumen({ user, puedeRegistrarBoleta, onRegistrarB
             <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
                 <section className="lg:col-span-2 rounded-2xl bg-white p-5" style={{ border: `1px solid ${COLORS.border}` }} aria-labelledby="titulo-pendientes">
                     <h2 id="titulo-pendientes" className="text-lg mb-3" style={{ color: COLORS.charcoal, fontWeight: 600 }}>Requiere atención</h2>
+                    <p className="text-xs -mt-2 mb-3" style={{ color: COLORS.muted }}>Alertas de los módulos a los que tiene acceso, con el motivo de cada una.</p>
                     {!datos ? <p className="text-sm" style={{ color: COLORS.muted }}>{error ? "Sin datos" : "Cargando..."}</p>
                         : datos.pendientes.length === 0 ? <p className="text-sm py-6 text-center" style={{ color: COLORS.muted }}>No hay pendientes. Todo está al día.</p>
                             : (
@@ -75,7 +76,10 @@ export default function InicioResumen({ user, puedeRegistrarBoleta, onRegistrarB
                                     {datos.pendientes.map((a) => (
                                         <li key={a.clave} className="flex flex-wrap items-center gap-3 py-2.5" style={{ borderTop: `1px solid ${COLORS.border}` }}>
                                             <Pill tone={a.urgencia === 3 ? "negative" : "warning"}>{a.categoria}</Pill>
-                                            <span className="flex-1 min-w-48 text-sm" style={{ color: COLORS.charcoal }}>{a.titulo}</span>
+                                            <span className="flex-1 min-w-48 text-sm" style={{ color: COLORS.charcoal }}>
+                                                {a.titulo}
+                                                {a.detalle && <span className="block text-xs" style={{ color: COLORS.muted }}>{a.detalle}</span>}
+                                            </span>
                                             <button type="button" onClick={() => onNavegar(destinoAlerta(a))} className="text-xs underline" style={{ color: COLORS.greenDark, fontWeight: 600 }}>
                                                 {ENLACE_ALERTA[a.entidad] ?? "Abrir"}<span className="sr-only">: {a.titulo}</span>
                                             </button>

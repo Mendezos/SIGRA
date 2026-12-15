@@ -1,4 +1,5 @@
 import { rolPermitido } from "../../utils/roles";
+import { aFecha } from "../../utils/format";
 
 const ROLES_ESCRITURA = ["administrador del sistema", "coordinador tecnico", "tecnico"];
 
@@ -25,9 +26,10 @@ export const colones = (valor) =>
         ? new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC", maximumFractionDigits: 0 }).format(valor)
         : "";
 
+// Fecha y hora guardadas por la base (UTC): se muestran en la hora de Costa Rica.
 export const fechaHora = (valor) =>
     valor
-        ? new Date(valor).toLocaleString("es-CR", { dateStyle: "medium", timeStyle: "short" })
+        ? aFecha(valor).toLocaleString("es-CR", { timeZone: "America/Costa_Rica", dateStyle: "medium", timeStyle: "short" })
         : "";
 
 export const fechaCorta = (valor) =>

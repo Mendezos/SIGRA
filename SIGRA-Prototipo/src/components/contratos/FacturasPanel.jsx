@@ -33,7 +33,7 @@ function dinero(valor) {
     return new Intl.NumberFormat("es-CR", { style: "currency", currency: "CRC" }).format(valor);
 }
 
-export default function FacturasPanel({ puedeCrear = false, puedeEditar = false }) {
+export default function FacturasPanel({ puedeCrear = false, puedeEditar = false, onChanged }) {
     const [facturas, setFacturas] = useState([]);
     const [ventasGiras, setVentasGiras] = useState([]);
     const [errorVentasGiras, setErrorVentasGiras] = useState("");
@@ -92,10 +92,6 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
                 if (!vigente) return;
                 setFacturas(datos);
                 setClientesDisponibles(clientesReales);
-                setForm((actual) => ({
-                    ...actual,
-                    cliente: actual.cliente || String(clientesReales[0]?.idCliente ?? ""),
-                }));
             })
             .catch((error) => {
                 if (vigente) setMensaje({ tone: "error", text: error.message || "No se pudieron cargar las facturas." });
@@ -142,10 +138,11 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
                     precioUnitario: Number(linea.precioUnitario),
                 })),
             });
-            setForm({ cliente: String(clientesDisponibles[0]?.idCliente ?? ""), tipo: "Venta", fechaEmision: HOY, lineas: [lineaVacia()] });
+            setForm({ cliente: "", tipo: "Venta", fechaEmision: HOY, lineas: [lineaVacia()] });
             setMensaje({ tone: "success", text: "Factura registrada correctamente." });
             setRegistrarAbierto(false);
             await cargar();
+            onChanged?.();
         } catch (error) {
             setMensaje({ tone: "error", text: error.message || "No se pudo registrar la factura." });
         } finally {
@@ -250,33 +247,27 @@ export default function FacturasPanel({ puedeCrear = false, puedeEditar = false 
                         {mensaje?.tone === "error" && (
                             <Notice tone="error">{mensaje.text}</Notice>
                         )}
-                    <div className="flex items-center justify-between mb-5">
-                        <div>
-                            <h2 className="text-base font-semibold" style={{ color: COLORS.charcoal }}>Registrar factura</h2>
-                            <p className="text-xs mt-1" style={{ color: COLORS.muted }}>Venta, servicio o alquiler</p>
-                        </div>
-                        <Plus size={18} color={COLORS.green} />
-                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <FieldLabel label="Cliente">
-                            <select className={inputClass} style={inputStyle} value={form.cliente} onChange={(e) => setForm({ ...form, cliente: e.target.value })}>
+                        <FieldLabel label="Cliente *">
+                            <select required className={inputClass} style={inputStyle} value={form.cliente} onChange={(e) => setForm({ ...form, cliente: e.target.value })}>
+                                <option value="" disabled>Seleccione un cliente</option>
                                 {clientesDisponibles.map((cliente) => (
                                     <option key={cliente.idCliente} value={cliente.idCliente}>{cliente.empresa}</option>
                                 ))}
                             </select>
                         </FieldLabel>
-                        <FieldLabel label="Tipo">
+                        <FieldLabel label="Tipo *">
                             <select className={inputClass} style={inputStyle} value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
                                 <option>Venta</option><option>Servicio</option><option>Alquiler</option>
                             </select>
                         </FieldLabel>
-                        <FieldLabel label="Fecha de emisión">
+                        <FieldLabel label="Fecha de emisión *">
                             <input required type="date" max={HOY} className={inputClass} style={inputStyle} value={form.fechaEmision} onChange={(e) => setForm({ ...form, fechaEmision: e.target.value })} />
                         </FieldLabel>
                     </div>
                     <div className="mt-5">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[11px] uppercase tracking-wide" style={{ color: COLORS.muted, fontWeight: 600 }}>Líneas</span>
+                            <span className="text-[11px] uppercase tracking-wide" style={{ color: COLORS.muted, fontWeight: 600 }}>Líneas *</span>
                             <button
                                 type="button"
                                 className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm"

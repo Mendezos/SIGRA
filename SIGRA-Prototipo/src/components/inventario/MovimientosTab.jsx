@@ -104,7 +104,7 @@ function MovimientoModal({ modo, equipos, onClose, onSaved }) {
                             {categorias.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
                         </select>
                     </FieldLabel>
-                    <FieldLabel label="Buscar por serie o modelo">
+                    <FieldLabel label="Filtrar la lista de equipos (serie o modelo)">
                         <input value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setIdEquipo(""); }} placeholder="Ej. LT-ANT o Kenwood" className={inputClass} style={inputStyle} />
                     </FieldLabel>
                 </div>

@@ -107,7 +107,7 @@ function Sidebar({
                 backgroundColor: COLORS.white,
             }}
         >
-            <div className="mb-7 px-2">
+            <div className="mb-5 px-2 [@media(max-height:800px)]:mb-3">
                 <button type="button" aria-label="Cerrar menú" className="md:hidden absolute top-4 right-4" onClick={onCloseMobile}><X size={20} /></button>
             <BrandLogo compact />
 
@@ -120,7 +120,7 @@ function Sidebar({
             </div>
 
             <div
-                className="flex items-center gap-3 px-3 py-3 mb-6 rounded-lg"
+                className="flex items-center gap-3 px-3 py-3 mb-6 [@media(max-height:800px)]:mb-3 [@media(max-height:800px)]:py-2 rounded-lg"
                 style={{
                     backgroundColor: COLORS.greenTint,
                 }}
@@ -152,7 +152,7 @@ function Sidebar({
                 </div>
             </div>
 
-            <nav className="flex-1 overflow-y-auto">
+            <nav className="flex-1 min-h-0 overflow-y-auto">
                 <button
                     type="button"
                     onClick={() => onSelect(null)}
@@ -303,9 +303,13 @@ function Welcome({ user, notice, onGenerateTicket, onNavegar }) {
                     onNavegar={onNavegar}
                 />
 
-                <IndicadoresInicio user={user} onOpenModule={(moduleId) => onNavegar({ moduleId })} />
+                <SeguimientoTickets
+                    onVerBoleta={canAccessModule(user.permisos, "tickets")
+                        ? (texto) => onNavegar({ moduleId: "tickets", filtro: { texto } })
+                        : undefined}
+                />
 
-                <SeguimientoTickets />
+                <IndicadoresInicio user={user} onOpenModule={(moduleId) => onNavegar({ moduleId })} />
             </div>
 
             <GenerateTicketModal
@@ -329,7 +333,7 @@ export default function Dashboard({
     const setActive = (moduleId) => irA(moduleId ? `/${moduleId}` : "/");
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notice, setNotice] = useState("");
-    useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(""), 3000); return () => clearTimeout(t); }, [notice]);
+    useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(""), 8000); return () => clearTimeout(t); }, [notice]);
     const [moduleData, setModuleData] = useState(
         createInitialModuleData
     );
@@ -371,9 +375,9 @@ export default function Dashboard({
         });
     }
 
-    function handleGenerateTicket(ticket) {
-        setNotice(`La boleta ${ticket.numeroBoleta} fue registrada correctamente y quedó en estado ${ticket.estado}.`);
-        setActive("tickets");
+    function handleGenerateTicket(boleta) {
+        setNotice(`La boleta ${boleta.numeroBoleta} fue registrada correctamente y quedó en estado ${boleta.estado}.${boleta.codigoCorto || boleta.codigoSeguimiento ? ` Código de seguimiento para el cliente: ${boleta.codigoCorto || boleta.codigoSeguimiento}.` : ""}`);
+        irA(boleta.idTicket ? `/tickets/${boleta.idTicket}` : "/tickets");
     }
 
     return (
@@ -425,6 +429,16 @@ export default function Dashboard({
                     onGenerateTicket={handleGenerateTicket}
                     onNavegar={handleNavigate}
                 />
+            )}
+
+            {currentModule && notice && (
+                <div
+                    role="status"
+                    className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-xl w-[calc(100%-2rem)] rounded-xl px-4 py-3 text-sm shadow-lg"
+                    style={{ backgroundColor: COLORS.greenTint, color: COLORS.charcoal, border: `1px solid ${COLORS.green}` }}
+                >
+                    {notice}
+                </div>
             )}
 
             <NotificationsBell role={user.role} onNavigate={handleNavigate} />

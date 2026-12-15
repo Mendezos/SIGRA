@@ -1,7 +1,7 @@
 const ZONA = "America/Costa_Rica";
 
 // Las fechas de la BD son UTC; si llegan sin zona horaria se interpretan como UTC.
-function aFecha(value) {
+export function aFecha(value) {
     if (value instanceof Date) return value;
 
     const texto = String(value);

@@ -6,9 +6,9 @@ import StatusBadge from "../StatusBadge";
 import { listarBoletasPendientesGiras } from "../../services/girasService";
 
 const tipos = [
-    { id: "Programada", nombre: "Programada" },
-    { id: "Express", nombre: "Express" },
-    { id: "Instalacion", nombre: "Instalación" },
+    { id: "Programada", nombre: "Mantenimiento programado" },
+    { id: "Express", nombre: "Express (emergencia)" },
+    { id: "Instalacion", nombre: "Instalación de repetidora" },
 ];
 
 function dentro(gira, desde, hasta) {

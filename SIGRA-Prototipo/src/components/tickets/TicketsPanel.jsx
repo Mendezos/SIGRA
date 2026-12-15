@@ -25,7 +25,7 @@ export default function TicketsPanel({ user, navTarget }) {
     const [error, setError] = useState(""); const [aviso, setAviso] = useState(""); const [cargando, setCargando] = useState(false); const [recarga, setRecarga] = useState(0);
     const [creando, setCreando] = useState(false); const [detalle, setDetalle] = useState(null);
     const consulta = JSON.stringify({ ...filtro, texto: busqueda });
-    useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 3000); return () => clearTimeout(t); }, [aviso]);
+    useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 8000); return () => clearTimeout(t); }, [aviso]);
     useEffect(() => { const t = setTimeout(() => setBusqueda(filtro.texto), 300); return () => clearTimeout(t); }, [filtro.texto]);
     useEffect(() => { let vivo = true; Promise.all([api.clientes(), api.tecnicos()]).then(([c, t]) => { if (vivo) { setClientes(c); setTecnicos(t); } }).catch(e => vivo && setError(e.message)); return () => { vivo = false; }; }, [recarga]);
     useEffect(() => {
@@ -53,7 +53,7 @@ export default function TicketsPanel({ user, navTarget }) {
     }, [idRuta]);
     function cambiarFiltro(key, value) { setFiltro(f => ({ ...f, [key]: value })); setPagina(1); }
     function abrir(row) { setError(""); irA(`/tickets/${row.idTicket}`); }
-    function guardado(boleta) { setAviso(`La boleta ${boleta.numeroBoleta} se guardó correctamente.`); actualizar(); }
+    function guardado(boleta) { setAviso(`La boleta ${boleta.numeroBoleta} se guardó correctamente.${boleta.codigoCorto || boleta.codigoSeguimiento ? ` Código de seguimiento para el cliente: ${boleta.codigoCorto || boleta.codigoSeguimiento}.` : ""}`); actualizar(); }
     const tabs = [{ key: "boletas", label: "Boletas" }, { key: "historial", label: "Historial" },
         ...((gestion(user) || user.role === "Gerente") ? [{ key: "indicadores", label: "Indicadores" }] : []),
         ...(gestion(user) ? [{ key: "garantias", label: "Garantías" }, { key: "carga", label: "Carga y configuración" }] : []),

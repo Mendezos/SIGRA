@@ -4,15 +4,7 @@ import Modal from "./Modal";
 import { Button, FieldLabel, Notice } from "./ui";
 import { COLORS, inputClass, inputStyle } from "./uiTheme";
 import { cambiarPasswordCuenta } from "../services/cuentasService";
-
-// Requisitos de la política de seguridad (el servidor vuelve a validarlos).
-const REQUISITOS = [
-    ["Al menos 8 caracteres", (p) => p.length >= 8],
-    ["Una letra mayúscula", (p) => /[A-ZÁÉÍÓÚÑ]/.test(p)],
-    ["Una letra minúscula", (p) => /[a-záéíóúñ]/.test(p)],
-    ["Un número", (p) => /\d/.test(p)],
-    ["Un carácter especial (por ejemplo: !@#$%)", (p) => /[^\p{L}\d]/u.test(p)],
-];
+import { REQUISITOS } from "../utils/requisitosPassword";
 
 /**
  * Cambio de la contraseña de otra persona (administrador o gerencia).

@@ -26,6 +26,22 @@ export class ApiError extends Error {
 
 let onSesionInvalida = null;
 
+// Peticiones que llevan más de MS_LENTO sin respuesta. Mientras haya alguna se avisa que el servidor está iniciando.
+const MS_LENTO = 6000;
+let lentas = 0;
+const avisarLento = () => window.dispatchEvent(new CustomEvent("sigra:servidor-lento", { detail: lentas > 0 }));
+
+async function fetchVigilado(url, opciones) {
+    let marcada = false;
+    const temporizador = setTimeout(() => { marcada = true; lentas++; avisarLento(); }, MS_LENTO);
+    try {
+        return await fetch(url, opciones);
+    } finally {
+        clearTimeout(temporizador);
+        if (marcada) { lentas--; avisarLento(); }
+    }
+}
+
 export function setOnSesionInvalida(callback) {
     onSesionInvalida = callback;
 }
@@ -40,7 +56,7 @@ export async function apiRequest(path, { method = "GET", body, auth = true } = {
 
     let response;
     try {
-        response = await fetch(`${BASE_URL}${path}`, {
+        response = await fetchVigilado(`${BASE_URL}${path}`, {
             method,
             headers,
             body: body === undefined ? undefined : esFormulario ? body : JSON.stringify(body),

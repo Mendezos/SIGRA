@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UserCheck } from "lucide-react";
 import Modal from "../Modal";
 import { Button, FieldLabel, Notice } from "../ui";
@@ -6,6 +6,7 @@ import { COLORS, inputClass, inputStyle } from "../uiTheme";
 import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/crmClientesService";
 import * as prospectos from "../../services/crmProspectosService";
+import { listarCotizaciones, obtenerCotizacion } from "../../services/cotizacionesService";
 import { hoyISO } from "./helpers";
 
 // CRMGPSC-019: convierte un prospecto en cliente con su venta inicial. Si ya hay un cliente con los mismos datos se vincula con él.
@@ -15,6 +16,29 @@ export default function ProspectoConvertirModal({ prospecto, onClose, onHecho })
     const [coincidencias, setCoincidencias] = useState([]);
     const [error, setError] = useState("");
     const [guardando, setGuardando] = useState(false);
+    const [origen, setOrigen] = useState(null);
+    useEffect(() => {
+        let vivo = true;
+        (async () => {
+            try {
+                const delProspecto = (await listarCotizaciones())
+                    .filter((c) => c.idProspecto === prospecto.idProspecto && c.activa !== false && c.estado !== "Rechazada")
+                    .sort((a, b) => (b.estado === "Aceptada") - (a.estado === "Aceptada") || String(b.fecha).localeCompare(String(a.fecha)) || b.idCotizacion - a.idCotizacion);
+                if (!delProspecto.length || !vivo) return;
+                const c = await obtenerCotizacion(delProspecto[0].idCotizacion);
+                const lineas = c.lineas ?? [];
+                if (!vivo || !lineas.length) return;
+                setForm((f) => (f.producto || f.monto ? f : {
+                    ...f,
+                    producto: lineas.map((l) => l.descripcion).join(", ").slice(0, 200),
+                    cantidad: String(lineas.length === 1 ? lineas[0].cantidad : 1),
+                    monto: String(c.monto ?? lineas.reduce((t, l) => t + l.cantidad * l.precioUnitario, 0)),
+                }));
+                setOrigen(c);
+            } catch { /* sin cotización: se llena a mano */ }
+        })();
+        return () => { vivo = false; };
+    }, [prospecto.idProspecto]);
     const cambiar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
     const marca = (nombre) => (pendientes.some((x) => x.toLowerCase().startsWith(nombre)) ? { ...inputStyle, borderColor: COLORS.red } : inputStyle);
 
@@ -87,6 +111,7 @@ export default function ProspectoConvertirModal({ prospecto, onClose, onHecho })
                     <p className="text-sm mb-4" style={{ color: COLORS.charcoal }}>
                         El cliente se crea con los datos de la empresa y sus contactos; las cotizaciones, notas, seguimientos e interacciones del prospecto pasan al cliente. Complete la venta inicial.
                     </p>
+                    {origen && <p className="text-xs mb-4" style={{ color: COLORS.muted }}>Datos tomados de la cotización COT-{String(origen.idCotizacion).padStart(4, "0")} ({origen.estado}). Puede cambiarlos.</p>}
                     <form className="grid grid-cols-1 sm:grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); convertir(); }} noValidate>
                         <div className="sm:col-span-2">
                             <FieldLabel label="Producto o servicio *">
