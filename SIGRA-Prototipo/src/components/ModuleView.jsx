@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 import {
     List,
     Calendar as CalendarIcon,
@@ -15,10 +15,6 @@ import {
     getModulePermissions,
     canViewGirasDashboard,
 } from "../data/roleCapabilities";
-import RolesPanel from "./RolesPanel";
-import CuentasPanel from "./CuentasPanel";
-import InventarioPanel from "./inventario/InventarioPanel";
-import AlquilerPanel from "./alquiler/AlquilerPanel";
 import ContratosTab from "./alquiler/ContratosTab";
 import PlantillasTab from "./contratos/PlantillasTab";
 import { puedeAdministrarPlantillas } from "./contratos/helpers";
@@ -30,21 +26,27 @@ import {
     puedeRegistrarContrato,
     puedeVerAuditoria,
 } from "./alquiler/helpers";
-import TicketsPanel from "./tickets/TicketsPanel";
-import FrecuenciasPanel from "./frecuencias/FrecuenciasPanel";
-import CrmPanel from "./crm/CrmPanel";
-import DashboardPanel from "./dashboard/DashboardPanel";
-import GirasPanel from "./giras/GirasPanel";
-import AiaPanel from "./aia/AiaPanel";
 import ClientesTab from "./crm/ClientesTab";
 import FrecuenciasDashboardWidget from "./frecuencias/FrecuenciasDashboardWidget";
 import Informes from "./informes/Informes";
 import { colones, useIndicadores } from "./inicio/useIndicadores";
-import FacturasPanel from "./contratos/FacturasPanel";
-import NotasCreditoPanel from "./contratos/NotasCreditoPanel";
-import EncuestasPanel from "./contratos/EncuestasPanel";
 import { puedeVerResumenFrecuencias } from "./frecuencias/helpers";
 import { obtenerResumen } from "../services/cuentasService";
+
+// Cada módulo se descarga cuando se abre por primera vez: la carga inicial del sistema es más liviana.
+const RolesPanel = lazy(() => import("./RolesPanel"));
+const CuentasPanel = lazy(() => import("./CuentasPanel"));
+const InventarioPanel = lazy(() => import("./inventario/InventarioPanel"));
+const AlquilerPanel = lazy(() => import("./alquiler/AlquilerPanel"));
+const TicketsPanel = lazy(() => import("./tickets/TicketsPanel"));
+const FrecuenciasPanel = lazy(() => import("./frecuencias/FrecuenciasPanel"));
+const CrmPanel = lazy(() => import("./crm/CrmPanel"));
+const DashboardPanel = lazy(() => import("./dashboard/DashboardPanel"));
+const GirasPanel = lazy(() => import("./giras/GirasPanel"));
+const AiaPanel = lazy(() => import("./aia/AiaPanel"));
+const FacturasPanel = lazy(() => import("./contratos/FacturasPanel"));
+const NotasCreditoPanel = lazy(() => import("./contratos/NotasCreditoPanel"));
+const EncuestasPanel = lazy(() => import("./contratos/EncuestasPanel"));
 
 const COLORS = {
     green: "#2F7D28",

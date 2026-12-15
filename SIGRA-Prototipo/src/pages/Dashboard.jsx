@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
     Home,
     Menu,
@@ -28,6 +28,16 @@ import ModuleView from "../components/ModuleView";
 import IndicadoresInicio from "../components/inicio/IndicadoresInicio";
 import InicioResumen from "../components/inicio/InicioResumen";
 import PaginaNoEncontrada from "../components/PaginaNoEncontrada";
+
+// Mientras se descarga el código de un módulo que se abre por primera vez.
+function CargandoModulo() {
+    return (
+        <div role="status" className="flex items-center justify-center py-24 text-sm" style={{ color: "#6B7280" }}>
+            <span className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+            Cargando módulo...
+        </div>
+    );
+}
 import NotificationsBell from "../components/NotificationsBell";
 import IAChatPanel from "../components/IAChatPanel";
 import BrandLogo from "../components/BrandLogo";
@@ -407,24 +417,26 @@ export default function Dashboard({
             />
 
             {currentModule ? (
-                <ModuleView
-                    key={currentModule.id}
-                    module={currentModule}
-                    Icon={ICONS[currentModule.id]}
-                    user={user}
-                    allModuleData={moduleData}
-                    moduleData={
-                        moduleData[currentModule.id]
-                    }
-                    onModuleDataChange={(updater) =>
-                        updateModuleData(
-                            currentModule.id,
-                            updater
-                        )
-                    }
-                    navTarget={navTarget?.moduleId === currentModule.id ? navTarget : null}
-                    onNavigate={handleNavigate}
-                />
+                <Suspense fallback={<CargandoModulo />}>
+                    <ModuleView
+                        key={currentModule.id}
+                        module={currentModule}
+                        Icon={ICONS[currentModule.id]}
+                        user={user}
+                        allModuleData={moduleData}
+                        moduleData={
+                            moduleData[currentModule.id]
+                        }
+                        onModuleDataChange={(updater) =>
+                            updateModuleData(
+                                currentModule.id,
+                                updater
+                            )
+                        }
+                        navTarget={navTarget?.moduleId === currentModule.id ? navTarget : null}
+                        onNavigate={handleNavigate}
+                    />
+                </Suspense>
             ) : rutaInexistente ? (
                 <PaginaNoEncontrada ruta={window.location.pathname} onVolver={() => setActive(null)} />
             ) : (

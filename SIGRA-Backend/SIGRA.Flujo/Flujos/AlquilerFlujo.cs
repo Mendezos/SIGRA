@@ -326,7 +326,7 @@ public class AlquilerFlujo : IAlquilerFlujo
             FechaInicio = dto.FechaInicio.Value.Date,
             FechaVencimiento = dto.FechaVencimiento.Value.Date,
             FechaFirma = dto.FechaFirma?.Date,
-            MontoMensual = dto.MontoMensual.Value,
+            MontoMensual = dto.MontoMensual.GetValueOrDefault(), // ya se validó arriba que viene y es mayor que cero
             Moneda = moneda!,
             Condiciones = Normalizar(dto.Condiciones),
             ClausulasAdicionales = Normalizar(dto.ClausulasAdicionales),
