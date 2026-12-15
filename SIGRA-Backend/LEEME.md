@@ -15,24 +15,25 @@ node Sincronizar-BD.cjs --servidor "localhost\SQLEXPRESS" --base SIGRA --crear
 - `--sin-semillas`: no ejecuta los datos de prueba.
 - Requiere Node.js y `sqlcmd`.
 
-Cuentas de prueba (todas usan la contraseña `Radifax#2026`; los correos son de prueba para no enviar mensajes a personas reales):
+Cuentas iniciales (todas usan la misma contraseña inicial, que el equipo comparte por su canal interno y no se publica en el repositorio):
 
 | Rol | Correo |
 |---|---|
 | Administrador del sistema | admin@radifaxcr.com |
 | Administrador del sistema (Adriana Mora, administración) | adriana.mora@radifaxcr.com |
-| Gerente (Jorge Luis Montero) | jorge.prueba@radifaxcr.com |
-| Coordinador técnico | coordinador.prueba@radifaxcr.com |
+| Gerente (Jorge Luis Montero) | jorge.montero@radifaxcr.com |
+| Coordinador técnico | andres.vargas@radifaxcr.com |
 | Recepcionista (María Fernanda Ceciliano) | maria.ceciliano@radifaxcr.com |
 | Técnico (Ricardo Infante) | ricardo.infante@radifaxcr.com |
-| Técnico (Ignacio López) | ignacio.prueba@radifaxcr.com |
+| Técnico (Ignacio López) | ignacio.lopez@radifaxcr.com |
 | Vendedor (Kimberly Sánchez) | kimberly.sanchez@radifaxcr.com |
-| Vendedor (Alejandro Arias) | alejandro.prueba@radifaxcr.com |
+| Vendedor (Alejandro Arias) | alejandro.arias@radifaxcr.com |
 | Vendedor (Henry Ortiz) | henry.ortiz@radifaxcr.com |
-| Vendedor inactivo (para probar el bloqueo) | vendedor.inactivo@radifaxcr.com |
+| Vendedor inactivo (Paula Rojas) | paula.rojas@radifaxcr.com |
 
-Cuentas del equipo de desarrollo (Administrador del sistema, contraseña `Desarrollo#2026`; cámbienla al entrar): `maye.43books@gmail.com`,
-`sergiojoel50@hotmail.com` y `jaredjosue888@gmail.com`. Se usan para probar el envío de correos con SendGrid (ver `SIGRA-Backend/GUIA-SENDGRID.md`).
+Ya no hay cuentas de desarrollo con correos personales: la migración `Migraciones/Sprint4/2026-12-15_Depuracion_DatosPrueba.sql` las retira
+de las bases existentes. Para probar el envío de correos con SendGrid, cree una cuenta temporal desde Usuarios (ver `SIGRA-Backend/GUIA-SENDGRID.md`)
+y desactívela al terminar.
 
 ### Borrar los datos y empezar de cero (solo ambientes de prueba)
 

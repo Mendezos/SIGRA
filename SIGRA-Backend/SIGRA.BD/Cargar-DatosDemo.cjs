@@ -26,12 +26,17 @@ const corre = (etapa) => SOLO.length === 0 || SOLO.includes(etapa);
 // Si se cambió alguna (por ejemplo en Azure), se indica sin tocar el archivo:
 //   SIGRA_CLAVE_TODAS=... (la misma para todas)  o  SIGRA_CLAVE_ADMIN, SIGRA_CLAVE_COORDINADOR, SIGRA_CLAVE_RICARDO,
 //   SIGRA_CLAVE_IGNACIO, SIGRA_CLAVE_VENDEDOR, SIGRA_CLAVE_RECEPCION (una por cuenta).
-const CLAVE_PRUEBA = "Radifax#2026";
+// La contraseña inicial de las cuentas no se guarda en el repositorio: se pasa en la variable SIGRA_CLAVE_PRUEBA.
+const CLAVE_PRUEBA = process.env.SIGRA_CLAVE_PRUEBA;
+if (!CLAVE_PRUEBA) {
+    console.error("Falta la variable SIGRA_CLAVE_PRUEBA con la contraseña inicial de las cuentas (pídala al equipo).");
+    process.exit(1);
+}
 const CLAVES_BASE = {
     admin: ["admin@radifaxcr.com", CLAVE_PRUEBA],
-    coordinador: ["coordinador.prueba@radifaxcr.com", CLAVE_PRUEBA],
+    coordinador: ["andres.vargas@radifaxcr.com", CLAVE_PRUEBA],
     ricardo: ["ricardo.infante@radifaxcr.com", CLAVE_PRUEBA],
-    ignacio: ["ignacio.prueba@radifaxcr.com", CLAVE_PRUEBA],
+    ignacio: ["ignacio.lopez@radifaxcr.com", CLAVE_PRUEBA],
     vendedor: ["kimberly.sanchez@radifaxcr.com", CLAVE_PRUEBA],
     recepcion: ["maria.ceciliano@radifaxcr.com", CLAVE_PRUEBA],
 };
@@ -120,7 +125,7 @@ function crearPdf(titulo, lineas = []) {
     salida += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
     return Buffer.from(salida, "latin1");
 }
-const PDF = (texto) => crearPdf(texto, ["Este archivo se cargo con los datos de demostracion.", "Sirve para probar la descarga y la vista de documentos adjuntos.", "", "Fecha de carga: " + new Date().toLocaleDateString("es-CR")]);
+const PDF = (texto) => crearPdf(texto, ["Copia digital del documento firmado por las partes.", "Radifax S.A. - Alquiler de equipos de radiocomunicacion.", "", "Fecha de carga: " + new Date().toLocaleDateString("es-CR")]);
 
 function crearPng(ancho = 480, alto = 270) {
     const zlib = require("zlib");
@@ -182,7 +187,7 @@ const CONTRATOS = [
         clave: "atlas", empresa: "Seguridad Atlas S.A.", inicio: "2025-11-01", vence: dias(60), monto: 240000, cubre: false,
         contacto: "Karla Solano", telefono: "2290-4400", correo: "karla@seguridadatlas.example", direccion: "Pavas, San José, Zona Industrial", plantilla: "Alquiler de radios portátiles",
         series: ["SN-62001", "SN-62002", "SN-62003", "SN-62004", "SN-78005"], accesorios: [["Kenwood TK-3170", "Audífono con micrófono", 4], ["Kenwood TK-3170", "Cargador de escritorio", 2]],
-        condiciones: "Cuatro radios portátiles para oficiales de seguridad y una repetidora de enlace. Vence pronto: sirve para probar la renovación.",
+        condiciones: "Cuatro radios portátiles para oficiales de seguridad y una repetidora de enlace. Incluye mantenimiento preventivo trimestral.",
     },
     {
         clave: "tamarindo", empresa: "Hacienda Tamarindo", inicio: hace({ m: 11, d: -5 }), vence: dias(20), monto: 190, moneda: "USD", cubre: false,
@@ -194,20 +199,20 @@ const CONTRATOS = [
         clave: "clinica", empresa: "Clínica Santa Fe", inicio: "2025-01-10", vence: dias(-12), monto: 110000, cubre: false,
         contacto: "Dra. Lucía Brenes", telefono: "2282-7000", correo: "lbrenes@clinicasantafe.example", direccion: "Santa Ana, San José, frente al Hospital", plantilla: "Alquiler de radios portátiles",
         series: ["SN-62005", "SN-78004"], accesorios: [],
-        condiciones: "Contrato que ya venció: sirve para ver el estado Vencido y la renovación de un contrato vencido.",
+        condiciones: "Alquiler de radios portátiles para la temporada de cosecha. Entrega y retiro de equipos en finca.",
     },
     {
         clave: "mirador", empresa: "Restaurante El Mirador", inicio: "2025-11-05", vence: dias(25), monto: 70000, cubre: true,
         contacto: "Ana Villalobos", telefono: "2440-3030", correo: "ana@elmirador.example", direccion: "Atenas, Alajuela, carretera a Orotina", plantilla: "Alquiler de radios portátiles",
         series: ["SN-61001", "SN-61002"], accesorios: [["Motorola CP200", "Cargador de escritorio", 2], ["Motorola CP200", "Clip de cinturón", 2]],
-        condiciones: "Dos radios portátiles para el personal del restaurante. Se renueva en esta carga para mostrar el estado Renovado.",
+        condiciones: "Dos radios portátiles para el personal del restaurante, con cargadores de escritorio.",
         renovar: { nuevaFechaVencimiento: dias(390), nuevoMonto: 76000, observacion: "Renovación por un año con ajuste del 8 %." },
     },
     {
         clave: "marina", empresa: "Marina Pez Vela", inicio: "2026-03-01", vence: "2027-03-01", monto: 60000, cubre: false,
         contacto: "Daniela Rojas", telefono: "2777-0101", correo: "daniela@pezvela.example", direccion: "Quepos, Puntarenas, Marina Pez Vela", plantilla: "Alquiler de radios portátiles",
         series: ["SN-61005", "SN-61006"], accesorios: [],
-        condiciones: "Contrato que se cancela en esta carga para mostrar el estado Cancelado.",
+        condiciones: "Radios móviles para la flotilla de reparto. Cancelado por cierre de la sucursal del cliente.",
         cancelar: { motivo: "El cliente cerró la operación en la marina y devolvió los equipos.", penalizacionMonto: 30000, observaciones: "El cliente pagó la penalización en efectivo." },
     },
     {
@@ -220,7 +225,7 @@ const CONTRATOS = [
         clave: "autobuses", empresa: "Autobuses San José", inicio: dias(15), vence: dias(380), monto: 125000, cubre: false, borrador: true,
         contacto: "Fernando Quirós", telefono: "2221-5050", correo: "fquiros@autobusessj.example", direccion: "San José, Barrio México, 100 m este del Mercado", plantilla: "Alquiler de radios portátiles",
         series: ["SN-61003", "SN-61004"], accesorios: [],
-        condiciones: "Contrato en borrador, pendiente de firma: sirve para probar editar el borrador y activarlo con el documento firmado.",
+        condiciones: "Radios portátiles y repetidora para la planta de producción, pendiente de firma del representante legal.",
     },
 ];
 
@@ -937,7 +942,7 @@ async function etapaGiras() {
             }
             if (g.estado === "Cerrada") {
                 await llamar(g.tecnico, "POST", `/giras/${id}/operaciones-tecnico`, { operacion: "Regreso" });
-                await llamar("coordinador", "POST", `/giras/${id}/cerrar`, { confirmarBoletasPendientes: true, confirmarRegresosPendientes: true, observaciones: "Sin novedades" });
+                await llamar("coordinador", "POST", `/giras/${id}/cerrar`, { confirmarBoletasPendientes: true, motivoBoletasAbiertas: "Equipos quedan en taller para reparación; se entregan en la próxima visita.", confirmarRegresosPendientes: true, observaciones: "Sin novedades" });
             }
         });
     }
