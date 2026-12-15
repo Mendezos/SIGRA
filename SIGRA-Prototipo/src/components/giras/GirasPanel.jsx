@@ -526,7 +526,34 @@ export default function GirasPanel({ user, onNavigate }) {
                 {vista === "reportes" && <ReportesGiras giras={giras} onSeleccionar={abrirGira} />}
                 {vista === "auditoria" && user.role === "Administrador del sistema" && <AuditoriaGiras />}
                 {vista === "lista" && <>
-                    <div className="overflow-x-auto rounded-xl border" style={{ borderColor: COLORS.border }}>
+                    {/* En el teléfono: una tarjeta por gira, sin desplazamiento lateral. */}
+                    <ul className="md:hidden flex flex-col gap-3">
+                        {giras.length === 0 && <li className="rounded-xl px-4 py-8 text-center text-sm" style={{ border: `1px dashed ${COLORS.border}`, color: COLORS.muted }}>No hay giras registradas.</li>}
+                        {giras.slice((paginaActual - 1) * tamano, paginaActual * tamano).map(gira => <li key={gira.idGira} className="rounded-xl bg-white p-4" style={{ border: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="text-xs" style={{ color: COLORS.muted }}>GIR-{gira.idGira} · {gira.tipo === "Instalacion" ? "Instalación" : gira.tipo}</p>
+                                    <p className="text-sm font-semibold break-words">{gira.nombre}</p>
+                                </div>
+                                <div className="flex flex-col items-end gap-1">
+                                    <StatusBadge value={gira.estado} />
+                                    {gira.atrasada && <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: COLORS.red, background: COLORS.redTint }}>Atrasada</span>}
+                                </div>
+                            </div>
+                            <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
+                                <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Fecha</dt><dd>{formatearFechaAgenda(gira.fechaInicio)}</dd>
+                                <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Técnicos</dt><dd className="break-words">{gira.tecnicos || "Sin asignar"}</dd>
+                                {gira.estado === "Cerrada" && <><dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Duración</dt><dd>Real {duracionReal(gira.minutosReales)} · estimada {gira.minutosEstimadosCierre ?? "—"} min</dd></>}
+                            </dl>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <Button className="inline-flex items-center gap-1.5" onClick={() => abrirGira(gira)}><Eye size={15} /> Ver paradas</Button>
+                                {puedeConsultarResumen && gira.estado === "Cerrada" && <Button onClick={() => setGiraResumen(gira)}>Resumen</Button>}
+                                {puedeCancelar && gira.estado === "Planificada" && <Button variant="danger" onClick={() => { setMensaje(null); setGiraCancelar(gira.idGira); setMotivo(""); }}>Cancelar</Button>}
+                                {puedeCrear && gira.estado === "En curso" && <Button onClick={() => abrirCierre(gira)}>Cerrar gira</Button>}
+                            </div>
+                        </li>)}
+                    </ul>
+                    <div className="hidden md:block overflow-x-auto rounded-xl border" style={{ borderColor: COLORS.border }}>
                         <table className="w-full text-left text-sm" style={{ color: COLORS.charcoal }}>
                             <thead style={{ backgroundColor: COLORS.greenTint }}>
                                 <tr>{["Gira", "Tipo", "Fecha programada", "Técnicos", "Estado", "Acciones"].map(columna =>

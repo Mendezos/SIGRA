@@ -27,6 +27,7 @@ import {
 import ModuleView from "../components/ModuleView";
 import IndicadoresInicio from "../components/inicio/IndicadoresInicio";
 import InicioResumen from "../components/inicio/InicioResumen";
+import PaginaNoEncontrada from "../components/PaginaNoEncontrada";
 import NotificationsBell from "../components/NotificationsBell";
 import IAChatPanel from "../components/IAChatPanel";
 import BrandLogo from "../components/BrandLogo";
@@ -330,6 +331,8 @@ export default function Dashboard({
     // El módulo abierto sale de la dirección del navegador.
     const [segmento] = useRuta();
     const active = MODULES.some((module) => module.id === segmento) ? segmento : null;
+    // Una dirección que no corresponde a ningún módulo no abre el inicio en silencio: muestra "Página no encontrada".
+    const rutaInexistente = !!segmento && !active;
     const setActive = (moduleId) => irA(moduleId ? `/${moduleId}` : "/");
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notice, setNotice] = useState("");
@@ -422,6 +425,8 @@ export default function Dashboard({
                     navTarget={navTarget?.moduleId === currentModule.id ? navTarget : null}
                     onNavigate={handleNavigate}
                 />
+            ) : rutaInexistente ? (
+                <PaginaNoEncontrada ruta={window.location.pathname} onVolver={() => setActive(null)} />
             ) : (
                 <Welcome
                     user={user}

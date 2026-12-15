@@ -96,6 +96,18 @@ public class FrecuenciaFlujo : IFrecuenciaFlujo
         if (mhz is < 30 or > 3000)
             throw new ReglaNegocioException("La frecuencia debe estar entre 30 y 3000 MHz (bandas VHF y UHF).");
         frecuencia = formato.Groups[1].Value + (formato.Groups[2].Success ? "." + formato.Groups[2].Value : "") + " MHz";
+        // La frecuencia tiene que caer dentro de la banda elegida (evita datos como 450.95 MHz en la banda de 900 MHz).
+        var (minimo, maximo) = banda switch
+        {
+            "VHF" => (30m, 300m),
+            "UHF" => (300m, 1000m),
+            "700 MHz" => (698m, 806m),
+            "800 MHz" => (806m, 870m),
+            "900 MHz" => (890m, 960m),
+            _ => (30m, 3000m),
+        };
+        if (mhz < minimo || mhz > maximo)
+            throw new ReglaNegocioException($"La frecuencia {frecuencia} no corresponde a la banda {banda} ({minimo:0.#} a {maximo:0.#} MHz).");
 
         if (!potencia.Any(char.IsDigit))
             throw new ReglaNegocioException("La potencia debe indicar un valor numérico (por ejemplo 40 W).");

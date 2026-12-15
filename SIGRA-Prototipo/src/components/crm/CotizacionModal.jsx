@@ -9,6 +9,7 @@ import {
 import Modal from "../Modal";
 import StatusBadge from "../StatusBadge";
 import { actualizarCotizacion } from "../../services/cotizacionesService";
+import { formatearFechaCorta } from "../../utils/format";
 
 const COLORS = {
     green: "#2F7D28",
@@ -206,7 +207,7 @@ export function CotizacionDetalleModal({
         >
             <div className="grid gap-3 sm:grid-cols-3 mb-5">
                 <Info label="Prospecto" value={prospecto || `#${cotizacion.idProspecto}`} />
-                <Info label="Fecha" value={cotizacion.fecha} />
+                <Info label="Fecha" value={formatearFechaCorta(cotizacion.fecha, "—")} />
                 <div>
                     <p className="text-xs" style={{ color: COLORS.muted }}>Estado</p>
                     <StatusBadge value={cotizacion.estado} />

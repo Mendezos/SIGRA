@@ -27,7 +27,7 @@ export default function BrandLogo({
                 </span>
             ) : (
                 <img
-                    src="/radifax-logo.png"
+                    src="/radifax-logo.svg"
                     alt="Radifax"
                     onError={() => setImageFailed(true)}
                     className={compact ? "h-10 w-auto" : "h-16 w-auto"}

@@ -14,7 +14,8 @@ public class InicioFlujo(IInicioDA da, IAlertasDA alertas, IUsuarioDA usuarios, 
     {
         var acceso = await AccesoUsuario.ObtenerAsync(usuarios, permisos, idUsuario);
         // El técnico solo ve su propio trabajo: sus boletas y sus giras, sin datos de contratos de la empresa.
-        var tecnico = string.Equals(acceso.Rol, "Técnico", StringComparison.OrdinalIgnoreCase);
+        var tecnico = string.Compare(acceso.Rol, "Tecnico", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) == 0;
         var d = await da.ObtenerIndicadoresAsync(tecnico ? idUsuario : null);
         var pendientes = (await alertas.ListarAsync()).Alertas.Where(a => acceso.Puede(a.IdModulo)).ToList();
         return new InicioDto
