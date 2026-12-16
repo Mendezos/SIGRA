@@ -195,15 +195,15 @@ public class CrmClientesFlujo(ICrmClientesDA da, ICrmProspectosDA prospectos, IC
         var idCliente = await da.ConvertirProspectoAsync(idProspecto, dto.IdClienteExistente, producto, venta.Cantidad!.Value, venta.Monto!.Value, moneda!, venta.Fecha.Value, idUsuario);
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, "Prospecto", idProspecto, "PROSPECTO_CONVERTIDO",
-            $"{prospecto.Empresa} -> cliente CL-{idCliente:0000}{(dto.IdClienteExistente is null ? "" : " (vinculado a un cliente existente)")}. Venta inicial: {venta.Cantidad} × {producto}, {moneda} {venta.Monto:0.##}");
+            $"{prospecto.Empresa} -> cliente {await catalogos.CodigoAsync("Cliente", idCliente)}{(dto.IdClienteExistente is null ? "" : " (vinculado a un cliente existente)")}. Venta inicial: {venta.Cantidad} × {producto}, {moneda} {venta.Monto:0.##}");
 
         return new ConvertirProspectoResultadoDto
         {
             Resultado = "Convertido",
             IdCliente = idCliente,
             Mensaje = dto.IdClienteExistente is null
-                ? $"El prospecto se convirtió en el cliente CL-{idCliente:0000}. Sus contactos, cotizaciones, notas, seguimientos e interacciones pasaron al cliente."
-                : $"El prospecto se vinculó con el cliente CL-{idCliente:0000} sin crear uno nuevo. Su historial pasó a ese cliente."
+                ? $"El prospecto se convirtió en el cliente {await catalogos.CodigoAsync("Cliente", idCliente)}. Sus contactos, cotizaciones, notas, seguimientos e interacciones pasaron al cliente."
+                : $"El prospecto se vinculó con el cliente {await catalogos.CodigoAsync("Cliente", idCliente)} sin crear uno nuevo. Su historial pasó a ese cliente."
         };
     }
 

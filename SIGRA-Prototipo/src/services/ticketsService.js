@@ -10,6 +10,7 @@ export function query(values = {}) {
 export const listar = (filtro) => apiRequest(`/tickets${query(filtro)}`);
 export const resumen = () => apiRequest("/tickets/resumen");
 export const obtener = (id) => apiRequest(`/tickets/${id}`);
+export const obtenerPorNumero = (numero) => apiRequest(`/tickets/boleta/${encodeURIComponent(numero)}`);
 export const clientes = (texto) => apiRequest(`/tickets/clientes${query({ texto })}`);
 export const tecnicos = () => apiRequest("/tickets/tecnicos");
 export const configuracion = () => apiRequest("/tickets/configuracion");

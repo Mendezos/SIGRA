@@ -11,6 +11,12 @@ namespace SIGRA.DA.Repositorios;
 
 public class GirasDA(IConexionFactory factory) : IGirasDA
 {
+    public async Task<string?> CodigoAsync(int idGira)
+    {
+        using var c = factory.CrearConexion();
+        return await c.ExecuteScalarAsync<string?>("SELECT dbo.fn_CodigoGira(@IdGira)", new { IdGira = idGira });
+    }
+
     public async Task<ConfiguracionGirasDto> ConfiguracionAsync()
     {
         using var c = factory.CrearConexion();
@@ -52,7 +58,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
     {
         using var c = factory.CrearConexion();
         const string sql = """
-            SELECT a.IdAuditoria,a.IdEntidad AS IdGira,a.IdUsuario,COALESCE(u.Nombre,'Sistema') AS Usuario,
+            SELECT a.IdAuditoria,a.IdEntidad AS IdGira,dbo.fn_CodigoGira(a.IdEntidad) AS CodigoGira,a.IdUsuario,COALESCE(u.Nombre,'Sistema') AS Usuario,
                    a.Accion,DATEADD(HOUR,-6,a.Fecha) AS Fecha,a.Detalle
             FROM Auditoria a LEFT JOIN Usuario u ON u.IdUsuario=a.IdUsuario
             WHERE a.Modulo='Giras' AND a.Entidad='Gira'
@@ -69,7 +75,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
     {
         using var conexion = factory.CrearConexion();
         const string sql = """
-            SELECT g.IdGira, t.IdTicket, tg.NumeroBoleta, c.Empresa AS Cliente, t.Estado, t.FechaRecepcion
+            SELECT g.IdGira, g.Codigo AS CodigoGira, t.IdTicket, tg.NumeroBoleta, c.Empresa AS Cliente, t.Estado, t.FechaRecepcion
             FROM dbo.Gira g
             JOIN dbo.GiraTicket gt ON gt.IdGira = g.IdGira
             JOIN dbo.Ticket t ON t.IdTicket = gt.IdTicket
@@ -88,7 +94,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
     {
         using var c = factory.CrearConexion();
         const string sql = """
-            SELECT v.IdGiraVenta, v.IdGira, c.Empresa AS Cliente,
+            SELECT v.IdGiraVenta, v.IdGira, dbo.fn_CodigoGira(v.IdGira) AS CodigoGira, c.Empresa AS Cliente,
                 CONCAT(e.NumeroSerie, ' · ', m.Marca, ' ', m.Modelo) AS Equipo,
                 v.Cantidad, v.Monto, v.Estado, v.Fecha
             FROM GiraVenta v JOIN Cliente c ON c.IdCliente=v.IdCliente
@@ -153,7 +159,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         {
             await c.ExecuteAsync("sp_Gira_Cerrar", new { IdGira = idGira, IdUsuario = idUsuario,
                 dto.ConfirmarBoletasPendientes, dto.ConfirmarRegresosPendientes, dto.ExcepcionRegreso,
-                dto.Observaciones, dto.Incidentes, dto.AtencionAdicional, dto.SalidaManual, dto.RegresoManual,
+                dto.Observaciones, dto.Incidentes, dto.AtencionAdicional, dto.SalidaManual, dto.RegresoManual, dto.MotivoBoletasAbiertas,
                 Ventas = JsonSerializer.Serialize(dto.Ventas, new JsonSerializerOptions(JsonSerializerDefaults.Web)), dto.ConfirmarSinStock
             }, commandType: CommandType.StoredProcedure);
         }
@@ -365,12 +371,13 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
     {
         using var c = factory.CrearConexion();
         const string sql = """
-            SELECT g.IdGira, g.Nombre, g.Tipo, g.FechaInicio, g.Estado, g.MinutosEstimadosCierre, g.ExpressFormalizada,
+            SELECT g.IdGira, g.Codigo, g.Nombre, g.Tipo, g.FechaInicio, g.Estado, g.MinutosEstimadosCierre, g.ExpressFormalizada,
                    g.FechaSalidaReal, g.FechaRegresoReal, g.SalidaIngresadaManual, g.RegresoIngresadoManual,
-                   g.ObservacionesCierre, g.IncidentesCierre, g.AtencionAdicional, g.ExcepcionRegreso,
+                   g.ObservacionesCierre, g.IncidentesCierre, g.AtencionAdicional, g.ExcepcionRegreso, g.MotivoBoletasAbiertas,
+                   CAST(CASE WHEN g.Estado = 'Planificada' AND CONVERT(DATE, g.FechaInicio) < dbo.fn_HoyCR() THEN 1 ELSE 0 END AS BIT) AS Atrasada,
                    s.NombreSitio AS NombreSitioInstalacion, s.Latitud AS LatitudSitioInstalacion,
                    s.Longitud AS LongitudSitioInstalacion, s.PropiedadRadifax AS PropiedadRadifaxSitio,
-                   s.ReferenciaAnalisis AS ReferenciaAnalisisSitio, s.IdGiraPrevia AS IdGiraPreviaSitio,
+                   s.ReferenciaAnalisis AS ReferenciaAnalisisSitio, s.IdGiraPrevia AS IdGiraPreviaSitio, dbo.fn_CodigoGira(s.IdGiraPrevia) AS CodigoGiraPreviaSitio,
                    s.IdEquipoPrevio AS IdEquipoPrevioSitio,
                    DATEDIFF(MINUTE, g.FechaSalidaReal, g.FechaRegresoReal) AS MinutosReales,
                    (SELECT COUNT(*) FROM GiraTicket gtx JOIN Ticket t ON t.IdTicket=gtx.IdTicket
@@ -435,8 +442,10 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
     {
         using var c = factory.CrearConexion();
         const string sql = """
-            SELECT IdGira, IdEquipo, NombreGira, NombreSitio, PropiedadRadifax, FechaAntecedente
-            FROM dbo.vw_GiraInstalacionesPrevias
+            SELECT IdGira, dbo.fn_CodigoGira(IdGira) AS CodigoGira, IdEquipo,
+                   (SELECT e.NumeroSerie FROM dbo.Equipo e WHERE e.IdEquipo = v.IdEquipo) AS NumeroSerie,
+                   NombreGira, NombreSitio, PropiedadRadifax, FechaAntecedente
+            FROM dbo.vw_GiraInstalacionesPrevias v
             WHERE Latitud = @Latitud AND Longitud = @Longitud
             ORDER BY CASE WHEN IdGira IS NOT NULL THEN 0 ELSE 1 END, FechaAntecedente DESC, IdGira DESC, IdEquipo DESC
             """;

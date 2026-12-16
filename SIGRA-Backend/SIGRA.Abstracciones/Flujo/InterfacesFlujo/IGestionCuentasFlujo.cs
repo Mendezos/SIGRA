@@ -4,7 +4,8 @@ namespace SIGRA.Abstracciones.Flujo;
 
 public interface IGestionCuentasFlujo
 {
-    Task<PaginaDto<CuentaDto>> ListarAsync(FiltroCuentasDto filtro);
+    Task<PaginaDto<CuentaListadoDto>> ListarAsync(FiltroCuentasDto filtro);
+    Task<CuentaDto?> ObtenerAsync(int idUsuario);
 
     Task<int> CrearAsync(CrearCuentaDto cuenta, int idAutor);
 

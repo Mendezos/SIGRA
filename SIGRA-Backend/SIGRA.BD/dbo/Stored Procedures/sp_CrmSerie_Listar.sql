@@ -14,7 +14,7 @@ BEGIN
 
     DECLARE @TextoBuscado NVARCHAR(150) = NULLIF(LTRIM(RTRIM(@Texto)), N'');
 
-    SELECT s.IdSerie,
+    SELECT s.IdSerie, s.Codigo,
            CASE WHEN s.IdProspecto IS NOT NULL THEN 'Prospecto' ELSE 'Cliente' END AS TipoEmpresa,
            COALESCE(s.IdProspecto, s.IdCliente) AS IdEmpresa,
            COALESCE(p.Empresa, c.Empresa) AS Empresa,

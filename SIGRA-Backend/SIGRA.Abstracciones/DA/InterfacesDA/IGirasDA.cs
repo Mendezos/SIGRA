@@ -4,6 +4,7 @@ namespace SIGRA.Abstracciones.Interfaces.InterfacesDA;
 
 public interface IGirasDA
 {
+    Task<string?> CodigoAsync(int idGira);
     Task<List<OpcionGiraDto>> TecnicosAsync();
     Task<List<OpcionGiraDto>> VehiculosAsync();
     Task CrearVehiculoAsync(CrearVehiculoGiraDto vehiculo, int idUsuario);

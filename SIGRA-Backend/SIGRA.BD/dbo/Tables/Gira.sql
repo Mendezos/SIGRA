@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[Gira] (
     [IdGira]      INT           IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [Nombre]      VARCHAR (150) NOT NULL,
     [FechaInicio] DATETIME      NOT NULL,
     [FechaFin]    DATETIME      NULL,
@@ -20,6 +21,7 @@
     [IncidentesCierre] NVARCHAR (2000) NULL,
     [AtencionAdicional] NVARCHAR (2000) NULL,
     [ExcepcionRegreso] NVARCHAR (500) NULL,
+    [MotivoBoletasAbiertas] NVARCHAR (500) NULL,
     [MotivoExpress] NVARCHAR (500) NULL,
     [ExpressFormalizada] BIT CONSTRAINT [DF_Gira_ExpressFormalizada] DEFAULT (0) NOT NULL,
     CONSTRAINT [PK_Gira] PRIMARY KEY CLUSTERED ([IdGira] ASC),

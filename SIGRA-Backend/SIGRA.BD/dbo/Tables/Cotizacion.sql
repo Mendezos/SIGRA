@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[Cotizacion] (
     [IdCotizacion]        INT             IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [IdProspecto]         INT             NULL,
     [Fecha]               DATE            CONSTRAINT [DF_Cotizacion_Fecha] DEFAULT (CONVERT([date],getdate())) NOT NULL,
     [Monto]               DECIMAL (12, 2) NOT NULL,

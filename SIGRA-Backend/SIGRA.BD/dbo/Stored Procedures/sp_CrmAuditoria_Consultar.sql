@@ -1,9 +1,10 @@
 -- CRMGPSC-026: historial de cambios del CRM (prospectos, clientes, contactos, notas, interacciones y seguimientos) para el administrador.
--- Filtros opcionales: entidad, identificador del registro, autor, acción, empresa (texto), vendedor responsable y rango de fechas.
+-- Filtros opcionales: entidad, código del registro, autor, acción, empresa (texto), vendedor responsable y rango de fechas.
 -- Devuelve dos conjuntos: los datos de la paginación y la página de eventos (el más reciente primero).
 CREATE PROCEDURE [dbo].[sp_CrmAuditoria_Consultar]
     @Entidad      VARCHAR(100) = NULL,
     @IdEntidad    INT          = NULL,
+    @CodigoEntidad VARCHAR(20) = NULL,
     @IdAutor      INT          = NULL,
     @Accion       VARCHAR(50)  = NULL,
     @Empresa      VARCHAR(150) = NULL,
@@ -26,6 +27,7 @@ BEGIN
     FROM dbo.vw_CrmAuditoria v
     WHERE (@Entidad IS NULL OR v.Entidad = @Entidad)
       AND (@IdEntidad IS NULL OR v.IdEntidad = @IdEntidad)
+      AND (@CodigoEntidad IS NULL OR dbo.fn_CodigoEntidadCrm(v.Entidad, v.IdEntidad) = @CodigoEntidad)
       AND (@IdAutor IS NULL OR v.IdAutor = @IdAutor)
       AND (@Accion IS NULL OR v.Accion = @Accion)
       AND (@Empresa IS NULL OR v.Empresa LIKE '%' + @Empresa + '%')
@@ -39,7 +41,7 @@ BEGIN
 
     SELECT @Total AS Total, @Pagina AS Pagina, @TamanoPagina AS TamanoPagina;
 
-    SELECT IdAuditoria, Entidad, IdEntidad, Accion, Detalle, IdAutor, Autor, Fecha, Empresa, Vendedor
+    SELECT IdAuditoria, Entidad, IdEntidad, dbo.fn_CodigoEntidadCrm(Entidad, IdEntidad) AS CodigoEntidad, Accion, Detalle, IdAutor, Autor, Fecha, Empresa, Vendedor
     FROM #Eventos
     ORDER BY Fecha DESC, IdAuditoria DESC
     OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;

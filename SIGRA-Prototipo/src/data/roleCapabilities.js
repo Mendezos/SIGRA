@@ -158,7 +158,6 @@ export const ROLE_CAPABILITIES = {
             "alquiler",
             "dashboard",
             "contratos",
-            "giras",
             "crm",
             "clientes",
             "frecuencias",

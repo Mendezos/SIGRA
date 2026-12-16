@@ -53,7 +53,7 @@ export default function CancelarContratoModal({ detalle, onClose, onSaved }) {
             onClose={onClose}
             icon={Ban}
             tone="danger"
-            title={`Cancelar contrato ${api.codigoContrato(contrato.idContrato)}`}
+            title={`Cancelar contrato ${contrato.codigo}`}
             subtitle={contrato.empresa}
             width="max-w-xl"
             footer={

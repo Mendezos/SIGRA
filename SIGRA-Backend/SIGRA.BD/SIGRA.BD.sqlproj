@@ -163,6 +163,7 @@
   <ItemGroup>
     <Build Include="dbo\Views\vw_CuentaDetalle.sql" />
     <Build Include="dbo\Stored Procedures\sp_Cuenta_Listar.sql" />
+    <Build Include="dbo\Stored Procedures\sp_Cuenta_Obtener.sql" />
     <Build Include="dbo\Stored Procedures\sp_Cuenta_Roles.sql" />
     <Build Include="dbo\Stored Procedures\sp_Cuenta_Guardar.sql" />
     <Build Include="dbo\Stored Procedures\sp_Auditoria_Consultar.sql" />
@@ -396,6 +397,17 @@
     <Build Include="dbo\Stored Procedures\sp_CrmAuditoria_Detalle.sql" />
     <Build Include="dbo\Views\vw_CrmAuditoria.sql" />
     <Build Include="dbo\Functions\fn_HoyCR.sql" />
+    <Build Include="dbo\Functions\fn_ContratoEstado.sql" />
+    <Build Include="dbo\Functions\fn_ContratoVigente.sql" />
+    <Build Include="dbo\Functions\fn_CodigoContrato.sql" />
+    <Build Include="dbo\Functions\fn_CodigoEntidadCrm.sql" />
+    <Build Include="dbo\Functions\fn_CodigoGira.sql" />
+    <Build Include="dbo\Functions\fn_CodigoSolicitud.sql" />
+    <Build Include="dbo\Functions\fn_CodigoCliente.sql" />
+    <Build Include="dbo\Functions\fn_CodigoProspecto.sql" />
+    <Build Include="dbo\Functions\fn_CodigoContacto.sql" />
+    <Build Include="dbo\Functions\fn_CodigoCotizacion.sql" />
+    <Build Include="dbo\Functions\fn_CodigoPlantilla.sql" />
     <Build Include="dbo\Stored Procedures\sp_Dashboard_Inventario.sql" />
     <Build Include="dbo\Stored Procedures\sp_Dashboard_Taller.sql" />
     <Build Include="dbo\Tables\AlertaAtencion.sql" />

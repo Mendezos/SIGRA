@@ -44,25 +44,15 @@ BEGIN
     -- Primer conjunto de resultados: datos de la paginación.
     SELECT @Total AS Total, @Pagina AS Pagina, @TamanoPagina AS TamanoPagina;
 
-    -- Segundo conjunto: la página solicitada con todos los campos.
+    -- Segundo conjunto: la página solicitada, sin datos personales (esos salen en sp_Cuenta_Obtener).
     SELECT
         v.IdUsuario,
         v.Nombre,
         v.Correo,
-        v.Cedula,
-        v.FechaNacimiento,
-        v.Telefono,
-        v.Direccion,
-        v.EstadoCivil,
-        v.GradoAcademico,
-        v.Salario,
         v.IdRol,
         v.Rol,
         v.Activo,
         v.Bloqueada,
-        u.IntentosFallidos,
-        u.BloqueadoHasta,
-        v.FechaCreacion,
         v.UltimoAcceso,
         -- Otra cuenta con el mismo nombre o el mismo teléfono: puede ser un registro repetido.
         (SELECT TOP 1 CASE WHEN o.Nombre COLLATE Latin1_General_100_CI_AI = u.Nombre THEN N'Mismo nombre que ' ELSE N'Mismo teléfono que ' END + o.Correo

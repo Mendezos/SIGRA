@@ -35,7 +35,7 @@ export default function CancelarSolicitudModal({ solicitud: s, onClose, onCancel
             onClose={onClose}
             icon={AlertTriangle}
             tone="danger"
-            title={`Cancelar solicitud ${api.codigoSolicitud(s.idSolicitud)}`}
+            title={`Cancelar solicitud ${s.codigo}`}
             subtitle={`${s.empresa} · ${s.frecuencia} · repetidora ${s.numeroSerie}`}
             width="max-w-lg"
             footer={

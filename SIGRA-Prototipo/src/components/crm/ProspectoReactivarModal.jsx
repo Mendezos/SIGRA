@@ -84,7 +84,7 @@ export default function ProspectoReactivarModal({ prospecto, onClose, onHecho })
             open
             onClose={onClose}
             icon={RotateCcw}
-            title={`Reactivar prospecto ${api.codigoProspecto(prospecto.idProspecto)}`}
+            title={`Reactivar prospecto ${prospecto.codigo}`}
             subtitle={prospecto.empresa}
             footer={
                 <div className="flex justify-end gap-3">

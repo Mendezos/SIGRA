@@ -9,7 +9,6 @@ function query(params) {
     return text ? `?${text}` : "";
 }
 
-export const codigoPlantilla = (id) => `PL-${String(id).padStart(3, "0")}`;
 
 // Plantillas de contrato (GCFS-001 a 004)
 export const listarPlantillas = (filtro = {}) => apiRequest(`/contratos/plantillas${query(filtro)}`);

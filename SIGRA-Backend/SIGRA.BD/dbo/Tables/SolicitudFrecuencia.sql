@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[SolicitudFrecuencia] (
     [IdSolicitud]       INT           IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [IdCliente]         INT           NOT NULL,
     [IdEquipo]          INT           NOT NULL,
     [IdUsuario]         INT           NOT NULL,

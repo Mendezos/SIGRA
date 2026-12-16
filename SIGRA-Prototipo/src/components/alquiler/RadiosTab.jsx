@@ -104,7 +104,7 @@ function FichaRadioModal({ radio, canRegistrar, cambiarBateria = false, onClose,
                 items={[
                     { icon: Radio, label: "Modelo", value: `${radio.marca} ${radio.modelo}` },
                     { icon: Tag, label: "Categoría", value: radio.categoria },
-                    { icon: Building2, label: "Contrato asociado", value: `${api.codigoContrato(radio.idContrato)} · ${radio.empresa}`, wide: true },
+                    { icon: Building2, label: "Contrato asociado", value: `${radio.codigoContrato} · ${radio.empresa}`, wide: true },
                     { icon: CalendarPlus, label: "Fecha de asignación", value: fechaCorta(radio.fechaAsignacion) },
                     { icon: MapPin, label: "Ubicación", value: radio.ubicacion },
                 ]}
@@ -210,7 +210,7 @@ export default function RadiosTab({ canAsignar, abrirId, onAbierto }) {
                 id: r.idEquipo,
                 serie: r.numeroSerie,
                 modelo: `${r.marca} ${r.modelo}`,
-                contrato: api.codigoContrato(r.idContrato),
+                contrato: r.codigoContrato,
                 empresa: r.empresa,
                 asignado: fechaCorta(r.fechaAsignacion),
                 bateria: r.estadoBateria === "Sin batería" ? "Sin batería registrada" : r.estadoBateria,

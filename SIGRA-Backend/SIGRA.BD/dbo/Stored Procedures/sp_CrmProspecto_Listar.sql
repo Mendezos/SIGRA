@@ -13,7 +13,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT p.IdProspecto, p.Empresa,
+    SELECT p.IdProspecto, p.Codigo, p.Empresa,
            ISNULL(pr.Nombre, p.Contacto) AS Contacto,
            p.Correo, p.Telefono, p.Estado, p.Sector, p.Direccion, p.TamanoFlota, p.Fuente,
            p.IdVendedor, v.Nombre AS Vendedor, CAST(ISNULL(v.Activo, 0) AS BIT) AS VendedorActivo,

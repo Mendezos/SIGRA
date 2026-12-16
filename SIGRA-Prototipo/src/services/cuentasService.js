@@ -14,6 +14,8 @@ function aQuery(filtros) {
 
 // Devuelve { items, total, pagina, tamanoPagina }.
 export const listarCuentas = (filtros = {}) => apiRequest(`/cuentas?${aQuery(filtros)}`);
+// Datos personales de una sola cuenta (el listado no los trae).
+export const obtenerCuenta = (idUsuario) => apiRequest(`/cuentas/${idUsuario}`);
 export const listarRoles = () => apiRequest("/cuentas/roles");
 export const obtenerResumen = () => apiRequest("/cuentas/resumen");
 export const listarOpcionesCuentas = () => apiRequest("/cuentas/opciones");

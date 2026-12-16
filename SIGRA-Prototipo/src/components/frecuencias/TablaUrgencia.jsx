@@ -11,6 +11,19 @@ const FILTROS = ["", "Vencida", "Por renovar", "En renovación", "En solicitud",
 
 const dias = (vence) => Math.round((new Date(`${vence.slice(0, 10)}T00:00:00`) - new Date(`${hoyISO()}T00:00:00`)) / 86400000);
 
+// Tiempo que falta en años y meses de calendario (del 15/12/2026 al 12/12/2031 son 4 años y 11 meses, no "4 años").
+function aniosYMeses(desde, hasta) {
+    const [a1, m1, d1] = desde.split("-").map(Number);
+    const [a2, m2, d2] = hasta.split("-").map(Number);
+    let meses = (a2 - a1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+    const anios = Math.floor(meses / 12);
+    meses %= 12;
+    const partes = [];
+    if (anios > 0) partes.push(`${anios} ${anios === 1 ? "año" : "años"}`);
+    if (meses > 0) partes.push(`${meses} ${meses === 1 ? "mes" : "meses"}`);
+    return partes.join(" y ") || "menos de un mes";
+}
+
 function tiempoRestante(s) {
     if (s.estado === "Vencida") return "Sin renovar";
     if (s.estado === "Renovada" || s.estado === "Cancelada") return "—";
@@ -18,8 +31,8 @@ function tiempoRestante(s) {
     const d = dias(s.fechaVencimiento);
     if (d < 0) return `Venció hace ${-d} días`;
     if (d === 0) return "Vence hoy";
-    if (d > 365) { const anios = Math.floor(d / 365); return `${anios} ${anios === 1 ? "año" : "años"}`; }
-    return `${d} ${d === 1 ? "día" : "días"}`;
+    if (d > 60) return `Faltan ${aniosYMeses(hoyISO(), s.fechaVencimiento.slice(0, 10))}`;
+    return `Faltan ${d} ${d === 1 ? "día" : "días"}`;
 }
 
 export function FiltrosPorEstado({ todas, estado, onElegir }) {
@@ -48,7 +61,29 @@ export default function TablaUrgencia({ solicitudes, cargando, mensajeVacio, onV
 
     return (
         <>
-            <div className="overflow-x-auto rounded-xl" style={{ border: `1px solid ${COLORS.border}` }}>
+            {/* En el teléfono: una tarjeta por solicitud, sin desplazamiento lateral. */}
+            <ul className="md:hidden flex flex-col gap-3">
+                {visibles.length === 0 && <li className="rounded-xl px-4 py-8 text-center text-sm" style={{ border: `1px dashed ${COLORS.border}`, color: COLORS.muted }}>{cargando ? "Cargando..." : mensajeVacio}</li>}
+                {visibles.map((s) => (
+                    <li key={s.idSolicitud} className="rounded-xl bg-white p-4" style={{ border: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs" style={{ color: COLORS.muted }}>{s.codigo}</p>
+                                <p className="text-sm break-words" style={{ fontWeight: 600 }}>{s.empresa}</p>
+                            </div>
+                            <StatusBadge value={s.estado} />
+                        </div>
+                        <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
+                            <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Frecuencia</dt><dd>{api.textoFrecuencia(s.frecuencia)}{s.banda ? ` · banda ${s.banda}` : ""}</dd>
+                            <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Repetidora</dt><dd className="break-words">{s.numeroSerie}</dd>
+                            <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Vence</dt><dd>{s.fechaVencimiento ? fechaCorta(`${s.fechaVencimiento.slice(0, 10)}T00:00:00`) : "—"}</dd>
+                            <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Tiempo</dt><dd style={{ fontWeight: 600 }}>{tiempoRestante(s)}</dd>
+                        </dl>
+                        <Button className="mt-3 w-full" onClick={() => onVer(s)} aria-label={`Ver detalle de ${s.codigo}`}>Ver detalle</Button>
+                    </li>
+                ))}
+            </ul>
+            <div className="hidden md:block overflow-x-auto rounded-xl" style={{ border: `1px solid ${COLORS.border}` }}>
                 <table className="w-full text-sm min-w-[760px]">
                     <caption className="sr-only">Solicitudes de frecuencia ordenadas por urgencia</caption>
                     <thead>
@@ -61,13 +96,13 @@ export default function TablaUrgencia({ solicitudes, cargando, mensajeVacio, onV
                         {visibles.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center" style={{ color: COLORS.muted }}>{cargando ? "Cargando..." : mensajeVacio}</td></tr>}
                         {visibles.map((s) => (
                             <tr key={s.idSolicitud} style={{ borderTop: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
-                                <td className="px-4 py-3 whitespace-nowrap" style={{ fontWeight: 600 }}>{api.codigoSolicitud(s.idSolicitud)}</td>
+                                <td className="px-4 py-3 whitespace-nowrap" style={{ fontWeight: 600 }}>{s.codigo}</td>
                                 <td className="px-4 py-3">{s.empresa}<span className="block text-xs" style={{ color: COLORS.muted }}>Repetidora {s.numeroSerie} · {s.vendedor}</span></td>
-                                <td className="px-4 py-3 whitespace-nowrap">{s.frecuencia ? `${s.frecuencia} ${s.banda ?? ""}` : "—"}</td>
+                                <td className="px-4 py-3 whitespace-nowrap">{api.textoFrecuencia(s.frecuencia)}{s.banda && <span className="block text-xs" style={{ color: COLORS.muted }}>Banda {s.banda}</span>}</td>
                                 <td className="px-4 py-3"><StatusBadge value={s.estado} /></td>
                                 <td className="px-4 py-3 whitespace-nowrap">{s.fechaVencimiento ? fechaCorta(`${s.fechaVencimiento.slice(0, 10)}T00:00:00`) : "—"}</td>
                                 <td className="px-4 py-3 whitespace-nowrap" style={{ fontWeight: 600 }}>{tiempoRestante(s)}</td>
-                                <td className="px-4 py-3 text-right"><Button className="whitespace-nowrap" onClick={() => onVer(s)} aria-label={`Ver detalle de ${api.codigoSolicitud(s.idSolicitud)}`}>Ver detalle</Button></td>
+                                <td className="px-4 py-3 text-right"><Button className="whitespace-nowrap" onClick={() => onVer(s)} aria-label={`Ver detalle de ${s.codigo}`}>Ver detalle</Button></td>
                             </tr>
                         ))}
                     </tbody>

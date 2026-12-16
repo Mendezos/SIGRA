@@ -42,7 +42,7 @@ export default function AuditoriaSolicitudModal({ solicitud: s, onClose }) {
         <Modal
             open
             onClose={onClose}
-            title={`Auditoría · ${api.codigoSolicitud(s.idSolicitud)}`}
+            title={`Auditoría · ${s.codigo}`}
             subtitle={`${s.empresa} · ${s.frecuencia} · repetidora ${s.numeroSerie}`}
             width="max-w-3xl"
             footer={

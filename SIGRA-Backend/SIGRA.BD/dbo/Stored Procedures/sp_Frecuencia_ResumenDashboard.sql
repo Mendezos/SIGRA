@@ -12,7 +12,7 @@ BEGIN
             WHERE a.Tipo = 'Final' AND s.Estado = 'Por renovar') AS Urgentes;
 
     -- Frecuencias en alerta final (urgentes) que siguen sin renovarse: se resaltan en el dashboard.
-    SELECT a.IdAlerta, a.IdSolicitud, c.Empresa, e.NumeroSerie, s.Frecuencia, a.FechaVencimiento,
+    SELECT a.IdAlerta, a.IdSolicitud, s.Codigo AS CodigoSolicitud, c.Empresa, e.NumeroSerie, s.Frecuencia, a.FechaVencimiento,
            DATEDIFF(DAY, dbo.fn_HoyCR(), a.FechaVencimiento) AS DiasRestantes,
            v.Nombre AS Vendedor, a.Atendida
     FROM AlertaFrecuencia a

@@ -28,7 +28,7 @@ public class RegistrarNotaDto
 public class InteraccionRegistradaDto
 {
     public int IdInteraccion { get; set; }
-    public string Codigo => $"IN-{IdInteraccion:0000}";
+    public string Codigo { get; set; } = string.Empty;
     public string TipoEmpresa { get; set; } = string.Empty;
     public int IdEmpresa { get; set; }
     public string Empresa { get; set; } = string.Empty;
@@ -48,7 +48,7 @@ public class InteraccionRegistradaDto
 public class NotaRegistradaDto
 {
     public int IdNota { get; set; }
-    public string Codigo => $"NT-{IdNota:0000}";
+    public string Codigo { get; set; } = string.Empty;
     public string TipoEmpresa { get; set; } = string.Empty;
     public int IdEmpresa { get; set; }
     public string Empresa { get; set; } = string.Empty;
@@ -64,7 +64,7 @@ public class NotaRegistradaDto
 public class CrmCotizacionEmpresaDto
 {
     public int IdCotizacion { get; set; }
-    public string Codigo => $"COT-{IdCotizacion:0000}";
+    public string Codigo { get; set; } = string.Empty;
     public DateTime Fecha { get; set; }
     public decimal Monto { get; set; }
     public string Moneda { get; set; } = "CRC";
@@ -80,12 +80,7 @@ public class HistorialMovimientoDto
 
     public string TipoMovimiento { get; set; } = string.Empty;     // Interacción | Nota | Cotización
     public int IdMovimiento { get; set; }
-    public string Codigo => TipoMovimiento switch
-    {
-        MovimientoInteraccion => $"IN-{IdMovimiento:0000}",
-        MovimientoNota => $"NT-{IdMovimiento:0000}",
-        _ => $"COT-{IdMovimiento:0000}"
-    };
+    public string Codigo { get; set; } = string.Empty;
     public string Tipo { get; set; } = string.Empty;               // Llamada, Visita... | Nota | Cotización
     public DateTime Fecha { get; set; }
     public int? IdContactoEmpresa { get; set; }

@@ -107,7 +107,7 @@ BEGIN
 
     COMMIT TRANSACTION;
 
-    SELECT i.IdInteraccion,
+    SELECT i.IdInteraccion, i.Codigo,
            @TipoEmpresa AS TipoEmpresa,
            @IdEmpresa AS IdEmpresa,
            COALESCE(p.Empresa, c.Empresa) AS Empresa,

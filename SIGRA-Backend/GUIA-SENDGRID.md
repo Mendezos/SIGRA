@@ -60,7 +60,7 @@ Cree `SIGRA-Backend/SIGRA.API/appsettings.Local.json` (no se sube a git) con:
 
 ## 5. Probar
 1. Entre al sitio y pulse **Olvidé mi contraseña**.
-2. Escriba `maye.43books@gmail.com`, `sergiojoel50@hotmail.com` o `jaredjosue888@gmail.com` (cuentas de desarrollo).
+2. Escriba el correo de una cuenta temporal que haya creado en Usuarios con un buzón al que tenga acceso (desactívela al terminar la prueba).
 3. Revise la bandeja **y la carpeta de spam**. El correo trae el enlace para crear una contraseña nueva.
 4. Segunda prueba: entre como administrador o gerente, cambie la contraseña de otra cuenta y revise que llegue el aviso (no incluye la contraseña).
 

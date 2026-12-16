@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Paginacion } from "../ui";
+import { Notice, Paginacion } from "../ui";
+import { formatearFechaCorta } from "../../utils/format";
 import {
     AlertCircle,
     Eye,
@@ -87,7 +88,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
 
     const cotizacionesVisibles = cotizaciones.filter((cotizacion) => {
         const texto = busqueda.trim().toLowerCase();
-        const prospecto = prospectos.find((p) => p.id === cotizacion.idProspecto)?.nombre ?? `Prospecto #${cotizacion.idProspecto}`;
+        const prospecto = prospectos.find((p) => p.id === cotizacion.idProspecto)?.nombre ?? "Prospecto no disponible";
         return !texto || [cotizacion.idCotizacion, prospecto, cotizacion.fecha, cotizacion.estado]
             .some((valor) => String(valor ?? "").toLowerCase().includes(texto));
     });
@@ -172,7 +173,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
             )
         );
         cerrarModal();
-        setMensaje(`Cotización #${actualizada.idCotizacion} actualizada correctamente.`);
+        setMensaje(`Cotización ${actualizada.codigo} actualizada correctamente.`);
     }
 
     async function cambiarEstado(estado) {
@@ -213,8 +214,8 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
             );
             setMensaje(
                 confirmacion.tipo === "estado"
-                    ? `Cotización COT-${actualizada.idCotizacion}: estado ${actualizada.estado}.`
-                    : `Cotización COT-${actualizada.idCotizacion} desactivada.`
+                    ? `Cotización ${actualizada.codigo}: estado ${actualizada.estado}.`
+                    : `Cotización ${actualizada.codigo} desactivada.`
             );
             setConfirmacion(null);
         } catch (excepcion) {
@@ -270,7 +271,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
             setIdProspecto("");
             setFecha(fechaHoy());
             setLineas([nuevaLinea()]);
-            setMensaje(`Cotización #${creada.idCotizacion} registrada como borrador.`);
+            setMensaje(`Cotización ${creada.codigo} registrada correctamente como borrador.`);
             setRegistrarAbierto(false);
         } catch (excepcion) {
             setError(
@@ -294,13 +295,15 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                 </div>
                 {puedeCrear && (<button
                     type="button"
-                    onClick={() => setRegistrarAbierto(true)}
+                    onClick={() => { setMensaje(""); setError(""); setRegistrarAbierto(true); }}
                     className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap"
                     style={{ backgroundColor: COLORS.green }}
                 >
                     <Plus size={16} /> Registrar cotización
                 </button>)}
             </div>
+            {mensaje && !registrarAbierto && <Notice>{mensaje}</Notice>}
+            {error && !registrarAbierto && <Notice tone="error">{error}</Notice>}
             {registrarAbierto && <Modal
                 open
                 onClose={() => setRegistrarAbierto(false)}
@@ -326,16 +329,13 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                     </span>
                 </div>
 
-                {(error || mensaje) && (
+                {error && (
                     <div
-                        role={error ? "alert" : "status"}
+                        role="alert"
                         className="mb-4 rounded-lg px-3 py-2 text-sm"
-                        style={{
-                            backgroundColor: error ? COLORS.redTint : "white",
-                            color: error ? COLORS.red : COLORS.charcoal,
-                        }}
+                        style={{ backgroundColor: COLORS.redTint, color: COLORS.red }}
                     >
-                        {error || mensaje}
+                        {error}
                     </div>
                 )}
 
@@ -479,14 +479,7 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
 
             <section>
                 <div className="flex items-center justify-between mb-3">
-                    <div>
-                        <h2 className="text-lg font-semibold" style={{ color: COLORS.charcoal }}>
-                            Cotizaciones registradas
-                        </h2>
-                        <p className="text-sm" style={{ color: COLORS.muted }}>
-                            Datos obtenidos del servicio de cotizaciones.
-                        </p>
-                    </div>
+                    <p className="text-xs" style={{ color: COLORS.muted }}>{cotizacionesVisibles.length} registro(s)</p>
                     {cargando && <LoaderCircle size={20} className="animate-spin" style={{ color: COLORS.green }} />}
                 </div>
                 <input
@@ -519,12 +512,12 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                             <tbody>
                                 {paginaActual.map((cotizacion) => (
                                     <tr key={cotizacion.idCotizacion} style={{ borderTop: `1px solid ${COLORS.border}` }}>
-                                        <td className="px-4 py-3 font-medium">COT-{cotizacion.idCotizacion}</td>
+                                        <td className="px-4 py-3 font-medium">{cotizacion.codigo}</td>
                                         <td className="px-4 py-3">
                                             {prospectos.find((p) => p.id === cotizacion.idProspecto)?.nombre ??
-                                                `Prospecto #${cotizacion.idProspecto}`}
+                                                "Prospecto no disponible"}
                                         </td>
-                                        <td className="px-4 py-3">{cotizacion.fecha}</td>
+                                        <td className="px-4 py-3 whitespace-nowrap">{formatearFechaCorta(cotizacion.fecha)}</td>
                                         <td className="px-4 py-3">
                                             <StatusBadge value={cotizacion.estado} />
                                         </td>
@@ -617,8 +610,8 @@ export default function CotizacionesPanel({ puedeCrear = false, puedeEditar = fa
                 }
                 message={
                     confirmacion?.tipo === "desactivar"
-                        ? `La cotización COT-${confirmacion?.cotizacion?.idCotizacion} está anulada. Se conservará el registro, pero dejará de estar activa. ¿Desea continuar?`
-                        : `¿Desea cambiar la cotización COT-${confirmacion?.cotizacion?.idCotizacion} de ${confirmacion?.cotizacion?.estado} a ${confirmacion?.estado}?`
+                        ? `La cotización ${confirmacion?.cotizacion?.codigo} está anulada. Se conservará el registro, pero dejará de estar activa. ¿Desea continuar?`
+                        : `¿Desea cambiar la cotización ${confirmacion?.cotizacion?.codigo} de ${confirmacion?.cotizacion?.estado} a ${confirmacion?.estado}?`
                 }
                 confirmLabel={
                     confirmacion?.tipo === "desactivar"

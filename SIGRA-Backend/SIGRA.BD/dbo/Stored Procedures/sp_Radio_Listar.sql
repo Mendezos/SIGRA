@@ -9,7 +9,7 @@ BEGIN
     SELECT x.*
     FROM (
         SELECT e.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo, cat.Nombre AS Categoria, e.Estado, e.Ubicacion,
-               ce.IdContrato, cl.Empresa, ce.FechaAsignacion,
+               ce.IdContrato, ct.Codigo AS CodigoContrato, cl.Empresa, ce.FechaAsignacion,
                b.FechaCambio AS UltimoCambioBateria, b.NumeroSerieBateria,
                CASE WHEN b.FechaCambio IS NULL THEN N'Sin batería'
                     WHEN DATEADD(MONTH, 12, b.FechaCambio) <= dbo.fn_HoyCR() THEN 'Vencida'

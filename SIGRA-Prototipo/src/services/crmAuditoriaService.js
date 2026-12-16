@@ -19,7 +19,7 @@ export const nombreAccion = (accion) => {
     return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
 
-export const FILTROS_AUDITORIA_VACIOS = { entidad: "", idEntidad: "", idAutor: "", accion: "", empresa: "", idVendedor: "", desde: "", hasta: "" };
+export const FILTROS_AUDITORIA_VACIOS = { entidad: "", codigoEntidad: "", idAutor: "", accion: "", empresa: "", idVendedor: "", desde: "", hasta: "" };
 
 function query(params) {
     const usp = new URLSearchParams();

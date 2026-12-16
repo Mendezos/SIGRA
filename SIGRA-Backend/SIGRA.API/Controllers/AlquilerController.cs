@@ -68,13 +68,41 @@ public class AlquilerController : ControllerBase
     public async Task<ActionResult<List<EquipoDisponibleDto>>> EquiposDisponibles() =>
         Ok(await _flujo.ListarEquiposParaContratoAsync());
 
+    private bool EsTecnico => User.TieneRol("Tecnico");
+
+    // Cada rol recibe solo lo suyo: el vendedor, su cartera; el técnico, los contratos de los clientes que atiende
+    // y sin datos comerciales. Gerente y administrador ven todo.
     [HttpGet("contratos")]
-    public async Task<ActionResult<List<ContratoDto>>> Contratos([FromQuery] FiltroContratosDto filtro) =>
-        Ok(await _flujo.ListarContratosAsync(filtro));
+    public async Task<IActionResult> Contratos([FromQuery] FiltroContratosDto filtro)
+    {
+        filtro.IdTecnico = null;
+        if (User.TieneRol(RolVendedor)) filtro.IdVendedor = User.ObtenerIdUsuario();
+        if (!EsTecnico) return Ok(await _flujo.ListarContratosAsync(filtro));
+
+        filtro.IdTecnico = User.ObtenerIdUsuario();
+        var contratos = await _flujo.ListarContratosAsync(filtro);
+        return Ok(contratos.Select(ContratoOperativoDto.De));
+    }
 
     [HttpGet("contratos/{idContrato:int}")]
-    public async Task<ActionResult<DetalleContratoDto>> Contrato(int idContrato) =>
-        Ok(await _flujo.ObtenerContratoAsync(idContrato));
+    public async Task<IActionResult> Contrato(int idContrato)
+    {
+        if (!await PuedeVerContratoAsync(idContrato))
+            return StatusCode(403, new { mensaje = "No tiene acceso a este contrato." });
+
+        var detalle = await _flujo.ObtenerContratoAsync(idContrato);
+        if (!EsTecnico) return Ok(detalle);
+        return Ok(new { contrato = ContratoOperativoDto.De(detalle.Contrato), equipos = detalle.Equipos, accesorios = detalle.Accesorios });
+    }
+
+    private async Task<bool> PuedeVerContratoAsync(int idContrato)
+    {
+        if (User.TieneRol(RolVendedor))
+            return (await _flujo.ListarContratosAsync(new FiltroContratosDto { IdVendedor = User.ObtenerIdUsuario() })).Any(c => c.IdContrato == idContrato);
+        if (EsTecnico)
+            return (await _flujo.ListarContratosAsync(new FiltroContratosDto { IdTecnico = User.ObtenerIdUsuario() })).Any(c => c.IdContrato == idContrato);
+        return true;
+    }
 
     [HttpPost("contratos")]
     [RolesPermitidos(RolesContactos)]
@@ -112,6 +140,9 @@ public class AlquilerController : ControllerBase
     [HttpGet("contratos/{idContrato:int}/documentos/{idDocumento:int}")]
     public async Task<IActionResult> DescargarDocumento(int idContrato, int idDocumento)
     {
+        // El documento firmado lleva montos y cláusulas: el técnico no lo descarga, y el vendedor solo los de su cartera.
+        if (EsTecnico || !await PuedeVerContratoAsync(idContrato))
+            return StatusCode(403, new { mensaje = "No tiene acceso a este documento." });
         var archivo = await _flujo.ObtenerDocumentoContratoAsync(idContrato, idDocumento);
         return File(archivo.Contenido, "application/pdf", archivo.Nombre);
     }

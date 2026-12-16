@@ -4,7 +4,8 @@ namespace SIGRA.Abstracciones.Interfaces.InterfacesDA;
 
 public interface IGestionCuentasDA
 {
-    Task<PaginaDto<CuentaDto>> ListarAsync(FiltroCuentasDto filtro);
+    Task<PaginaDto<CuentaListadoDto>> ListarAsync(FiltroCuentasDto filtro);
+    Task<CuentaDto?> ObtenerAsync(int idUsuario);
     Task<int> GuardarAsync(CambioCuenta cambio);
     Task<List<RolCuentaDto>> RolesAsync();
     Task<PaginaDto<RegistroAuditoriaDto>> AuditoriaAsync(FiltroAuditoriaDto filtro);

@@ -1,3 +1,4 @@
+import { nombreTipoGira } from "./tiposGira";
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { Button, FieldLabel } from "../ui";
@@ -105,7 +106,7 @@ export default function CalendarioGiras({ giras, tecnicos, onSeleccionar }) {
                                     opacity: tecnico && !idsTecnicos(g).includes(tecnico) ? 0.55 : 1,
                                 }}>
                                 <span className="block font-semibold">{g.fechaInicio.slice(11, 16)} · {g.nombre}</span>
-                                <span className="block">{g.tipo === "Instalacion" ? "Instalación" : g.tipo}{g.tecnicos ? " · " + g.tecnicos : ""}</span>
+                                <span className="block">{nombreTipoGira(g.tipo)}{g.tecnicos ? " · " + g.tecnicos : ""}</span>
                             </button>)}
                         </div>;
                     })}

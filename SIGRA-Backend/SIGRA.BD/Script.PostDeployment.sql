@@ -102,7 +102,6 @@ VALUES
     (N'Vendedor / Ejecutivo de cuenta', 3, 1, 1, 1, 0),
     (N'Vendedor / Ejecutivo de cuenta', 5, 1, 0, 0, 0),
     (N'Vendedor / Ejecutivo de cuenta', 7, 1, 1, 1, 0),
-    (N'Vendedor / Ejecutivo de cuenta', 8, 1, 0, 0, 0),
     (N'Vendedor / Ejecutivo de cuenta', 9, 1, 1, 1, 1),
     (N'Vendedor / Ejecutivo de cuenta', 10, 1, 1, 1, 0),
     (N'Vendedor / Ejecutivo de cuenta', 11, 1, 1, 1, 0);
@@ -125,9 +124,8 @@ BEGIN
         (30, 5, 8, 15, 30, NULL, 1);
 END
 
--- 5) Cuentas de prueba (una por persona del equipo de Radifax, más desarrolladores y cuentas genéricas de prueba).
--- Todos los correos son de PRUEBA, para no enviar mensajes a personas reales.
--- Contraseña de las cuentas de prueba: Radifax#2026. Desarrolladores (Mayeli, Sergio y Jared): Desarrollo#2026.
+-- 5) Cuentas iniciales del personal de Radifax (correos corporativos; ninguna cuenta personal ni de desarrollo).
+-- La contraseña inicial la comparte el equipo por su canal interno; no se publica en el repositorio.
 -- Solo se crean las que faltan: no se tocan contraseñas ni roles de cuentas que ya existen.
 DECLARE @Usuarios TABLE (
     Correo VARCHAR(150), Nombre NVARCHAR(150), Rol NVARCHAR(100), Hash VARCHAR(255), Activo BIT,
@@ -138,18 +136,15 @@ DECLARE @Usuarios TABLE (
 INSERT INTO @Usuarios (Correo, Nombre, Rol, Hash, Activo, Cedula, Nacimiento, Telefono, Direccion, EstadoCivil, Grado, Salario) VALUES
     (N'admin@radifaxcr.com', N'Administrador Radifax', N'Administrador del sistema', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '101110111', '1985-03-12', '88001001', N'San José, Escazú', N'Soltero/a', N'Licenciatura', 1500000),
     (N'adriana.mora@radifaxcr.com', N'Adriana Mora Quirós', N'Administrador del sistema', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '112220222', '1980-07-21', '88001002', N'Heredia, Barva', N'Casado/a', N'Maestría', 2100000),
-    (N'jorge.prueba@radifaxcr.com', N'Jorge Luis Montero', N'Gerente', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '113330333', '1978-04-09', '88001003', N'San José, Santa Ana', N'Casado/a', N'Licenciatura', 2300000),
+    (N'jorge.montero@radifaxcr.com', N'Jorge Luis Montero', N'Gerente', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '113330333', '1978-04-09', '88001003', N'San José, Santa Ana', N'Casado/a', N'Licenciatura', 2300000),
     (N'maria.ceciliano@radifaxcr.com', N'María Fernanda Ceciliano', N'Recepcionista', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '303330333', '1992-11-05', '88001004', N'Cartago, Paraíso', N'Soltero/a', N'Bachillerato universitario', 750000),
     (N'ricardo.infante@radifaxcr.com', N'Ricardo Infante', N'Técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '204440444', '1990-02-17', '88001005', N'Alajuela, Grecia', N'Casado/a', N'Técnico', 950000),
-    (N'ignacio.prueba@radifaxcr.com', N'Ignacio López', N'Técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '405550555', '1995-09-30', '88001006', N'San José, Desamparados', N'Soltero/a', N'Diplomado', 900000),
+    (N'ignacio.lopez@radifaxcr.com', N'Ignacio López', N'Técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '405550555', '1995-09-30', '88001006', N'San José, Desamparados', N'Soltero/a', N'Diplomado', 900000),
     (N'kimberly.sanchez@radifaxcr.com', N'Kimberly Sánchez', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '506660666', '1993-06-14', '88001007', N'Heredia, Santo Domingo', N'Unión libre', N'Licenciatura', 1100000),
-    (N'alejandro.prueba@radifaxcr.com', N'Alejandro Arias', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '607770777', '1991-01-23', '88001008', N'San José, Moravia', N'Soltero/a', N'Bachillerato universitario', 1050000),
+    (N'alejandro.arias@radifaxcr.com', N'Alejandro Arias', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '607770777', '1991-01-23', '88001008', N'San José, Moravia', N'Soltero/a', N'Bachillerato universitario', 1050000),
     (N'henry.ortiz@radifaxcr.com', N'Henry Ortiz', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '708880888', '1988-12-01', '88001009', N'Puntarenas, Esparza', N'Divorciado/a', N'Bachillerato universitario', 1050000),
-    (N'coordinador.prueba@radifaxcr.com', N'Coordinación Técnica (prueba)', N'Coordinador técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '809990999', '1989-05-18', '88001010', N'San José, Curridabat', N'Soltero/a', N'Licenciatura', 1300000),
-    (N'vendedor.inactivo@radifaxcr.com', N'Vendedor Inactivo (prueba)', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 0, '910001000', '1987-10-02', '88001011', N'Limón, Guápiles', N'Soltero/a', N'Diplomado', 900000),
-    (N'maye.43books@gmail.com', N'Mayeli (desarrollo)', N'Administrador del sistema', '$2a$12$3aTtTnQGg5s4JEspm9Y8x.E4BXL7FtHPTL/P5U9L8LOcpeLRJ8AGy', 1, '700000001', '2000-01-01', '88002001', N'San José', N'Soltero/a', N'Bachillerato universitario', 0),
-    (N'sergiojoel50@hotmail.com', N'Sergio Méndez Ortega (desarrollo)', N'Administrador del sistema', '$2a$12$3aTtTnQGg5s4JEspm9Y8x.E4BXL7FtHPTL/P5U9L8LOcpeLRJ8AGy', 1, '700000002', '2000-01-01', '88002002', N'San José', N'Soltero/a', N'Bachillerato universitario', 0),
-    (N'jaredjosue888@gmail.com', N'Jared (desarrollo)', N'Administrador del sistema', '$2a$12$3aTtTnQGg5s4JEspm9Y8x.E4BXL7FtHPTL/P5U9L8LOcpeLRJ8AGy', 1, '700000003', '2000-01-01', '88002003', N'San José', N'Soltero/a', N'Bachillerato universitario', 0);
+    (N'andres.vargas@radifaxcr.com', N'Andrés Vargas Solano', N'Coordinador técnico', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 1, '809990999', '1989-05-18', '88001010', N'San José, Curridabat', N'Soltero/a', N'Licenciatura', 1300000),
+    (N'paula.rojas@radifaxcr.com', N'Paula Rojas Chaves', N'Vendedor / Ejecutivo de cuenta', '$2a$12$Qd.xIS2To6BTDoA1QHqJ9uO0fr3J2o0wxVY3RqyuN2wlfZdGggG7O', 0, '910001000', '1987-10-02', '88001011', N'Limón, Guápiles', N'Soltero/a', N'Diplomado', 900000);
 
 INSERT INTO Usuario (IdRol, Nombre, Correo, PasswordHash, Activo, IntentosFallidos, Telefono, Cedula, FechaNacimiento, Direccion,
                      EstadoCivil, GradoAcademico, Salario, FechaCreacion)

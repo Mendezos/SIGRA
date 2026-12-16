@@ -121,9 +121,11 @@ public class RegistrarContratoDto
 public class ContratoDto
 {
     public int IdContrato { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
     public string EstadoRegistrado { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
+    public bool Vigente { get; set; }
     public DateTime FechaInicio { get; set; }
     public DateTime FechaVencimiento { get; set; }
     public decimal MontoMensual { get; set; }
@@ -143,7 +145,9 @@ public class ContratoDto
     public string? Responsabilidades { get; set; }
     public string? Penalizacion { get; set; }
     public int? IdContratoOrigen { get; set; }
+    public string? CodigoContratoOrigen { get; set; }
     public int? IdContratoSucesor { get; set; }
+    public string? CodigoContratoSucesor { get; set; }
     public decimal? PenalizacionMonto { get; set; }
     public string? PenalizacionJustificacion { get; set; }
     public string? ObservacionesCancelacion { get; set; }
@@ -166,6 +170,39 @@ public class FiltroContratosDto
     public DateTime? VenceDesde { get; set; }
     public DateTime? VenceHasta { get; set; }
     public int? IdVendedor { get; set; }
+    /// <summary>Lo fija el servidor para el rol Técnico; no se toma de la consulta.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? IdTecnico { get; set; }
+}
+
+/// <summary>
+/// Lo que el técnico necesita de un contrato para atender los equipos: cliente, fechas, contacto y equipos.
+/// Sin montos, penalizaciones, cláusulas ni vendedor.
+/// </summary>
+public class ContratoOperativoDto
+{
+    public int IdContrato { get; set; }
+    public string Codigo { get; set; } = string.Empty;
+    public string Empresa { get; set; } = string.Empty;
+    public string Estado { get; set; } = string.Empty;
+    public bool Vigente { get; set; }
+    public DateTime FechaInicio { get; set; }
+    public DateTime FechaVencimiento { get; set; }
+    public bool CubreReparaciones { get; set; }
+    public string? Contacto { get; set; }
+    public string? Telefono { get; set; }
+    public string? Direccion { get; set; }
+    public int CantidadEquipos { get; set; }
+    public string Series { get; set; } = string.Empty;
+
+    public static ContratoOperativoDto De(ContratoDto c) => new()
+    {
+        IdContrato = c.IdContrato, Empresa = c.Empresa, Estado = c.Estado, Vigente = c.Vigente,
+        Codigo = c.Codigo,
+        FechaInicio = c.FechaInicio, FechaVencimiento = c.FechaVencimiento, CubreReparaciones = c.CubreReparaciones,
+        Contacto = c.Contacto, Telefono = c.Telefono, Direccion = c.Direccion,
+        CantidadEquipos = c.CantidadEquipos, Series = c.Series,
+    };
 }
 
 public class DocumentoContratoDto
@@ -221,6 +258,7 @@ public class RadioDto
     public string Estado { get; set; } = string.Empty;
     public string? Ubicacion { get; set; }
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string Empresa { get; set; } = string.Empty;
     public DateTime FechaAsignacion { get; set; }
     public DateTime? UltimoCambioBateria { get; set; }
@@ -271,6 +309,7 @@ public class AuditoriaContratoDto
 public class AlertaContratoDto
 {
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string Empresa { get; set; } = string.Empty;
     public string? Contacto { get; set; }
     public string? CorreoCliente { get; set; }
@@ -337,6 +376,7 @@ public class RepetidoraDto
     public string Categoria { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
     public int? IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string? Empresa { get; set; }
     public string? EstadoContrato { get; set; }
     public DateTime? FechaAsignacion { get; set; }

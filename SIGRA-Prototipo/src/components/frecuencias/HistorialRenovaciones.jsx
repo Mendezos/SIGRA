@@ -49,7 +49,7 @@ export default function HistorialRenovaciones({ idSolicitud, onVerSolicitud }) {
                                         <td className="px-3 py-2">{c.ciclo === 1 ? "1 (original)" : `${c.ciclo} (renovación)`}</td>
                                         <td className="px-3 py-2 whitespace-nowrap">
                                             {c.esActual ? (
-                                                <strong>{api.codigoSolicitud(c.idSolicitud)}</strong>
+                                                <strong>{c.codigo}</strong>
                                             ) : (
                                                 <button
                                                     type="button"
@@ -57,7 +57,7 @@ export default function HistorialRenovaciones({ idSolicitud, onVerSolicitud }) {
                                                     className="underline"
                                                     style={{ color: COLORS.greenDark }}
                                                 >
-                                                    {api.codigoSolicitud(c.idSolicitud)}
+                                                    {c.codigo}
                                                 </button>
                                             )}
                                         </td>

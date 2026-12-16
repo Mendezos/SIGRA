@@ -104,7 +104,7 @@ export default function ProspectoFormModal({ user, prospecto, onClose, onSaved, 
             if (editando) {
                 const cambioVendedor = form.idVendedor && Number(form.idVendedor) !== prospecto.idVendedor;
                 const guardado = await api.editarProspecto(prospecto.idProspecto, { ...cuerpo, idVendedor: cambioVendedor ? Number(form.idVendedor) : null });
-                onSaved(guardado, `Los datos del prospecto ${api.codigoProspecto(prospecto.idProspecto)} se actualizaron correctamente.`);
+                onSaved(guardado, `Los datos del prospecto ${prospecto.codigo} se actualizaron correctamente.`);
                 return;
             }
             const respuesta = await api.registrarProspecto({
@@ -140,7 +140,7 @@ export default function ProspectoFormModal({ user, prospecto, onClose, onSaved, 
             open
             onClose={onClose}
             icon={editando ? Pencil : UserPlus}
-            title={editando ? `Editar prospecto ${api.codigoProspecto(prospecto.idProspecto)}` : "Registrar prospecto"}
+            title={editando ? `Editar prospecto ${prospecto.codigo}` : "Registrar prospecto"}
             subtitle={editando ? prospecto.empresa : "Los campos marcados con * son obligatorios. Debe ingresar al menos un teléfono o un correo."}
             width="max-w-3xl"
             footer={
@@ -166,7 +166,7 @@ export default function ProspectoFormModal({ user, prospecto, onClose, onSaved, 
                         {coincidencias.map((c) => (
                             <li key={`${c.tipo}-${c.idEmpresa}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm" style={{ border: `1px solid ${COLORS.border}` }}>
                                 <span style={{ color: COLORS.charcoal }}>
-                                    <strong>{c.empresa}</strong> · {c.tipo} {c.tipo === "Prospecto" ? api.codigoProspecto(c.idEmpresa) : `#${c.idEmpresa}`} · {c.estado}
+                                    <strong>{c.empresa}</strong> · {c.tipo} {c.codigo} · {c.estado}
                                     <span className="block text-xs" style={{ color: COLORS.muted }}>
                                         Coincide por {c.motivoCoincidencia}
                                     </span>

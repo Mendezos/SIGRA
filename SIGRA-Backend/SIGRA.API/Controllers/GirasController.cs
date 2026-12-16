@@ -139,7 +139,7 @@ public class GirasController(IGirasFlujo flujo, ResumenGiraFlujo resumen, ILogge
     public async Task<IActionResult> Crear(CrearGiraDto dto)
     {
         var id = await flujo.CrearAsync(dto, User.ObtenerIdUsuario());
-        return Ok(new { idGira = id, estado = "Planificada" });
+        return Ok(new { idGira = id, codigo = await flujo.CodigoAsync(id), estado = "Planificada" });
     }
 
     [HttpGet("sitios-instalacion/historial")]
@@ -152,7 +152,7 @@ public class GirasController(IGirasFlujo flujo, ResumenGiraFlujo resumen, ILogge
     public async Task<IActionResult> CrearExpress(CrearGiraExpressDto dto)
     {
         var id = await flujo.CrearExpressAsync(dto, User.ObtenerIdUsuario());
-        return Ok(new { idGira = id, estado = "Planificada" });
+        return Ok(new { idGira = id, codigo = await flujo.CodigoAsync(id), estado = "Planificada" });
     }
 
     [HttpPut("{id:int}/formalizar")]

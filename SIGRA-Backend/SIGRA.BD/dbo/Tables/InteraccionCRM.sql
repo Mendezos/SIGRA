@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[InteraccionCRM] (
     [IdInteraccion]     INT            IDENTITY (1, 1) NOT NULL,
+    [Codigo]            VARCHAR (20)   NULL,
     [IdProspecto]       INT            NULL,
     [IdUsuario]         INT            NOT NULL,
     [Fecha]             DATETIME       CONSTRAINT [DF_InteraccionCRM_Fecha] DEFAULT (getdate()) NOT NULL,

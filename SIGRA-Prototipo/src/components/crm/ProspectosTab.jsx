@@ -171,7 +171,7 @@ export default function ProspectosTab({ user, target, onAbrirCliente }) {
         () =>
             prospectos.map((p) => ({
                 id: p.idProspecto,
-                codigo: api.codigoProspecto(p.idProspecto),
+                codigo: p.codigo,
                 empresa: p.empresa,
                 sector: p.sector || "—",
                 fuente: p.fuente || "—",

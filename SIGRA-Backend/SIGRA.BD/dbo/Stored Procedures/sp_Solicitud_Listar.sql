@@ -9,12 +9,13 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT s.IdSolicitud, s.IdCliente, c.Empresa, s.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo,
+    SELECT s.IdSolicitud, s.Codigo, s.IdCliente, c.Empresa, s.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo,
            s.Frecuencia, s.Banda, s.Potencia, s.ZonaCobertura, s.FechaPresentacion, s.Estado,
            s.FechaSolicitud AS FechaRegistro, s.FechaOtorgamiento, s.NumeroResolucion, s.FechaVencimiento,
            CASE WHEN s.FechaVencimiento IS NULL THEN NULL
                 ELSE DATEDIFF(DAY, dbo.fn_HoyCR(), s.FechaVencimiento) END AS DiasParaVencer,
-           s.IdSolicitudOrigen, ren.IdSolicitud AS IdSolicitudRenovacion, ren.Estado AS EstadoRenovacion,
+           s.IdSolicitudOrigen, dbo.fn_CodigoSolicitud(s.IdSolicitudOrigen) AS CodigoSolicitudOrigen,
+           ren.IdSolicitud AS IdSolicitudRenovacion, dbo.fn_CodigoSolicitud(ren.IdSolicitud) AS CodigoSolicitudRenovacion, ren.Estado AS EstadoRenovacion,
            s.FechaCancelacion, s.MotivoCancelacion, uc.Nombre AS UsuarioCancelacion,
            s.IdUsuario AS IdVendedor, v.Nombre AS Vendedor,
            (SELECT COUNT(*) FROM DocumentoFrecuencia d WHERE d.IdSolicitud = s.IdSolicitud AND d.Contenido IS NOT NULL) AS CantidadDocumentos
@@ -35,6 +36,6 @@ BEGIN
       AND (@Texto IS NULL OR c.Empresa LIKE '%' + @Texto + '%' OR e.NumeroSerie LIKE '%' + @Texto + '%'
            OR s.Frecuencia LIKE '%' + @Texto + '%' OR s.ZonaCobertura LIKE '%' + @Texto + '%'
            OR s.NumeroResolucion LIKE '%' + @Texto + '%' OR v.Nombre LIKE '%' + @Texto + '%'
-           OR 'SF-' + RIGHT('0000' + CAST(s.IdSolicitud AS VARCHAR(10)), 4) LIKE '%' + @Texto + '%')
+           OR s.Codigo LIKE '%' + @Texto + '%')
     ORDER BY s.IdSolicitud DESC;
 END

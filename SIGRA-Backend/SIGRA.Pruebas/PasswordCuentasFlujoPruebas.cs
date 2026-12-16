@@ -116,10 +116,10 @@ public class PasswordCuentasFlujoPruebas
     [Fact]
     public async Task El_directorio_de_la_gerencia_no_incluye_cedula_ni_salario()
     {
-        _gestion.ListarAsync(Arg.Any<FiltroCuentasDto>()).Returns(new PaginaDto<CuentaDto>
+        _gestion.ListarAsync(Arg.Any<FiltroCuentasDto>()).Returns(new PaginaDto<CuentaListadoDto>
         {
             Total = 1,
-            Items = [new CuentaDto { IdUsuario = 4, Nombre = "Kim", Correo = "k@x.cr", Cedula = "123456789", Salario = 1000000m, Rol = "Vendedor", Activo = true }],
+            Items = [new CuentaListadoDto { IdUsuario = 4, Nombre = "Kim", Correo = "k@x.cr", Rol = "Vendedor", Activo = true }],
         });
 
         var pagina = await _flujo.ListarDirectorioAsync(new FiltroCuentasDto());

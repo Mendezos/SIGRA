@@ -56,6 +56,11 @@ export default function EquiposTab({ canWrite, onChanged }) {
         () =>
             equipos
                 .filter((e) => !categoriaFiltro || String(e.idCategoria) === categoriaFiltro)
+                .filter((e) => {
+                    const texto = serieBuscada.trim().toLowerCase();
+                    return !texto || [e.numeroSerie, e.marca, e.modelo, e.categoria, e.ubicacion]
+                        .some((v) => String(v ?? "").toLowerCase().includes(texto));
+                })
                 .map((e) => ({
                     id: e.idEquipo,
                     serie: e.numeroSerie,
@@ -65,7 +70,7 @@ export default function EquiposTab({ canWrite, onChanged }) {
                     ubicacion: e.ubicacion,
                     cantidad: categorias.find((c) => c.idCategoria === e.idCategoria)?.manejaCantidad ? e.cantidad : null,
                 })),
-        [equipos, categoriaFiltro, categorias]
+        [equipos, categoriaFiltro, categorias, serieBuscada]
     );
 
     async function abrirFicha(fila) {
@@ -117,8 +122,8 @@ export default function EquiposTab({ canWrite, onChanged }) {
                     <input
                         value={serieBuscada}
                         onChange={(e) => setSerieBuscada(e.target.value)}
-                        placeholder="Consultar ficha por número de serie y presionar Enter"
-                        aria-label="Consultar ficha por número de serie"
+                        placeholder="Buscar por serie, equipo, categoría o ubicación (Enter abre la ficha)"
+                        aria-label="Buscar equipos; con Enter se abre la ficha del número de serie"
                         disabled={buscando}
                         className={`${inputClass} pl-9`}
                         style={inputStyle}
@@ -152,7 +157,7 @@ export default function EquiposTab({ canWrite, onChanged }) {
                     columns={columnas}
                     rows={filas}
                     onRowClick={abrirFicha}
-                    searchPlaceholder="Buscar por serie, equipo, categoría o ubicación..."
+                    showSearch={false}
                     hideInactiveToggle
                 />
             )}

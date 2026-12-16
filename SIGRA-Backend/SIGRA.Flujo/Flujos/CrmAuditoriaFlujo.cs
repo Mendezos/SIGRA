@@ -38,6 +38,7 @@ public class CrmAuditoriaFlujo(ICrmAuditoriaDA da, IUsuarioDA usuarios) : ICrmAu
         {
             Entidad = entidad,
             IdEntidad = filtro.IdEntidad,
+            CodigoEntidad = Normalizar(filtro.CodigoEntidad),
             IdAutor = filtro.IdAutor,
             Accion = Normalizar(filtro.Accion),
             Empresa = Normalizar(filtro.Empresa),

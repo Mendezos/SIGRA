@@ -9,6 +9,7 @@ import {
 import Modal from "../Modal";
 import StatusBadge from "../StatusBadge";
 import { actualizarCotizacion } from "../../services/cotizacionesService";
+import { formatearFechaCorta } from "../../utils/format";
 
 const COLORS = {
     green: "#2F7D28",
@@ -158,7 +159,7 @@ export function CotizacionDetalleModal({
         <Modal
             open
             onClose={onClose}
-            title={`Cotización COT-${cotizacion.idCotizacion}`}
+            title={`Cotización ${cotizacion.codigo}`}
             subtitle="Detalle completo de la cotización"
             icon={FileText}
             width="max-w-2xl"
@@ -205,8 +206,8 @@ export function CotizacionDetalleModal({
             }
         >
             <div className="grid gap-3 sm:grid-cols-3 mb-5">
-                <Info label="Prospecto" value={prospecto || `#${cotizacion.idProspecto}`} />
-                <Info label="Fecha" value={cotizacion.fecha} />
+                <Info label="Prospecto" value={prospecto || "No disponible"} />
+                <Info label="Fecha" value={formatearFechaCorta(cotizacion.fecha, "—")} />
                 <div>
                     <p className="text-xs" style={{ color: COLORS.muted }}>Estado</p>
                     <StatusBadge value={cotizacion.estado} />
@@ -309,8 +310,8 @@ export function CotizacionEdicionModal({ cotizacion, prospecto, productos = [], 
         <Modal
             open
             onClose={onClose}
-            title={`Editar COT-${cotizacion.idCotizacion}`}
-            subtitle={`Borrador de ${prospecto || `prospecto #${cotizacion.idProspecto}`}`}
+            title={`Editar ${cotizacion.codigo}`}
+            subtitle={`Borrador de ${prospecto || "un prospecto"}`}
             icon={Edit3}
             width="max-w-2xl"
             footer={
@@ -339,7 +340,7 @@ export function CotizacionEdicionModal({ cotizacion, prospecto, productos = [], 
                     <label className="text-sm font-medium" style={{ color: COLORS.charcoal }}>
                         Prospecto
                         <input
-                            value={prospecto || `Prospecto #${idProspecto}`}
+                            value={prospecto || "Prospecto no disponible"}
                             readOnly
                             className="mt-1 w-full rounded-lg bg-gray-50 px-3 py-2 text-sm"
                             style={{ border: `1px solid ${COLORS.border}` }}

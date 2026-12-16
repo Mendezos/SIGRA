@@ -29,7 +29,7 @@ const ETIQUETAS_ACCION = {
 };
 
 const ESTADOS_RENOVABLES = ["Por vencer (90 días)", "Por vencer (30 días)", "Vencido"];
-const ESTADOS_CANCELABLES = ["Activo", "Por vencer (90 días)", "Por vencer (30 días)"];
+const ESTADOS_CANCELABLES = ["Programado", "Activo", "Por vencer (90 días)", "Por vencer (30 días)"];
 
 function Resumen({ detalle }) {
     const { contrato, equipos } = detalle;
@@ -205,13 +205,13 @@ function Documentos({ detalle, onAbrir }) {
                     )}
                     {contrato.idContratoOrigen && (
                         <li className="flex items-center justify-between gap-3 rounded-lg px-4 py-3" style={{ border: `1px solid ${COLORS.border}` }}>
-                            <span>Renueva al contrato <strong>{api.codigoContrato(contrato.idContratoOrigen)}</strong>.</span>
+                            <span>Renueva al contrato <strong>{contrato.codigoContratoOrigen}</strong>.</span>
                             <Button onClick={() => onAbrir(contrato.idContratoOrigen)}>Ver contrato</Button>
                         </li>
                     )}
                     {contrato.idContratoSucesor && (
                         <li className="flex items-center justify-between gap-3 rounded-lg px-4 py-3" style={{ border: `1px solid ${COLORS.border}` }}>
-                            <span>Fue renovado por el contrato <strong>{api.codigoContrato(contrato.idContratoSucesor)}</strong>.</span>
+                            <span>Fue renovado por el contrato <strong>{contrato.codigoContratoSucesor}</strong>.</span>
                             <Button onClick={() => onAbrir(contrato.idContratoSucesor)}>Ver contrato</Button>
                         </li>
                     )}
@@ -353,7 +353,7 @@ export default function ContratoDetalleModal({
         <Modal
             open
             onClose={onClose}
-            title={`Contrato ${api.codigoContrato(contrato.idContrato)}`}
+            title={`Contrato ${contrato.codigo}`}
             subtitle={contrato.empresa}
             icon={FileText}
             width="max-w-3xl"
@@ -427,7 +427,7 @@ export default function ContratoDetalleModal({
                 <RenovarContratoModal
                     detalle={detalle}
                     onClose={() => setAccion(null)}
-                    onSaved={(nuevo) => terminar(nuevo, `Se creó el borrador de renovación ${api.codigoContrato(nuevo.contrato.idContrato)}. Actívelo con el documento firmado para completar la renovación.`)}
+                    onSaved={(nuevo) => terminar(nuevo, `Se creó el borrador de renovación ${nuevo.contrato.codigo}. Actívelo con el documento firmado para completar la renovación.`)}
                 />
             )}
             {accion === "cancelar" && (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Activity, CalendarPlus, Cake, GraduationCap, Heart, IdCard, Lock, Mail, MapPin,
     Phone, RefreshCw, ScrollText, ShieldCheck, UserCog, UserPlus, UserRound, Wallet, X, KeyRound, Clock,
@@ -8,6 +8,7 @@ import RecordForm from "./RecordForm";
 import Modal from "./Modal";
 import ConfirmModal from "./ConfirmModal";
 import CambiarPasswordModal from "./CambiarPasswordModal";
+import { REQUISITOS } from "../utils/requisitosPassword";
 import CuentasGerenciaPanel from "./CuentasGerenciaPanel";
 import {
     Button,
@@ -318,6 +319,18 @@ const PESTANAS_CUENTA = [
 ];
 
 function DetalleGeneral({ cuenta, pestana }) {
+    if (cuenta.errorDetalle) {
+        return <p className="text-sm py-6 text-center" role="alert" style={{ color: COLORS.red }}>{cuenta.errorDetalle}</p>;
+    }
+    if (!cuenta.detalleCargado) {
+        return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2" aria-busy="true" aria-label="Cargando datos de la cuenta">
+                {Array.from({ length: 8 }, (_, i) => (
+                    <div key={i} className="h-14 rounded-xl animate-pulse" style={{ background: "#F1F4F0" }} />
+                ))}
+            </div>
+        );
+    }
     if (pestana === "acceso") {
         return (
             <DetailGrid
@@ -373,7 +386,7 @@ function DetalleCuentaModal({ cuenta, open, onClose, abrir }) {
             onTabChange={setPestana}
             footer={(
                 <>
-                    <Button onClick={() => abrir("editar")}>Editar datos</Button>
+                    <Button disabled={!cuenta.detalleCargado} onClick={() => abrir("editar")}>Editar datos</Button>
                     <Button disabled={!cuenta.activo} onClick={() => abrir("rol")}>
                         Cambiar rol
                     </Button>
@@ -427,11 +440,9 @@ const columnasCuentas = [
         key: "bloqueoTexto",
         label: "Bloqueo",
         render: (c) => (
-            <span title={c.bloqueada ? `Hasta ${formatearFechaHora(c.bloqueadoHasta)}` : undefined}>
-                <Pill tone={c.bloqueada ? "warning" : "neutral"}>
-                    {c.bloqueada ? "Bloqueada" : "Sin bloqueo"}
-                </Pill>
-            </span>
+            <Pill tone={c.bloqueada ? "warning" : "neutral"}>
+                {c.bloqueada ? "Bloqueada" : "Sin bloqueo"}
+            </Pill>
         ),
     },
     { key: "ultimoAccesoTexto", label: "Último acceso" },
@@ -454,6 +465,7 @@ export default function CuentasPanel({ user, onChanged }) {
     const [pendiente, setPendiente] = useState(null);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
+    const refError = useRef(null);
     const [aviso, setAviso] = useState("");
     const [version, setVersion] = useState(0);
 
@@ -602,6 +614,11 @@ export default function CuentasPanel({ user, onChanged }) {
         };
     }, [administrador, tab, rangoInvalido, filtrosAuditoria, paginaAuditoria, tamanoAuditoria, version]);
 
+    // El aviso de error queda arriba del formulario: se lleva a la vista para que no pase desapercibido.
+    useEffect(() => {
+        if (error) refError.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, [error]);
+
     if (user.role === "Gerente") {
         return <CuentasGerenciaPanel />;
     }
@@ -632,6 +649,7 @@ export default function CuentasPanel({ user, onChanged }) {
         {
             key: "password", label: "Contraseña inicial",
             type: "password", required: true,
+            hint: "Mínimo 8 caracteres, con mayúscula, minúscula, número y un carácter especial (por ejemplo: !@#$%).",
         },
     ] : modo === "inactivar" ? [
         {
@@ -648,9 +666,6 @@ export default function CuentasPanel({ user, onChanged }) {
     const filas = datos.items.map((cuenta) => ({
         ...cuenta,
         id: cuenta.idUsuario,
-        fechaNacimientoTexto: formatearFechaCorta(cuenta.fechaNacimiento, "—"),
-        salarioTexto: formatearColones(cuenta.salario, "—"),
-        fechaCreacionTexto: formatearFechaHora(cuenta.fechaCreacion, "—"),
         ultimoAccesoTexto: formatearFechaHora(cuenta.ultimoAcceso, "Sin registro"),
     }));
 
@@ -663,6 +678,18 @@ export default function CuentasPanel({ user, onChanged }) {
         objetivo: a.objetivo || "—",
         resumenTexto: resumirDetalle(a.detalle),
     }));
+
+    // El listado no trae datos personales: al abrir una cuenta se piden aparte.
+    async function verCuenta(fila) {
+        setSeleccionada({ ...fila, detalleCargado: false });
+        try {
+            const detalle = await api.obtenerCuenta(fila.idUsuario);
+            setSeleccionada((actual) => (actual?.idUsuario === fila.idUsuario ? { ...actual, ...detalle, detalleCargado: true } : actual));
+        } catch (e) {
+            const errorDetalle = e?.message || "No se pudieron cargar los datos de la cuenta.";
+            setSeleccionada((actual) => (actual?.idUsuario === fila.idUsuario ? { ...actual, errorDetalle } : actual));
+        }
+    }
 
     function abrir(tipo) {
         setError("");
@@ -714,6 +741,11 @@ export default function CuentasPanel({ user, onChanged }) {
         }
 
         if (modo === "crear") {
+            const faltan = REQUISITOS.filter(([, cumple]) => !cumple(datosForm.password ?? "")).map(([texto]) => texto.toLowerCase());
+            if (faltan.length) {
+                setError(`La contraseña inicial no cumple con: ${faltan.join(", ")}.`);
+                return;
+            }
             datosForm.idRol = Number(datosForm.idRol);
             datosForm.activo = datosForm.estado === "Activo";
             delete datosForm.estado;
@@ -828,7 +860,11 @@ export default function CuentasPanel({ user, onChanged }) {
         reactivar: `Se reactivará la cuenta de ${seleccionada?.nombre} con el rol ${rolSeleccionado?.nombre}.`,
         inactivar: `Se inactivará la cuenta de ${seleccionada?.nombre} y se cerrarán sus sesiones.`,
         desbloquear: `Se desbloqueará la cuenta de ${seleccionada?.nombre}.`,
-    }[pendiente?.tipo] ?? "¿Confirma que los datos son correctos?";
+    }[pendiente?.tipo] ?? (pendiente?.tipo === "crear"
+        ? `Se creará la cuenta de ${pendiente.datos.nombre} (${pendiente.datos.correo}) con el rol ${roles.find((r) => r.idRol === pendiente.datos.idRol)?.nombre ?? ""}, en estado ${pendiente.datos.activo ? "activo" : "inactivo"}.`
+        : pendiente?.tipo === "editar"
+            ? `Se guardarán los datos de ${pendiente.datos.nombre} (${pendiente.datos.correo}).`
+            : "¿Confirma que los datos son correctos?");
 
     return (
         <div>
@@ -903,13 +939,13 @@ export default function CuentasPanel({ user, onChanged }) {
                             key: "acciones",
                             label: "Acciones",
                             render: (c) => (
-                                <Button onClick={(e) => { e.stopPropagation(); setSeleccionada(c); }} aria-label={`Ver detalle de ${c.nombre}`}>
+                                <Button onClick={(e) => { e.stopPropagation(); verCuenta(c); }} aria-label={`Ver detalle de ${c.nombre}`}>
                                     Ver detalle
                                 </Button>
                             ),
                         }]}
                         rows={filas}
-                        onRowClick={setSeleccionada}
+                        onRowClick={verCuenta}
                         loading={cargando}
                         serverPagination={{
                             page: pagina,
@@ -1021,7 +1057,7 @@ export default function CuentasPanel({ user, onChanged }) {
                 onClose={cerrarFormulario}
                 width="max-w-3xl"
             >
-                {error && <Notice tone="error">{error}</Notice>}
+                <div ref={refError}>{error && <Notice tone="error">{error}</Notice>}</div>
                 {guardando && (
                     <p role="status" className="text-sm mb-3" style={{ color: COLORS.muted }}>
                         Guardando...

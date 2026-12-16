@@ -157,7 +157,7 @@ export default function SolicitudFormModal({ user, renovacionDe, onClose, onSave
             open
             onClose={onClose}
             icon={Antenna}
-            title={renovacionDe ? `Renovar frecuencia ${api.codigoSolicitud(renovacionDe.idSolicitud)}` : "Nueva solicitud de frecuencia"}
+            title={renovacionDe ? `Renovar frecuencia ${renovacionDe.codigo}` : "Nueva solicitud de frecuencia"}
             subtitle={
                 renovacionDe
                     ? `${renovacionDe.empresa} · ${renovacionDe.frecuencia} · vence el ${fechaCorta(renovacionDe.fechaVencimiento)}`
@@ -223,14 +223,14 @@ export default function SolicitudFormModal({ user, renovacionDe, onClose, onSave
                         </option>
                         {repetidoras.map((r) => (
                             <option key={r.idEquipo} value={r.idEquipo}>
-                                {r.numeroSerie} · {r.marca} {r.modelo} · {`CT-${String(r.idContrato).padStart(4, "0")}`}
+                                {r.numeroSerie} · {r.marca} {r.modelo} · {r.codigoContrato}
                             </option>
                         ))}
                     </select>
                 </FieldLabel>
 
                 <FieldLabel label="Frecuencia solicitada *">
-                    <input value={form.frecuencia} onChange={set("frecuencia")} maxLength={30} placeholder="Ej. 450.125 MHz" className={inputClass} style={inputStyle} />
+                    <input value={form.frecuencia} onChange={set("frecuencia")} maxLength={30} inputMode="decimal" pattern="^\s*\d{2,4}([.,]\d{1,6})?\s*([Mm][Hh][Zz])?\s*$" title="Un solo número en MHz, con decimales si los tiene (por ejemplo 450.125)" placeholder="Ej. 450.125 MHz" className={inputClass} style={inputStyle} />
                 </FieldLabel>
                 <FieldLabel label="Banda *">
                     <select value={form.banda} onChange={set("banda")} className={inputClass} style={inputStyle}>

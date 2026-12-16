@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import AvisoServidorLento from "./components/AvisoServidorLento";
 import RestablecerPassword from "./pages/RestablecerPassword";
 import ResponderEncuesta from "./pages/ResponderEncuesta";
 import { obtenerPerfil, logout as logoutApi } from "./services/authService";
@@ -27,6 +28,7 @@ export default function App() {
     const [user, setUser] = useState(null);
     const [cargando, setCargando] = useState(HAY_TOKEN_INICIAL);
     const [sesionExpirada, setSesionExpirada] = useState(false);
+    const cierreVoluntario = useRef(false);
     const [avisoPestanas, setAvisoPestanas] = useState(leerAviso);
 
     // La sesión se guarda en el navegador y es compartida por todas las pestañas. Si otra pestaña inicia, cierra o cambia
@@ -57,7 +59,7 @@ export default function App() {
     useEffect(() => {
         setOnSesionInvalida(() => {
             setUser(null);
-            setSesionExpirada(true);
+            if (!cierreVoluntario.current) setSesionExpirada(true);
         });
     }, []);
 
@@ -118,12 +120,15 @@ export default function App() {
     }
 
     async function handleLogout() {
+        cierreVoluntario.current = true;
         try {
             await logoutApi();
         } catch {
             // Si ya expiró o falla la red, igual cerramos la sesión localmente.
         }
         setUser(null);
+        setSesionExpirada(false);
+        setAvisoPestanas("Cerró sesión correctamente.");
     }
 
     const banner = avisoPestanas ? (
@@ -140,9 +145,11 @@ export default function App() {
         return (
             <>
                 {banner}
+                <AvisoServidorLento />
                 <Auth
                     avisoSesionExpirada={sesionExpirada}
                     onAuthSuccess={(perfil) => {
+                        cierreVoluntario.current = false;
                         setSesionExpirada(false);
                         setUser(buildUser(perfil));
                     }}
@@ -154,6 +161,7 @@ export default function App() {
     return (
         <>
             {banner}
+            <AvisoServidorLento />
             <Dashboard
                 user={user}
                 onLogout={handleLogout}
