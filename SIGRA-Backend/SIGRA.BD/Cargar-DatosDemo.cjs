@@ -38,6 +38,7 @@ const CLAVES_BASE = {
     ricardo: ["ricardo.infante@radifaxcr.com", CLAVE_PRUEBA],
     ignacio: ["ignacio.lopez@radifaxcr.com", CLAVE_PRUEBA],
     vendedor: ["kimberly.sanchez@radifaxcr.com", CLAVE_PRUEBA],
+    henry: ["henry.ortiz@radifaxcr.com", CLAVE_PRUEBA],
     recepcion: ["maria.ceciliano@radifaxcr.com", CLAVE_PRUEBA],
 };
 const clave = (rol) => process.env[`SIGRA_CLAVE_${rol.toUpperCase()}`] ?? process.env.SIGRA_CLAVE_TODAS ?? CLAVES_BASE[rol][1];
@@ -832,25 +833,25 @@ async function etapaDemo() {
     // Cotizaciones de ejemplo (de Jared): una enviada y otra en negociación, para ver la lista y los cambios de estado.
     const modelos = await llamar("vendedor", "GET", "/inventario/modelos").catch(() => []);
     const modelo = (nombre) => (Array.isArray(modelos) ? modelos : []).find((m) => sinTildes(m.nombre ?? m.modelo ?? "").includes(sinTildes(nombre)));
-    for (const [empresa, estados, lineas] of [
-        ["Hotel Costa Esmeralda", ["Enviada"], [["CP200", 6, 150000], ["TK-3170", 2, 138000]]],
-        ["Constructora Meridiano", ["Enviada", "En negociación"], [["DGM4100", 4, 310000]]],
+    for (const [empresa, estados, lineas, quien] of [
+        ["Hotel Costa Esmeralda", ["Enviada"], [["CP200", 6, 150000], ["TK-3170", 2, 138000]], "vendedor"],
+        ["Constructora Meridiano", ["Enviada", "En negociación"], [["DGM4100", 4, 310000]], "henry"],
     ]) {
         await paso(`Cotización de ${empresa}`, async () => {
-            const lista = await llamar("vendedor", "GET", "/crm/prospectos");
+            const lista = await llamar(quien, "GET", "/crm/prospectos");
             const filas = Array.isArray(lista) ? lista : lista?.items ?? lista?.datos ?? [];
             const p = filas.find((x) => x.empresa === empresa);
             if (!p) throw new Error("No existe el prospecto");
-            const existentes = await llamar("vendedor", "GET", "/cotizaciones");
+            const existentes = await llamar(quien, "GET", "/cotizaciones");
             if ((Array.isArray(existentes) ? existentes : existentes?.items ?? []).some((c) => c.idProspecto === p.idProspecto)) return "omitido";
             const productos = lineas.map(([nombre, cantidad, precio]) => {
                 const m = modelo(nombre);
                 if (!m) throw new Error("No se encontró el modelo " + nombre);
                 return { idProducto: m.idModelo, descripcion: `${m.marca ?? ""} ${m.nombre ?? m.modelo ?? nombre}`.trim(), cantidad, precioUnitario: precio };
             });
-            const c = await llamar("vendedor", "POST", "/cotizaciones", { idProspecto: p.idProspecto, fecha: iso(hoy), lineas: productos });
+            const c = await llamar(quien, "POST", "/cotizaciones", { idProspecto: p.idProspecto, fecha: iso(hoy), lineas: productos });
             const id = c.idCotizacion ?? c.cotizacion?.idCotizacion;
-            for (const estado of estados) await llamar("vendedor", "PATCH", `/cotizaciones/${id}/estado`, { estado });
+            for (const estado of estados) await llamar(quien, "PATCH", `/cotizaciones/${id}/estado`, { estado });
         });
     }
     await paso("Archivos de ejemplo en la carpeta Demo (contrato-firmado.pdf y foto-no-pdf.png)", async () => {
@@ -865,9 +866,9 @@ async function etapaDemo() {
 // ---------- Giras ----------
 // Nombres de las giras de ejemplo; Preparar-Demo reparte las ya cerradas en los últimos meses para que el panel tenga historia.
 const GIRAS_DEMO = [
-    { nombre: "Mantenimiento zona norte", tipo: "Programada", tecnico: "ricardo", clientes: [0, 1, 2], estado: "Cerrada" },
-    { nombre: "Revisión de repetidoras Guanacaste", tipo: "Programada", tecnico: "ignacio", clientes: [3, 4], estado: "Cerrada" },
-    { nombre: "Visita preventiva San José centro", tipo: "Programada", tecnico: "ricardo", clientes: [5, 6, 7], estado: "Cerrada" },
+    { nombre: "Mantenimiento zona norte", tipo: "Programada", tecnico: "ricardo", clientes: [0, 1, 2], estado: "Cerrada", cerrarBoletas: true },
+    { nombre: "Revisión de repetidoras Guanacaste", tipo: "Programada", tecnico: "ignacio", clientes: [3, 4], estado: "Cerrada", cerrarBoletas: true },
+    { nombre: "Visita preventiva San José centro", tipo: "Programada", tecnico: "ricardo", clientes: [5, 6, 7], estado: "Cerrada", cerrarBoletas: true },
     { nombre: "Visita correctiva Heredia", tipo: "Programada", tecnico: "ignacio", clientes: [1], estado: "Cerrada", cerrarBoletas: true },
     { nombre: "Revisión de radios zona sur", tipo: "Programada", tecnico: "ignacio", clientes: [8, 9], estado: "Cerrada" },
     { nombre: "Mantenimiento zona Caribe", tipo: "Programada", tecnico: "ricardo", clientes: [2, 3], estado: "En curso" },
@@ -882,9 +883,13 @@ async function cerrarBoletaDeGira(quien, idTicket) {
     const ver = () => llamar(quien, "GET", `/tickets/${idTicket}`);
     let t = await ver();
     if (t.estado === "Cerrada") return;
+    // Las reparaciones y revisiones diagnósticas se quedan en el taller: la gira se cierra con ese motivo y no se cierran aquí.
+    if (["Reparación", "Revisión diagnóstica"].includes(t.tipoServicio ?? t.tipo)) return;
     if (t.estado === "Asignada") {
-        await llamar(quien, "POST", `/tickets/${idTicket}/recepcion-fisica`, { version: t.version });
-        t = await ver();
+        if (!t.fechaRecepcionFisica) {
+            await llamar(quien, "POST", `/tickets/${idTicket}/recepcion-fisica`, { version: t.version });
+            t = await ver();
+        }
         await llamar(quien, "POST", `/tickets/${idTicket}/iniciar`, { version: t.version });
         t = await ver();
     }

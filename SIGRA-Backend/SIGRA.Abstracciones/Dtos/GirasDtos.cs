@@ -270,4 +270,13 @@ public class AuditoriaGiraDto
     public string Accion { get; set; } = "";
     public DateTime Fecha { get; set; }
     public string? Detalle { get; set; }
+    public string AccionTexto { get; set; } = "";
+    public List<LineaAuditoriaDto> Lineas { get; set; } = new();
+}
+
+public class LineaAuditoriaDto
+{
+    public string Etiqueta { get; set; } = "";
+    public string Valor { get; set; } = "";
+    public string? Antes { get; set; }
 }

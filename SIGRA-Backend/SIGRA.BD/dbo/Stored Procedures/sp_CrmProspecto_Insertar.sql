@@ -19,7 +19,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     DECLARE @IdProspecto INT, @Bloqueo INT, @Hoy DATE = CONVERT(DATE, dbo.fn_CrmAhora());
-    DECLARE @Coincidencias TABLE (Tipo VARCHAR(10), IdEmpresa INT, Empresa VARCHAR(150), MotivoCoincidencia VARCHAR(100), Estado VARCHAR(30));
+    DECLARE @Coincidencias TABLE (Tipo VARCHAR(10), IdEmpresa INT, Codigo VARCHAR(20), Empresa VARCHAR(150), MotivoCoincidencia VARCHAR(100), Estado VARCHAR(30));
 
     BEGIN TRANSACTION;
 

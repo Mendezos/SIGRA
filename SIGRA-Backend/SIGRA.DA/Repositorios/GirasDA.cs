@@ -68,7 +68,9 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
               AND (@Hasta IS NULL OR a.Fecha<DATEADD(DAY,1,DATEADD(HOUR,6,@Hasta)))
             ORDER BY a.Fecha DESC,a.IdAuditoria DESC
             """;
-        return (await c.QueryAsync<AuditoriaGiraDto>(sql, new { filtro.IdGira, filtro.IdUsuario, Desde = filtro.Desde?.Date, Hasta = filtro.Hasta?.Date })).ToList();
+        var eventos = (await c.QueryAsync<AuditoriaGiraDto>(sql, new { filtro.IdGira, filtro.IdUsuario, Desde = filtro.Desde?.Date, Hasta = filtro.Hasta?.Date })).ToList();
+        await DescripcionAuditoriaGiras.CompletarAsync(c, eventos);
+        return eventos;
     }
 
     public async Task<List<BoletaPendienteGiraDto>> BoletasPendientesAsync(int idUsuario, bool soloAsignadas)

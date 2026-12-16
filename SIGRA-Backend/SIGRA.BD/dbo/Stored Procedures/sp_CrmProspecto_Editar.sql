@@ -23,7 +23,7 @@ BEGIN
     DECLARE @Bloqueo INT, @Estado VARCHAR(30), @IdCliente INT, @ClienteEmpresa VARCHAR(150), @VendedorActual INT;
     DECLARE @EmpresaActual VARCHAR(150), @CorreoActual VARCHAR(150), @TelefonoActual VARCHAR(20);
     DECLARE @Mensaje NVARCHAR(2000);
-    DECLARE @Coincidencias TABLE (Tipo VARCHAR(10), IdEmpresa INT, Empresa VARCHAR(150), MotivoCoincidencia VARCHAR(100), Estado VARCHAR(30));
+    DECLARE @Coincidencias TABLE (Tipo VARCHAR(10), IdEmpresa INT, Codigo VARCHAR(20), Empresa VARCHAR(150), MotivoCoincidencia VARCHAR(100), Estado VARCHAR(30));
     DECLARE @Anterior TABLE (Empresa VARCHAR(150), Contacto VARCHAR(150), Correo VARCHAR(150), Telefono VARCHAR(20), Sector VARCHAR(100),
                              Direccion VARCHAR(300), TamanoFlota INT, Fuente VARCHAR(100), IdVendedor INT);
 
