@@ -71,7 +71,7 @@ export default function AlertaDetalleModal({ alerta: a, canAtender, onVerSolicit
                     { icon: Waves, label: "Frecuencia", value: `${api.textoFrecuencia(a.frecuencia)}${a.banda ? ` · banda ${a.banda}` : ""}` },
                     { icon: Activity, label: "Estado de la frecuencia", value: a.estadoSolicitud },
                     { icon: CalendarClock, label: "Fecha de vencimiento", value: fechaCorta(a.fechaVencimiento) },
-                    { icon: Hourglass, label: "Días restantes", value: textoDias(a.diasRestantes) },
+                    { icon: Hourglass, label: "Días restantes", value: textoDias(a.diasRestantes, a.fechaVencimiento) },
                     { icon: BellRing, label: "Alerta generada el", value: fechaCorta(a.fechaAlerta) },
                     { icon: UserRound, label: "Vendedor responsable", value: a.vendedor },
                     {

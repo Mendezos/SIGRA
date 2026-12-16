@@ -3,26 +3,13 @@ import StatusBadge from "../StatusBadge";
 import { Button, Paginacion } from "../ui";
 import { COLORS } from "../uiTheme";
 import * as api from "../../services/frecuenciasService";
-import { fechaCorta, hoyISO } from "./helpers";
+import { aniosYMeses, fechaCorta, hoyISO } from "./helpers";
 
 // Primero lo más urgente: vencidas, por renovar y trámites en curso; al final lo que no requiere acción.
 const ORDEN = { "Vencida": 0, "Por renovar": 1, "En renovación": 2, "En solicitud": 3, "Vigente": 4, "Renovada": 5, "Cancelada": 6 };
 const FILTROS = ["", "Vencida", "Por renovar", "En renovación", "En solicitud", "Vigente"];
 
 const dias = (vence) => Math.round((new Date(`${vence.slice(0, 10)}T00:00:00`) - new Date(`${hoyISO()}T00:00:00`)) / 86400000);
-
-// Tiempo que falta en años y meses de calendario (del 15/12/2026 al 12/12/2031 son 4 años y 11 meses, no "4 años").
-function aniosYMeses(desde, hasta) {
-    const [a1, m1, d1] = desde.split("-").map(Number);
-    const [a2, m2, d2] = hasta.split("-").map(Number);
-    let meses = (a2 - a1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
-    const anios = Math.floor(meses / 12);
-    meses %= 12;
-    const partes = [];
-    if (anios > 0) partes.push(`${anios} ${anios === 1 ? "año" : "años"}`);
-    if (meses > 0) partes.push(`${meses} ${meses === 1 ? "mes" : "meses"}`);
-    return partes.join(" y ") || "menos de un mes";
-}
 
 function tiempoRestante(s) {
     if (s.estado === "Vencida") return "Sin renovar";
