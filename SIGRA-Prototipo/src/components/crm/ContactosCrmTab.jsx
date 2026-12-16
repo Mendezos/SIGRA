@@ -119,7 +119,7 @@ export default function ContactosCrmTab({ user, target }) {
         () =>
             contactos.map((c) => ({
                 id: c.idContactoEmpresa,
-                codigo: api.codigoContacto(c.idContactoEmpresa),
+                codigo: c.codigo,
                 nombre: c.nombre,
                 cargo: c.cargo || "—",
                 empresa: `${c.empresa} (${c.tipo})`,

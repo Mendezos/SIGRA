@@ -8,10 +8,10 @@ BEGIN
     DECLARE @IdProspecto INT, @IdCliente INT;
     SELECT @IdProspecto = IdProspecto, @IdCliente = IdCliente FROM dbo.vw_CrmAuditoria WHERE IdAuditoria = @IdAuditoria;
 
-    SELECT IdAuditoria, Entidad, IdEntidad, Accion, Detalle, IdAutor, Autor, Fecha, Empresa, Vendedor
+    SELECT IdAuditoria, Entidad, IdEntidad, dbo.fn_CodigoEntidadCrm(Entidad, IdEntidad) AS CodigoEntidad, Accion, Detalle, IdAutor, Autor, Fecha, Empresa, Vendedor
     FROM dbo.vw_CrmAuditoria WHERE IdAuditoria = @IdAuditoria;
 
-    SELECT TOP (30) IdAuditoria, Entidad, IdEntidad, Accion, Detalle, IdAutor, Autor, Fecha, Empresa, Vendedor
+    SELECT TOP (30) IdAuditoria, Entidad, IdEntidad, dbo.fn_CodigoEntidadCrm(Entidad, IdEntidad) AS CodigoEntidad, Accion, Detalle, IdAutor, Autor, Fecha, Empresa, Vendedor
     FROM dbo.vw_CrmAuditoria
     WHERE IdAuditoria <> @IdAuditoria
       AND ((@IdProspecto IS NOT NULL AND IdProspecto = @IdProspecto) OR (@IdCliente IS NOT NULL AND IdCliente = @IdCliente))

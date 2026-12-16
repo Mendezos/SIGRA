@@ -14,7 +14,6 @@ namespace SIGRA.API.Controllers;
 public class InventarioController : ControllerBase
 {
     private const string RolesEscritura = "Administrador del sistema,Coordinador tecnico,Tecnico";
-    private const string RolesLectura = "Administrador del sistema,Gerente,Coordinador tecnico,Tecnico,Vendedor / Ejecutivo de cuenta";
 
     private readonly IInventarioFlujo _flujo;
 
@@ -22,37 +21,30 @@ public class InventarioController : ControllerBase
 
     // ---------- Catálogos ----------
     [HttpGet("categorias")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<CategoriaDto>>> Categorias() => Ok(await _flujo.ListarCategoriasAsync());
 
     [HttpGet("proveedores")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<ProveedorDto>>> Proveedores() => Ok(await _flujo.ListarProveedoresAsync());
 
     [HttpGet("modelos")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<ModeloDto>>> Modelos([FromQuery] int? idCategoria) =>
         Ok(await _flujo.ListarModelosAsync(idCategoria));
 
     // ---------- Equipos ----------
     [HttpGet("equipos")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<EquipoListaDto>>> ListarEquipos(
         [FromQuery] string? texto, [FromQuery] int? idCategoria, [FromQuery] string? estado) =>
         Ok(await _flujo.ListarEquiposAsync(texto, idCategoria, estado));
 
     [HttpGet("equipos/existe-serie")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult> ExisteSerie([FromQuery] string serie) =>
         Ok(new { existe = await _flujo.ExisteSerieAsync(serie) });
 
     [HttpGet("equipos/serie/{numeroSerie}")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<FichaEquipoDto>> FichaPorSerie(string numeroSerie) =>
         Ok(await _flujo.ObtenerFichaPorSerieAsync(numeroSerie));
 
     [HttpGet("equipos/{idEquipo:int}")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<FichaEquipoDto>> FichaPorId(int idEquipo) =>
         Ok(await _flujo.ObtenerFichaPorIdAsync(idEquipo));
 
@@ -66,13 +58,11 @@ public class InventarioController : ControllerBase
 
     // La bitácora del equipo es de solo lectura: se alimenta sola al cerrarse las boletas.
     [HttpGet("equipos/{idEquipo:int}/bitacora")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<BitacoraEquipoDto>>> Bitacora(int idEquipo) =>
         Ok(await _flujo.ObtenerBitacoraAsync(idEquipo));
 
     [HttpPut("equipos/{idEquipo:int}/bitacora/{idBitacora:long}")]
     [HttpDelete("equipos/{idEquipo:int}/bitacora/{idBitacora:long}")]
-    [RolesPermitidos(RolesLectura)]
     public ActionResult BitacoraSoloLectura(int idEquipo, long idBitacora) =>
         throw new ReglaNegocioException("La bitácora del equipo es de solo lectura: sus registros no se pueden editar ni eliminar.");
 
@@ -94,7 +84,6 @@ public class InventarioController : ControllerBase
 
     // ---------- Movimientos ----------
     [HttpGet("movimientos")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<MovimientoDto>>> Movimientos([FromQuery] int? idEquipo, [FromQuery] string? tipo) =>
         Ok(await _flujo.ListarMovimientosAsync(idEquipo, tipo));
 
@@ -110,11 +99,9 @@ public class InventarioController : ControllerBase
 
     // ---------- Stock ----------
     [HttpGet("stock/categorias")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<StockCategoriaDto>>> StockCategorias() => Ok(await _flujo.StockPorCategoriaAsync());
 
     [HttpGet("stock/modelos")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<StockModeloDto>>> StockModelos([FromQuery] int? idCategoria) =>
         Ok(await _flujo.StockPorModeloAsync(idCategoria));
 
@@ -128,7 +115,6 @@ public class InventarioController : ControllerBase
 
     // ---------- Accesorios y repuestos ----------
     [HttpGet("{tipo}")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<ArticuloBodegaDto>>> ListarArticulos(string tipo) =>
         Ok(await _flujo.ListarArticulosAsync(ValidarTipo(tipo)));
 

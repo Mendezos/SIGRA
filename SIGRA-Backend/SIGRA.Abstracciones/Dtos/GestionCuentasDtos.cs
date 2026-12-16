@@ -32,6 +32,23 @@ public class CambiarRolCuentaDto
     public int IdRol { get; set; }
 }
 
+public class CambiarPasswordCuentaDto
+{
+    public string NuevaPassword { get; set; } = "";
+}
+
+/// <summary>Lo que ve la gerencia de una cuenta: lo necesario para ubicarla, sin cédula, salario ni datos personales.</summary>
+public class CuentaDirectorioDto
+{
+    public int IdUsuario { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Correo { get; set; } = "";
+    public string Rol { get; set; } = "";
+    public bool Activo { get; set; }
+    public bool Bloqueada { get; set; }
+    public DateTime? UltimoAcceso { get; set; }
+}
+
 public class FiltroCuentasDto
 {
     public string? Texto { get; set; }
@@ -64,6 +81,21 @@ public class OpcionCuentaDto
 {
     public int IdUsuario { get; set; }
     public string Nombre { get; set; } = "";
+}
+
+// Fila del listado de cuentas: solo identificación, rol y estado. Los datos personales
+// (cédula, salario, dirección, etc.) se consultan en el detalle de cada cuenta.
+public class CuentaListadoDto
+{
+    public int IdUsuario { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Correo { get; set; } = "";
+    public int IdRol { get; set; }
+    public string Rol { get; set; } = "";
+    public bool Activo { get; set; }
+    public bool Bloqueada { get; set; }
+    public DateTime? UltimoAcceso { get; set; }
+    public string? PosibleDuplicado { get; set; }
 }
 
 public class CuentaDto

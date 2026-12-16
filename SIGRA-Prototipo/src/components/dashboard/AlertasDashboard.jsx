@@ -41,8 +41,9 @@ function ChipPrioridad({ a }) {
     const ayuda = manual
         ? `Calculada: ${PRIORIDADES[a.nivelCalculado]?.nombre ?? a.nivelCalculado} (${a.puntaje} puntos). Cambiada manualmente: ${a.motivoManual}`
         : `Calculada por el agente: ${a.puntaje} puntos`;
+    const conUrgencia = `${ayuda}. Urgencia ${(URGENCIAS[a.urgencia] ?? URGENCIAS[1]).nombre.toLowerCase()}.`;
     return (
-        <span title={ayuda} className="text-xs flex items-center gap-1 rounded-full px-2.5 py-1" style={{ backgroundColor: p.fondo, color: p.color, fontWeight: 700 }}>
+        <span title={conUrgencia} className="text-xs flex items-center gap-1 rounded-full px-2.5 py-1" style={{ backgroundColor: p.fondo, color: p.color, fontWeight: 700 }}>
             <Icono size={13} />Prioridad {p.nombre.toLowerCase()}{manual ? " (manual)" : ""}
         </span>
     );
@@ -248,7 +249,7 @@ export default function AlertasDashboard({ onNavegar }) {
                                                 <span className="block text-[11px] mt-0.5" style={{ color: COLORS.muted }}>{a.categoria} · {MODULOS[a.idModulo]} · {a.responsable ?? "Sin responsable"}</span>
                                             </span>
                                             <ChipPrioridad a={a} />
-                                            <span className="text-xs flex items-center gap-1" style={{ color: COLORS.charcoal, fontWeight: 700 }}><info.icono size={13} color={info.color} />Urgencia {info.nombre.toLowerCase()}</span>
+                                            {!a.prioridad && <span className="text-xs flex items-center gap-1" style={{ color: COLORS.charcoal, fontWeight: 700 }}><info.icono size={13} color={info.color} />Urgencia {info.nombre.toLowerCase()}</span>}
                                             <Button onClick={() => onNavegar?.(destino(a))}><ArrowRight size={14} className="inline mr-1" />Abrir</Button>
                                             {a.puedeAtender && a.prioridad && (
                                                 <Button onClick={() => { setAjustando(a); setNivelNuevo(a.prioridad); setMotivoNuevo(""); setErrorAjuste(""); setMensaje(""); }}>Prioridad</Button>

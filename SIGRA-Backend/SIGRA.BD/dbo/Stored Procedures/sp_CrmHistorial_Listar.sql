@@ -33,6 +33,7 @@ BEGIN
     DECLARE @Mov TABLE (
         TipoMovimiento    VARCHAR(20)   NOT NULL,
         IdMovimiento      INT           NOT NULL,
+        Codigo            VARCHAR(20)   NULL,
         Tipo              VARCHAR(50)   NOT NULL,
         Fecha             DATETIME2(0)  NOT NULL,
         IdContactoEmpresa INT           NULL,
@@ -52,7 +53,7 @@ BEGIN
 
     -- Interacciones
     INSERT INTO @Mov
-    SELECT N'Interacción', i.IdInteraccion, i.Tipo, CONVERT(DATETIME2(0), i.Fecha),
+    SELECT N'Interacción', i.IdInteraccion, i.Codigo, i.Tipo, CONVERT(DATETIME2(0), i.Fecha),
            i.IdContactoEmpresa, ce.Nombre, NULL, NULL, i.Detalle, i.Resultado, i.ProximoPaso,
            i.IdCotizacion, NULL, NULL, NULL, i.IdUsuario, u.Nombre
     FROM InteraccionCRM i
@@ -63,7 +64,7 @@ BEGIN
 
     -- Notas (Privada: solo su autor)
     INSERT INTO @Mov
-    SELECT N'Nota', n.IdNota, N'Nota',
+    SELECT N'Nota', n.IdNota, n.Codigo, N'Nota',
            CONVERT(DATETIME2(0), SWITCHOFFSET(TODATETIMEOFFSET(n.Fecha, '+00:00'), '-06:00')),
            NULL, NULL, n.Categoria, n.Visibilidad, n.Texto, NULL, NULL,
            NULL, NULL, NULL, NULL, n.IdUsuario, u.Nombre
@@ -74,7 +75,7 @@ BEGIN
 
     -- Cotizaciones de la empresa
     INSERT INTO @Mov
-    SELECT N'Cotización', c.IdCotizacion, N'Cotización',
+    SELECT N'Cotización', c.IdCotizacion, c.Codigo, N'Cotización',
            CASE WHEN CONVERT(DATE, SWITCHOFFSET(TODATETIMEOFFSET(c.FechaCreacion, '+00:00'), '-06:00')) = c.Fecha
                 THEN CONVERT(DATETIME2(0), SWITCHOFFSET(TODATETIMEOFFSET(c.FechaCreacion, '+00:00'), '-06:00'))
                 ELSE CONVERT(DATETIME2(0), c.Fecha) END,
@@ -86,7 +87,7 @@ BEGIN
        OR (@TipoEmpresa = 'Cliente' AND c.IdCliente = @IdEmpresa);
 
     -- 1) Movimientos que cumplen los filtros, del más reciente al más antiguo
-    SELECT m.TipoMovimiento, m.IdMovimiento, m.Tipo, m.Fecha, m.IdContactoEmpresa, m.Contacto, m.Categoria, m.Visibilidad,
+    SELECT m.TipoMovimiento, m.IdMovimiento, m.Codigo, m.Tipo, m.Fecha, m.IdContactoEmpresa, m.Contacto, m.Categoria, m.Visibilidad,
            m.Descripcion, m.Resultado, m.ProximoPaso, m.IdCotizacion, m.EstadoCotizacion, m.Monto, m.Moneda, m.IdAutor, m.Autor
     FROM @Mov m
     WHERE (@TipoMovimiento IS NULL OR m.TipoMovimiento = @TipoMovimiento OR m.Tipo = @TipoMovimiento)

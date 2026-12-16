@@ -5,6 +5,7 @@ namespace SIGRA.Abstracciones.Interfaces.InterfacesDA;
 
 public interface ITicketsDA
 {
+    Task<int?> IdPorNumeroAsync(long numeroBoleta);
     Task<List<ResponsableAuditoriaTicketDto>> ResponsablesAuditoriaAsync();
     Task<AccesoModuloModel?> AccesoAsync(int idUsuario);
     Task<PaginaDto<TicketDetalleDto>> ListarAsync(FiltroTicketsDto filtro);

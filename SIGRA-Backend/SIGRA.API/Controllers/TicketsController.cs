@@ -14,6 +14,7 @@ public class TicketsController(ITicketsFlujo flujo) : ControllerBase
     [HttpGet] public Task<PaginaDto<TicketDetalleDto>> Listar([FromQuery] FiltroTicketsDto filtro) => flujo.ListarAsync(filtro, Usuario);
     [HttpGet("resumen")] public Task<ResumenTicketsDto> Resumen() => flujo.ResumenAsync(Usuario);
     [HttpGet("{id:int}")] public Task<TicketDetalleDto> Detalle(int id) => flujo.ObtenerAsync(id, Usuario);
+    [HttpGet("boleta/{numero:long}")] public Task<TicketDetalleDto> DetallePorNumero(long numero) => flujo.ObtenerPorNumeroAsync(numero, Usuario);
     [HttpGet("seguimiento/{codigo}")] public Task<SeguimientoTicketDto> Seguimiento(string codigo) => flujo.SeguimientoAsync(codigo, Usuario);
     [HttpGet("seguimiento-cliente")] public Task<List<SeguimientoTicketDto>> SeguimientoCliente([FromQuery] string empresa) => flujo.SeguimientoClienteAsync(empresa, Usuario);
     [HttpGet("clientes")] public Task<List<ClienteTicketDto>> Clientes([FromQuery] string? texto) => flujo.ClientesAsync(texto, Usuario);

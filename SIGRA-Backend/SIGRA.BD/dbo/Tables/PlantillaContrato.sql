@@ -1,5 +1,6 @@
 CREATE TABLE [dbo].[PlantillaContrato] (
     [IdPlantilla]    INT           IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [Nombre]         VARCHAR (120) NOT NULL,
     [IdCategoria]    INT           NULL,
     [Activa]         BIT           CONSTRAINT [DF_PlantillaContrato_Activa] DEFAULT ((1)) NOT NULL,

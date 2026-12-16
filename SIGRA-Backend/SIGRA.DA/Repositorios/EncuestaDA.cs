@@ -119,7 +119,10 @@ public class EncuestaDA(IConexionFactory factory) : IEncuestaDA
         using var connection = factory.CrearConexion();
         using var resultados = await connection.QueryMultipleAsync(
             """
-            SELECT IdContrato, Estado, FechaInicio, FechaVencimiento, MontoMensual, Moneda,
+            SELECT IdContrato, Codigo AS CodigoContrato,
+                   dbo.fn_ContratoEstado(Estado, FechaInicio, FechaVencimiento,
+                       CASE WHEN EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen = c.IdContrato) THEN 1 ELSE 0 END) AS Estado,
+                   FechaInicio, FechaVencimiento, MontoMensual, Moneda,
                    (SELECT COUNT(1) FROM ContratoEquipo ce WHERE ce.IdContrato = c.IdContrato) AS CantidadEquipos
             FROM Contrato c WHERE IdCliente = @idCliente ORDER BY FechaInicio DESC;
 

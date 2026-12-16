@@ -1,5 +1,6 @@
 CREATE TABLE [dbo].[RecordatorioBateria] (
     [IdRecordatorio]      INT            IDENTITY (1, 1) NOT NULL,
+    [Codigo] VARCHAR (20) NULL,
     [IdCliente]           INT            NOT NULL,
     [IdContactoEmpresa]   INT            NULL,
     [IdFactura]           INT            NULL,

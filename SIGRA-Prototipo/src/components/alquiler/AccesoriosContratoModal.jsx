@@ -45,7 +45,7 @@ export default function AccesoriosContratoModal({ detalle, onClose, onSaved }) {
             onClose={onClose}
             icon={Package}
             title="Accesorios entregados"
-            subtitle={`Contrato ${api.codigoContrato(contrato.idContrato)} · ${contrato.empresa}`}
+            subtitle={`Contrato ${contrato.codigo} · ${contrato.empresa}`}
             width="max-w-2xl"
             footer={
                 <div className="flex justify-end gap-3">

@@ -91,7 +91,7 @@ export default function AsignarRadioModal({ idContratoInicial, onClose, onSaved 
                         <option value="">Seleccionar...</option>
                         {contratos.map((c) => (
                             <option key={c.idContrato} value={c.idContrato}>
-                                {api.codigoContrato(c.idContrato)} · {c.empresa}
+                                {c.codigo} · {c.empresa}
                             </option>
                         ))}
                     </select>

@@ -27,7 +27,7 @@ function fechaDia(valor) {
     return formatearFechaCorta(texto);
 }
 
-export default function NotasCreditoPanel({ puedeCrear = false }) {
+export default function NotasCreditoPanel({ puedeCrear = false, onChanged }) {
     const [notas, setNotas] = useState([]);
     const [pagina, setPagina] = useState(1);
     const [tamano, setTamano] = useState(10);
@@ -105,6 +105,7 @@ export default function NotasCreditoPanel({ puedeCrear = false }) {
             setMensaje({ tone: "success", text: "Nota de crédito registrada correctamente." });
             setRegistrarAbierto(false);
             await cargar();
+            onChanged?.();
         } catch (error) {
             setMensaje({ tone: "error", text: error.message || "No se pudo registrar la nota de crédito." });
         } finally {

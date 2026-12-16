@@ -98,21 +98,21 @@ export default function Informes() {
             {error && <Notice tone="error">{error}</Notice>}
             {aviso && <Notice>{aviso}</Notice>}
             <form onSubmit={generar} noValidate className="space-y-3">
-                <FieldLabel label="Tipo de informe">
+                <FieldLabel label="Tipo de informe *">
                     <select className={inputClass} style={inputStyle} value={datos.clave} onChange={campo("clave")} disabled={!tipos}>
                         {(tipos ?? []).map((t) => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}
                     </select>
                 </FieldLabel>
                 {tipo?.requierePeriodo && (
                     <div className="grid grid-cols-2 gap-3">
-                        <FieldLabel label="Desde"><input type="date" className={inputClass} style={inputStyle} value={datos.desde} onChange={campo("desde")} /></FieldLabel>
-                        <FieldLabel label="Hasta"><input type="date" className={inputClass} style={inputStyle} value={datos.hasta} onChange={campo("hasta")} /></FieldLabel>
+                        <FieldLabel label="Desde *"><input type="date" className={inputClass} style={inputStyle} value={datos.desde} onChange={campo("desde")} /></FieldLabel>
+                        <FieldLabel label="Hasta *"><input type="date" className={inputClass} style={inputStyle} value={datos.hasta} onChange={campo("hasta")} /></FieldLabel>
                     </div>
                 )}
                 {tipo?.requiereSerie && (
-                    <FieldLabel label="Número de serie"><input className={inputClass} style={inputStyle} value={datos.numeroSerie} onChange={campo("numeroSerie")} placeholder="Ej. SN-88213" /></FieldLabel>
+                    <FieldLabel label="Número de serie *"><input className={inputClass} style={inputStyle} value={datos.numeroSerie} onChange={campo("numeroSerie")} placeholder="Ej. SN-88213" /></FieldLabel>
                 )}
-                <FieldLabel label="Formato">
+                <FieldLabel label="Formato *">
                     <select className={inputClass} style={inputStyle} value={datos.formato} onChange={campo("formato")}>
                         <option value="pdf">PDF</option>
                         <option value="excel">Excel</option>

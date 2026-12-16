@@ -4,6 +4,7 @@ namespace SIGRA.Abstracciones.Dtos;
 public class SolicitudFrecuenciaDto
 {
     public int IdSolicitud { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public int IdCliente { get; set; }
     public string Empresa { get; set; } = string.Empty;
     public int IdEquipo { get; set; }
@@ -24,7 +25,9 @@ public class SolicitudFrecuenciaDto
     // RCFR-003: días que faltan para el vencimiento (negativo si ya venció) y vínculo con la renovación.
     public int? DiasParaVencer { get; set; }
     public int? IdSolicitudOrigen { get; set; }
+    public string? CodigoSolicitudOrigen { get; set; }
     public int? IdSolicitudRenovacion { get; set; }
+    public string? CodigoSolicitudRenovacion { get; set; }
     public string? EstadoRenovacion { get; set; }
     // RCFR-005: datos de la cancelación (solo si el estado es "Cancelada").
     public DateTime? FechaCancelacion { get; set; }
@@ -43,6 +46,7 @@ public class RepetidoraClienteDto
     public string Marca { get; set; } = string.Empty;
     public string Modelo { get; set; } = string.Empty;
     public int IdContrato { get; set; }
+    public string? CodigoContrato { get; set; }
     public string EstadoContrato { get; set; } = string.Empty;
 }
 
@@ -96,6 +100,7 @@ public class AlertaFrecuenciaDto
 {
     public int IdAlerta { get; set; }
     public int IdSolicitud { get; set; }
+    public string? CodigoSolicitud { get; set; }
     // Primera = 6 meses, Segunda = 3 meses, Final = 30 días (urgente).
     public string Tipo { get; set; } = string.Empty;
     public bool Urgente { get; set; }
@@ -127,6 +132,7 @@ public class AlertaPorEnviarDto
 {
     public int IdAlerta { get; set; }
     public int IdSolicitud { get; set; }
+    public string? CodigoSolicitud { get; set; }
     public string Tipo { get; set; } = string.Empty;
     public DateTime FechaVencimiento { get; set; }
     public int DiasRestantes { get; set; }
@@ -151,6 +157,7 @@ public class FrecuenciaUrgenteDto
 {
     public int IdAlerta { get; set; }
     public int IdSolicitud { get; set; }
+    public string? CodigoSolicitud { get; set; }
     public string Empresa { get; set; } = string.Empty;
     public string NumeroSerie { get; set; } = string.Empty;
     public string? Frecuencia { get; set; }
@@ -177,6 +184,7 @@ public class CicloFrecuenciaDto
 {
     public int Ciclo { get; set; }
     public int IdSolicitud { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Estado { get; set; } = string.Empty;
     public string? Frecuencia { get; set; }
     public DateTime? FechaPresentacion { get; set; }
@@ -184,6 +192,7 @@ public class CicloFrecuenciaDto
     public string? NumeroResolucion { get; set; }
     public DateTime? FechaVencimiento { get; set; }
     public int? IdSolicitudOrigen { get; set; }
+    public string? CodigoSolicitudOrigen { get; set; }
     public bool EsActual { get; set; }
 }
 

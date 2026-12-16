@@ -58,8 +58,15 @@ public class GestionCuentasDA : IGestionCuentasDA
         public int TamanoPagina { get; set; }
     }
 
-    public Task<PaginaDto<CuentaDto>> ListarAsync(FiltroCuentasDto filtro) =>
-        ConsultarPagina<CuentaDto>("dbo.sp_Cuenta_Listar", filtro);
+    public Task<PaginaDto<CuentaListadoDto>> ListarAsync(FiltroCuentasDto filtro) =>
+        ConsultarPagina<CuentaListadoDto>("dbo.sp_Cuenta_Listar", filtro);
+
+    public async Task<CuentaDto?> ObtenerAsync(int idUsuario)
+    {
+        using var cn = _conexion.CrearConexion();
+        return await cn.QuerySingleOrDefaultAsync<CuentaDto>(
+            "dbo.sp_Cuenta_Obtener", new { IdUsuario = idUsuario }, commandType: CommandType.StoredProcedure);
+    }
 
     public Task<List<RolCuentaDto>> RolesAsync() =>
         Consultar<RolCuentaDto>("dbo.sp_Cuenta_Roles");

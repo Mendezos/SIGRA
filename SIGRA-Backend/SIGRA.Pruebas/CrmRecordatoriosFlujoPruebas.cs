@@ -16,7 +16,7 @@ namespace SIGRA.Pruebas;
 public class CrmRecordatoriosFlujoPruebas
 {
     private readonly ICrmRecordatoriosDA _da = Substitute.For<ICrmRecordatoriosDA>();
-    private readonly ICrmCatalogosDA _catalogos = Substitute.For<ICrmCatalogosDA>();
+    private readonly ICrmCatalogosDA _catalogos = CatalogosDePrueba.Crear();
     private readonly IAuditoriaDA _auditoria = Substitute.For<IAuditoriaDA>();
     private readonly RelojFijo _reloj = new(new DateTimeOffset(2026, 11, 12, 15, 0, 0, TimeSpan.Zero)); // 12-nov-2026 09:00 en Costa Rica
     private readonly CrmRecordatoriosFlujo _flujo;
@@ -46,7 +46,7 @@ public class CrmRecordatoriosFlujoPruebas
 
     private static RecordatorioBateriaDto Recordatorio(int id, string estado = "Pendiente", int? idNuevo = null) => new()
     {
-        IdRecordatorio = id,
+        IdRecordatorio = id, Codigo = $"BT-{id:0000}",
         IdCliente = 3,
         Cliente = "Bomberos",
         ModeloBateria = "Kenwood KNB-45",

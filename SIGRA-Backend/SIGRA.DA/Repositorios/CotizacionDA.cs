@@ -82,7 +82,7 @@ public class CotizacionDA(IConexionFactory factory) : ICotizacionDA
         using var connection = factory.CrearConexion();
         var quote = await connection.QuerySingleOrDefaultAsync<CotizacionDto>(
             """
-            SELECT IdCotizacion, ISNULL(IdProspecto, 0) AS IdProspecto, Fecha, Monto,
+            SELECT IdCotizacion, Codigo, ISNULL(IdProspecto, 0) AS IdProspecto, Fecha, Monto,
                    CASE WHEN Estado = 'Rechazada' THEN 'Anulada' ELSE Estado END AS Estado,
                    CAST(CASE WHEN Estado = 'Inactiva' THEN 0 ELSE 1 END AS bit) AS Activa
             FROM dbo.Cotizacion WHERE IdCotizacion = @idCotizacion
@@ -101,7 +101,7 @@ public class CotizacionDA(IConexionFactory factory) : ICotizacionDA
         using var connection = factory.CrearConexion();
         var quotes = (await connection.QueryAsync<CotizacionDto>(
             """
-            SELECT IdCotizacion, ISNULL(IdProspecto, 0) AS IdProspecto, Fecha, Monto,
+            SELECT IdCotizacion, Codigo, ISNULL(IdProspecto, 0) AS IdProspecto, Fecha, Monto,
                    CASE WHEN Estado = 'Rechazada' THEN 'Anulada' ELSE Estado END AS Estado,
                    CAST(CASE WHEN Estado = 'Inactiva' THEN 0 ELSE 1 END AS bit) AS Activa
             FROM dbo.Cotizacion ORDER BY Fecha DESC, IdCotizacion DESC

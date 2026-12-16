@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { RotateCcw, Sparkles, Send, X } from "lucide-react";
 import { ApiError } from "../services/apiClient";
 import { conversarAia } from "../services/aiaService";
+import TextoConFormato from "./aia/TextoConFormato";
 
 const COLORS = {
     green: "#2F7D28",
@@ -16,18 +17,33 @@ const COLORS = {
 
 const SALUDO = "Hola, soy el asistente de Radifax. Puedo consultar boletas, equipos, inventario, giras, técnicos y clientes según su permiso. ¿En qué le ayudo?";
 
-// Preguntas de ejemplo: cada una se resuelve con una consulta real al sistema.
-const SUGERIDAS = [
-    "¿Qué boletas abiertas hay?",
-    "¿Qué boletas no tienen técnico asignado?",
-    "¿Qué técnicos están disponibles hoy?",
-    "Dame un resumen del inventario",
+// Preguntas de ejemplo: cada una se resuelve con una consulta real al sistema y exige leer su módulo.
+// Solo se ofrecen las que el rol puede usar (2 Boletas, 4 Inventario, 8 Giras, 10 Clientes).
+const SUGERENCIAS = [
+    { texto: "¿Qué boletas abiertas hay?", modulo: 2, tecnico: "¿Cuáles son mis boletas abiertas?" },
+    { texto: "¿Qué boletas no tienen técnico asignado?", modulo: 2, tecnico: null },
+    { texto: "¿Qué técnicos están disponibles hoy?", modulo: 2, tecnico: null },
+    { texto: "¿Qué giras hay hoy?", modulo: 8 },
+    { texto: "Dame un resumen del inventario", modulo: 4 },
+    { texto: "Quiero ver la información de un cliente", modulo: 10 },
 ];
+
+function sugerenciasPara(user) {
+    const esAdmin = user?.role === "Administrador del sistema";
+    const esTecnico = /^t[eé]cnico$/i.test(user?.role ?? "");
+    const puede = (m) => esAdmin || (user?.permisos ?? []).some((p) => p.idModulo === m && p.lectura);
+    return SUGERENCIAS
+        .filter((s) => puede(s.modulo))
+        .map((s) => (esTecnico && "tecnico" in s ? s.tecnico : s.texto))
+        .filter(Boolean)
+        .slice(0, 4);
+}
 
 const MAX_PREGUNTA = 1000;
 const MAX_HISTORIAL = 10;
 
-export default function IAChatPanel() {
+export default function IAChatPanel({ user }) {
+    const SUGERIDAS = sugerenciasPara(user);
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([{ role: "ai", text: SALUDO, inicial: true }]);
     const [input, setInput] = useState("");
@@ -111,13 +127,13 @@ export default function IAChatPanel() {
                 {messages.map((m, i) => (
                     <div
                         key={i}
-                        className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap ${m.role === "user" ? "self-end" : "self-start"}`}
+                        className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm ${m.role === "user" ? "self-end whitespace-pre-wrap" : "self-start"}`}
                         style={{
                             backgroundColor: m.role === "user" ? COLORS.green : m.error ? COLORS.errorTint : COLORS.greenTint,
                             color: m.role === "user" ? COLORS.white : m.error ? COLORS.error : COLORS.charcoal,
                         }}
                     >
-                        {m.text}
+                        {m.role === "user" ? m.text : <TextoConFormato texto={m.text} />}
                     </div>
                 ))}
                 {pensando && (
@@ -152,6 +168,7 @@ export default function IAChatPanel() {
                 style={{ borderTop: `1px solid ${COLORS.border}` }}
             >
                 <input
+                    aria-label="Pregunta para el asistente"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     maxLength={MAX_PREGUNTA}

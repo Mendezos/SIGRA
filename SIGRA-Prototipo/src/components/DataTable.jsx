@@ -98,6 +98,41 @@ function TarjetaRegistro({ fila, columnas, maxCampos, onClick }) {
 }
 
 /**
+ * En el teléfono las tablas anchas obligan a desplazarse hacia los lados. Debajo de 768 px cada fila se muestra
+ * como una tarjeta: el primer dato es el título, los demás van como "etiqueta: valor" y las acciones al final.
+ */
+function FilaMovil({ fila, columnas, onClick, enServidor }) {
+    const [titulo, ...resto] = columnas;
+    const acciones = resto.filter((c) => c.key === "acciones");
+    const datos = resto.filter((c) => c.key !== "acciones");
+    const clicable = !!onClick;
+    return (
+        <li
+            className={`rounded-xl bg-white p-4 ${clicable ? "cursor-pointer active:bg-[#F6FAF5]" : ""}`}
+            style={{ border: `1px solid ${COLORS.border}`, opacity: !enServidor && fila.activo === false ? 0.6 : 1 }}
+            onClick={clicable ? () => onClick(fila) : undefined}
+            onKeyDown={clicable ? (e) => { if (e.key === "Enter") onClick(fila); } : undefined}
+            tabIndex={clicable ? 0 : undefined}
+        >
+            <div className="text-sm break-words" style={{ color: COLORS.charcoal, fontWeight: 600 }}>{valorDeCelda(titulo, fila)}</div>
+            <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1.5 text-sm">
+                {datos.map((c) => (
+                    <div key={c.key} className="contents">
+                        <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>{c.label}</dt>
+                        <dd className="min-w-0 break-words" style={{ color: COLORS.charcoal }}>{valorDeCelda(c, fila)}</dd>
+                    </div>
+                ))}
+            </dl>
+            {acciones.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+                    {acciones.map((c) => <div key={c.key}>{valorDeCelda(c, fila)}</div>)}
+                </div>
+            )}
+        </li>
+    );
+}
+
+/**
  * Lista de registros con búsqueda, filtros y paginación.
  *
  * Por defecto cada registro se muestra como una tarjeta: la primera columna es el título,
@@ -347,8 +382,19 @@ export default function DataTable({
                     </div>
                 )
             ) : (
+                <>
+                <ul className="md:hidden flex flex-col gap-3" aria-busy={loading} style={{ opacity: loading ? 0.55 : 1 }}>
+                    {visibleRows.length === 0 && (
+                        <li className="rounded-xl px-4 py-8 text-center text-sm" style={{ border: `1px dashed ${COLORS.border}`, color: COLORS.muted }}>
+                            {loading ? "Cargando..." : emptyMessage}
+                        </li>
+                    )}
+                    {visibleRows.map((row, i) => (
+                        <FilaMovil key={row.id ?? i} fila={row} columnas={columns} onClick={onRowClick} enServidor={enServidor} />
+                    ))}
+                </ul>
                 <div
-                    className={`rounded-xl overflow-auto max-w-full ${tableContainerClassName}`}
+                    className={`hidden md:block rounded-xl overflow-auto max-w-full ${tableContainerClassName}`}
                     style={{ border: `1px solid ${COLORS.border}` }}
                     tabIndex={0}
                     role="region"
@@ -439,6 +485,7 @@ export default function DataTable({
                         </tbody>
                     </table>
                 </div>
+                </>
             )}
 
             {pagination || enServidor ? (

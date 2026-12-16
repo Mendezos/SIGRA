@@ -148,7 +148,7 @@ export default function FichaRepetidoraFormModal({ repetidora, onClose, onSaved 
                 </FieldLabel>
                 <FieldLabel label="Contrato de alquiler">
                     <input
-                        value={encontrada?.idContrato ? `${api.codigoContrato(encontrada.idContrato)} · ${encontrada.empresa}` : ""}
+                        value={encontrada?.idContrato ? `${encontrada.codigoContrato} · ${encontrada.empresa}` : ""}
                         readOnly
                         placeholder="Contrato vinculado"
                         className={inputClass}

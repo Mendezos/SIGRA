@@ -9,7 +9,7 @@ namespace SIGRA.API.Controllers;
 
 [ApiController]
 [Route("api/giras/{id:int}/operaciones-tecnico")]
-[RolesPermitidos("Tecnico")]
+[RolesPermitidos("Tecnico", Estricto = true)]
 public class GirasTecnicoController(IGirasFlujo flujo, IUsuarioDA usuarios, IRolPermisoDA permisos) : ControllerBase
 {
     [HttpPost]

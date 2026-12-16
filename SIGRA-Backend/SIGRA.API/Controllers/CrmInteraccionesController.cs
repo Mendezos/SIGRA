@@ -11,7 +11,7 @@ namespace SIGRA.API.Controllers;
 [ApiController]
 [PermisoModulo(9)]
 [Route("api/crm")]
-public class CrmInteraccionesController(ICrmInteraccionesFlujo flujo) : ControllerBase
+public class CrmInteraccionesController(ICrmInteraccionesFlujo flujo, CarteraVendedor cartera) : ControllerBase
 {
     // ---------- CRMGPSC-013: registrar interacciones y notas ----------
     [HttpPost("interacciones")]
@@ -25,7 +25,8 @@ public class CrmInteraccionesController(ICrmInteraccionesFlujo flujo) : Controll
     // Cotizaciones de la empresa, para relacionarlas con la interacción.
     [HttpGet("interacciones/cotizaciones")]
     public async Task<ActionResult<List<CrmCotizacionEmpresaDto>>> Cotizaciones([FromQuery] string? tipoEmpresa, [FromQuery] int? idEmpresa) =>
-        Ok(await flujo.ListarCotizacionesAsync(tipoEmpresa, idEmpresa));
+        idEmpresa is not null && !await cartera.PuedeAsync(User, tipoEmpresa, idEmpresa.Value)
+            ? StatusCode(403, new { mensaje = "Ese registro pertenece a la cartera de otro vendedor." }) : Ok(await flujo.ListarCotizacionesAsync(tipoEmpresa, idEmpresa));
 
     // ---------- CRMGPSC-014: historial comercial ----------
     // Línea de tiempo (interacciones, notas según su visibilidad y cotizaciones) de más reciente a más antigua.
@@ -33,5 +34,6 @@ public class CrmInteraccionesController(ICrmInteraccionesFlujo flujo) : Controll
     public async Task<ActionResult<HistorialComercialDto>> Historial(
         [FromQuery] string? tipoEmpresa, [FromQuery] int? idEmpresa, [FromQuery] string? tipoMovimiento,
         [FromQuery] DateTime? desde, [FromQuery] DateTime? hasta, [FromQuery] int? idAutor) =>
-        Ok(await flujo.ObtenerHistorialAsync(tipoEmpresa, idEmpresa, tipoMovimiento, desde, hasta, idAutor, User.ObtenerIdUsuario()));
+        idEmpresa is not null && !await cartera.PuedeAsync(User, tipoEmpresa, idEmpresa.Value)
+            ? StatusCode(403, new { mensaje = "Ese registro pertenece a la cartera de otro vendedor." }) : Ok(await flujo.ObtenerHistorialAsync(tipoEmpresa, idEmpresa, tipoMovimiento, desde, hasta, idAutor, User.ObtenerIdUsuario()));
 }

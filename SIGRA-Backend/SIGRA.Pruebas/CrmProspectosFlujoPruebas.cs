@@ -16,7 +16,7 @@ public class CrmProspectosFlujoPruebas
     }
 
     private readonly ICrmProspectosDA _da = Substitute.For<ICrmProspectosDA>();
-    private readonly ICrmCatalogosDA _catalogos = Substitute.For<ICrmCatalogosDA>();
+    private readonly ICrmCatalogosDA _catalogos = CatalogosDePrueba.Crear();
     private readonly IAuditoriaDA _auditoria = Substitute.For<IAuditoriaDA>();
     private readonly CrmProspectosFlujo _flujo;
 
@@ -596,7 +596,7 @@ public class CrmProspectosFlujoPruebas
 
         Assert.Equal(ResultadosContacto.Guardado, r.Resultado);
         Assert.Equal(11, r.Contacto!.IdContactoEmpresa);
-        Assert.Contains("CT-0011", r.Mensaje);
+        Assert.Contains("CN-0011", r.Mensaje);
         await _da.Received(1).InsertarContactoAsync("Prospecto", 5, "Ana Rojas", "Gerente", "2222-1111", "ana@transportessur.example", new DateTime(1988, 5, 17), "Correo", false, false, 6);
         await _auditoria.Received(1).RegistrarAsync(6, "CRM", "ContactoEmpresa", 11, "CONTACTO_REGISTRADO", Arg.Any<string?>());
     }
@@ -696,7 +696,7 @@ public class CrmProspectosFlujoPruebas
 
         Assert.Equal(ResultadosContacto.Duplicado, r.Resultado);
         Assert.Equal(3, r.ContactoExistente!.IdContactoEmpresa);
-        Assert.Contains("CT-0003", r.Mensaje);
+        Assert.Contains("CN-0003", r.Mensaje);
         Assert.Contains("Abra el contacto existente", r.Mensaje);
         await _da.DidNotReceiveWithAnyArgs().InsertarContactoAsync(default!, default, default!, default, default, default, default, default!, default, default, default);
     }
@@ -764,7 +764,7 @@ public class CrmProspectosFlujoPruebas
             _flujo.EditarContactoAsync(11, new EditarContactoEmpresaDto { Nombre = "Ana Rojas", Telefono = "2222-3333", Correo = "ana@transportessur.example" }, 6));
 
         Assert.Contains("Beatriz Solano", ex.Message);
-        Assert.Contains("CT-0004", ex.Message);
+        Assert.Contains("CN-0004", ex.Message);
         await _da.DidNotReceiveWithAnyArgs().EditarContactoAsync(default, default!, default, default, default, default, default!, default, default, default);
     }
 

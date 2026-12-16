@@ -24,7 +24,7 @@ const columnas = [
     { key: "empresa", label: "Cliente" },
     { key: "frecuencia", label: "Frecuencia" },
     { key: "vence", label: "Vence", render: (f) => fechaCorta(`${f.vence}T00:00:00`) },
-    { key: "dias", label: "Días restantes", render: (f) => textoDias(f.dias) },
+    { key: "dias", label: "Días restantes", render: (f) => textoDias(f.dias, f.vence) },
     { key: "vendedor", label: "Vendedor responsable" },
     {
         key: "correo",
@@ -136,7 +136,7 @@ export default function AlertasTab({ user, onVerSolicitud }) {
                     onRowClick={(fila) => setDetalle(alertas.find((a) => a.idAlerta === fila.id) ?? null)}
                     searchPlaceholder="Buscar por cliente, frecuencia o vendedor..."
                     hideInactiveToggle
-                    emptyMessage={filtro === "pendientes" ? "No tienes alertas de vencimiento pendientes." : "No hay alertas para mostrar."}
+                    emptyMessage={filtro === "pendientes" ? "No tiene alertas de vencimiento pendientes." : "No hay alertas para mostrar."}
                 />
             )}
 

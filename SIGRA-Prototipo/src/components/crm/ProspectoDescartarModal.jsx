@@ -63,7 +63,7 @@ export default function ProspectoDescartarModal({ prospecto, onClose, onHecho })
             onClose={onClose}
             icon={Ban}
             tone="danger"
-            title={`Descartar prospecto ${api.codigoProspecto(prospecto.idProspecto)}`}
+            title={`Descartar prospecto ${prospecto.codigo}`}
             subtitle={prospecto.empresa}
             footer={
                 <div className="flex justify-end gap-3">

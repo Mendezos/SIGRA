@@ -9,10 +9,16 @@ function query(params) {
     return text ? `?${text}` : "";
 }
 
-export const codigoSolicitud = (id) => `SF-${String(id).padStart(4, "0")}`;
 
 export const ESTADO_INICIAL = "En solicitud";
 export const BANDAS = ["VHF", "UHF", "700 MHz", "800 MHz", "900 MHz"];
+
+// "450.125 MHz" (agrega la unidad si el dato viejo no la trae). La banda se muestra aparte para no leerse como parte del número.
+export function textoFrecuencia(frecuencia) {
+    if (!frecuencia) return "—";
+    const texto = String(frecuencia).trim();
+    return /mhz$/i.test(texto) ? texto.replace(/\s*mhz$/i, " MHz") : `${texto} MHz`;
+}
 
 export const TIPOS_DOCUMENTO = ["Formulario presentado", "Acuse de recibo", "Otro"];
 export const EXTENSIONES_DOCUMENTO = [".pdf", ".jpg", ".jpeg", ".png", ".xlsx"];

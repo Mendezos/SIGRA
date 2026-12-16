@@ -31,7 +31,7 @@ function DetalleEvento({ id, onClose }) {
             open
             onClose={onClose}
             icon={History}
-            title={ev ? `Evento ${ev.idAuditoria}` : "Detalle del evento"}
+            title="Detalle del evento"
             subtitle={ev ? `${api.nombreEntidad(ev.entidad)} · ${api.nombreAccion(ev.accion)}` : ""}
             width="max-w-2xl"
             footer={<div className="flex justify-end"><Button variant="primary" onClick={onClose}>Cerrar</Button></div>}
@@ -42,10 +42,9 @@ function DetalleEvento({ id, onClose }) {
                 <>
                     <DetailGrid
                         items={[
-                            { label: "Identificador", value: String(ev.idAuditoria) },
                             { label: "Fecha y hora", value: fechaHoraLocal(ev.fecha) },
                             { label: "Entidad", value: api.nombreEntidad(ev.entidad) },
-                            { label: "Registro afectado", value: ev.idEntidad ? `${api.nombreEntidad(ev.entidad)} #${ev.idEntidad}` : "" },
+                            { label: "Registro afectado", value: ev.idEntidad ? [api.nombreEntidad(ev.entidad), ev.codigoEntidad].filter(Boolean).join(" ") : "" },
                             { label: "Empresa", value: ev.empresa },
                             { label: "Vendedor responsable", value: ev.vendedor },
                             { label: "Acción", value: api.nombreAccion(ev.accion) },
@@ -144,8 +143,8 @@ export default function AuditoriaCrmTab() {
                             {api.ENTIDADES_AUDITORIA.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
                         </select>
                     </FieldLabel>
-                    <FieldLabel label="Identificador del registro">
-                        <input type="number" min="1" value={filtros.idEntidad} onChange={set("idEntidad")} className={inputClass} style={inputStyle} placeholder="Ej. 7" />
+                    <FieldLabel label="Código del registro">
+                        <input value={filtros.codigoEntidad} onChange={set("codigoEntidad")} className={inputClass} style={inputStyle} placeholder="Ej. PR-0007" />
                     </FieldLabel>
                     <FieldLabel label="Empresa">
                         <input type="text" value={filtros.empresa} onChange={set("empresa")} className={inputClass} style={inputStyle} placeholder="Nombre de la empresa" />
@@ -187,7 +186,7 @@ export default function AuditoriaCrmTab() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left" style={{ background: "#F6F6F6", color: COLORS.muted }}>
-                                    {["Identificador", "Fecha y hora", "Entidad", "Registro afectado", "Empresa", "Acción", "Cambio registrado", "Autor", ""].map((t) => (
+                                    {["Fecha y hora", "Entidad", "Registro afectado", "Empresa", "Acción", "Cambio registrado", "Autor", ""].map((t) => (
                                         <th key={t} className="px-3 py-2 font-medium whitespace-nowrap">{t}</th>
                                     ))}
                                 </tr>
@@ -195,10 +194,9 @@ export default function AuditoriaCrmTab() {
                             <tbody>
                                 {datos.items.map((e) => (
                                     <tr key={e.idAuditoria} className="border-t align-top" style={{ borderColor: COLORS.border }}>
-                                        <td className="px-3 py-2 whitespace-nowrap">{e.idAuditoria}</td>
                                         <td className="px-3 py-2 whitespace-nowrap">{fechaHoraLocal(e.fecha)}</td>
                                         <td className="px-3 py-2">{api.nombreEntidad(e.entidad)}</td>
-                                        <td className="px-3 py-2 whitespace-nowrap">{e.idEntidad ? `#${e.idEntidad}` : "—"}</td>
+                                        <td className="px-3 py-2 whitespace-nowrap">{e.codigoEntidad ?? "—"}</td>
                                         <td className="px-3 py-2">{guion(e.empresa)}</td>
                                         <td className="px-3 py-2"><Pill tone="neutral">{api.nombreAccion(e.accion)}</Pill></td>
                                         <td className="px-3 py-2 max-w-sm"><span className="line-clamp-3 break-words">{guion(e.detalle)}</span></td>

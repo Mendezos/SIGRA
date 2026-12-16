@@ -11,7 +11,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT ce.IdContactoEmpresa,
+    SELECT ce.IdContactoEmpresa, ce.Codigo,
            CASE WHEN ce.IdProspecto IS NOT NULL THEN 'Prospecto' ELSE 'Cliente' END AS Tipo,
            ISNULL(ce.IdProspecto, ce.IdCliente) AS IdEmpresa,
            ISNULL(p.Empresa, c.Empresa) AS Empresa,

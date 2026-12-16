@@ -129,8 +129,8 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
                         setRegistrando(false);
                         setRenovando(null);
                         setMensaje(
-                            `La solicitud ${api.codigoSolicitud(guardada.idSolicitud)} se registró con estado "${guardada.estado}" y quedó asignada a ${guardada.vendedor}.` +
-                                (origen ? ` Quedó vinculada como renovación de ${api.codigoSolicitud(origen.idSolicitud)}, que pasó a "En renovación".` : "") +
+                            `La solicitud ${guardada.codigo} se registró con estado "${guardada.estado}" y quedó asignada a ${guardada.vendedor}.` +
+                                (origen ? ` Quedó vinculada como renovación de ${origen.codigo}, que pasó a "En renovación".` : "") +
                                 (guardada.cantidadDocumentos > 0 ? ` Se adjuntaron ${guardada.cantidadDocumentos} documento(s).` : "")
                         );
                         await cargar();
@@ -146,8 +146,8 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
                     onSaved={async (otorgada) => {
                         setOtorgando(null);
                         setMensaje(
-                            `Se registró el otorgamiento de la solicitud ${api.codigoSolicitud(otorgada.idSolicitud)}. La frecuencia quedó "${otorgada.estado}" y vence el ${fechaCorta(otorgada.fechaVencimiento)}.` +
-                                (otorgada.idSolicitudOrigen ? ` La frecuencia ${api.codigoSolicitud(otorgada.idSolicitudOrigen)} quedó "Renovada" y esta nueva frecuencia inicia su propio ciclo de alertas (6 meses, 3 meses y 30 días).` : "")
+                            `Se registró el otorgamiento de la solicitud ${otorgada.codigo}. La frecuencia quedó "${otorgada.estado}" y vence el ${fechaCorta(otorgada.fechaVencimiento)}.` +
+                                (otorgada.idSolicitudOrigen ? ` La frecuencia ${otorgada.codigoSolicitudOrigen} quedó "Renovada" y esta nueva frecuencia inicia su propio ciclo de alertas (6 meses, 3 meses y 30 días).` : "")
                         );
                         await cargar();
                         setDetalle(otorgada);
@@ -169,7 +169,7 @@ export default function SolicitudesTab({ user, abrirId, onAbierta }) {
                     onCancelada={async (cancelada) => {
                         setCancelando(null);
                         setMensaje(
-                            `La solicitud ${api.codigoSolicitud(cancelada.idSolicitud)} se canceló. Se registró el motivo y la fecha, y se detuvieron sus alertas de vencimiento.`
+                            `La solicitud ${cancelada.codigo} se canceló. Se registró el motivo y la fecha, y se detuvieron sus alertas de vencimiento.`
                         );
                         await cargar();
                         setDetalle(cancelada);

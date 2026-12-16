@@ -24,17 +24,16 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(opciones =>
     opciones.InvalidModelStateResponseFactory = contexto =>
         new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new
         {
-            mensaje = "Revise los datos enviados.",
-            errores = contexto.ModelState
-                .Where(x => x.Value?.Errors.Count > 0)
-                .Select(x => $"El campo {x.Key} tiene un valor inválido.")
-                .ToArray()
+            mensaje = "Revise los datos ingresados: hay campos incompletos o con un formato no válido.",
+            errores = SIGRA.API.Extensions.MensajesValidacion.Listar(contexto.ModelState)
         });
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<SIGRA.API.Extensions.CarteraVendedor>();
 builder.Services.AddScoped<IGestionCuentasDA, GestionCuentasDA>();
 builder.Services.AddScoped<IGestionCuentasFlujo, GestionCuentasFlujo>();
+builder.Services.AddScoped<IPasswordCuentasFlujo, PasswordCuentasFlujo>();
 builder.Services.AddScoped<ITicketsDA, TicketsDA>();
 builder.Services.AddScoped<ITicketsFlujo, TicketsFlujo>();
 builder.Services.AddScoped<IGirasDA, GirasDA>();

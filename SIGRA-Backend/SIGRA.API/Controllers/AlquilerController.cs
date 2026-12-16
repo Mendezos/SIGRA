@@ -17,7 +17,6 @@ public class AlquilerController : ControllerBase
     private const string RolVendedor = "Vendedor / Ejecutivo de cuenta";
     private const string RolesContactos = RolAdministrador + "," + RolVendedor;
     private const string RolesAtencionContactos = RolesContactos + ",Recepcionista";
-    private const string RolesLectura = RolAdministrador + ",Gerente,Coordinador tecnico,Tecnico," + RolVendedor;
     private const string RolesRadios = RolAdministrador + ",Coordinador tecnico,Tecnico";
     // Margen sobre los 10 MB permitidos para que la validación del sistema (y su mensaje) responda antes que el servidor.
     private const long LimiteSolicitudBytes = 50 * 1024 * 1024;
@@ -62,7 +61,6 @@ public class AlquilerController : ControllerBase
 
     // ---------- Contratos ----------
     [HttpGet("clientes")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<ClienteDto>>> Clientes() => Ok(await _flujo.ListarClientesAsync());
 
     [HttpGet("equipos-disponibles")]
@@ -70,15 +68,41 @@ public class AlquilerController : ControllerBase
     public async Task<ActionResult<List<EquipoDisponibleDto>>> EquiposDisponibles() =>
         Ok(await _flujo.ListarEquiposParaContratoAsync());
 
+    private bool EsTecnico => User.TieneRol("Tecnico");
+
+    // Cada rol recibe solo lo suyo: el vendedor, su cartera; el técnico, los contratos de los clientes que atiende
+    // y sin datos comerciales. Gerente y administrador ven todo.
     [HttpGet("contratos")]
-    [RolesPermitidos(RolesLectura)]
-    public async Task<ActionResult<List<ContratoDto>>> Contratos([FromQuery] FiltroContratosDto filtro) =>
-        Ok(await _flujo.ListarContratosAsync(filtro));
+    public async Task<IActionResult> Contratos([FromQuery] FiltroContratosDto filtro)
+    {
+        filtro.IdTecnico = null;
+        if (User.TieneRol(RolVendedor)) filtro.IdVendedor = User.ObtenerIdUsuario();
+        if (!EsTecnico) return Ok(await _flujo.ListarContratosAsync(filtro));
+
+        filtro.IdTecnico = User.ObtenerIdUsuario();
+        var contratos = await _flujo.ListarContratosAsync(filtro);
+        return Ok(contratos.Select(ContratoOperativoDto.De));
+    }
 
     [HttpGet("contratos/{idContrato:int}")]
-    [RolesPermitidos(RolesLectura)]
-    public async Task<ActionResult<DetalleContratoDto>> Contrato(int idContrato) =>
-        Ok(await _flujo.ObtenerContratoAsync(idContrato));
+    public async Task<IActionResult> Contrato(int idContrato)
+    {
+        if (!await PuedeVerContratoAsync(idContrato))
+            return StatusCode(403, new { mensaje = "No tiene acceso a este contrato." });
+
+        var detalle = await _flujo.ObtenerContratoAsync(idContrato);
+        if (!EsTecnico) return Ok(detalle);
+        return Ok(new { contrato = ContratoOperativoDto.De(detalle.Contrato), equipos = detalle.Equipos, accesorios = detalle.Accesorios });
+    }
+
+    private async Task<bool> PuedeVerContratoAsync(int idContrato)
+    {
+        if (User.TieneRol(RolVendedor))
+            return (await _flujo.ListarContratosAsync(new FiltroContratosDto { IdVendedor = User.ObtenerIdUsuario() })).Any(c => c.IdContrato == idContrato);
+        if (EsTecnico)
+            return (await _flujo.ListarContratosAsync(new FiltroContratosDto { IdTecnico = User.ObtenerIdUsuario() })).Any(c => c.IdContrato == idContrato);
+        return true;
+    }
 
     [HttpPost("contratos")]
     [RolesPermitidos(RolesContactos)]
@@ -114,9 +138,11 @@ public class AlquilerController : ControllerBase
     }
 
     [HttpGet("contratos/{idContrato:int}/documentos/{idDocumento:int}")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<IActionResult> DescargarDocumento(int idContrato, int idDocumento)
     {
+        // El documento firmado lleva montos y cláusulas: el técnico no lo descarga, y el vendedor solo los de su cartera.
+        if (EsTecnico || !await PuedeVerContratoAsync(idContrato))
+            return StatusCode(403, new { mensaje = "No tiene acceso a este documento." });
         var archivo = await _flujo.ObtenerDocumentoContratoAsync(idContrato, idDocumento);
         return File(archivo.Contenido, "application/pdf", archivo.Nombre);
     }
@@ -155,22 +181,18 @@ public class AlquilerController : ControllerBase
 
     // ---------- Radios en alquiler ----------
     [HttpGet("radios")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<RadioDto>>> Radios([FromQuery] string? texto) =>
         Ok(await _flujo.ListarRadiosAsync(texto));
 
     [HttpGet("radios/serie/{numeroSerie}")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<RadioDto>> RadioPorSerie(string numeroSerie) =>
         Ok(await _flujo.ObtenerRadioPorSerieAsync(numeroSerie));
 
     [HttpGet("radios/{idRadio:int}/baterias")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<CambioBateriaDto>>> Baterias(int idRadio) =>
         Ok(await _flujo.ListarBateriasAsync(idRadio));
 
     [HttpGet("baterias/alertas")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<RadioDto>>> BateriasPorCambiar() =>
         Ok(await _flujo.ListarRadiosConBateriaPorCambiarAsync());
 
@@ -186,12 +208,10 @@ public class AlquilerController : ControllerBase
 
     // ---------- Fichas técnicas de repetidoras (CARR-009) ----------
     [HttpGet("repetidoras")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<RepetidoraDto>>> Repetidoras([FromQuery] string? texto, [FromQuery] bool? facturable) =>
         Ok(await _flujo.ListarRepetidorasAsync(texto, facturable));
 
     [HttpGet("repetidoras/serie/{numeroSerie}")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<RepetidoraDto>> RepetidoraPorSerie(string numeroSerie) =>
         Ok(await _flujo.ObtenerRepetidoraPorSerieAsync(numeroSerie));
 
@@ -207,7 +227,6 @@ public class AlquilerController : ControllerBase
 
     // ---------- Checklist previo a la instalación (CARR-011) ----------
     [HttpGet("repetidoras/{numeroSerie}/checklist")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<ChecklistRepetidoraDto>> Checklist(string numeroSerie) =>
         Ok(await _flujo.ObtenerChecklistAsync(numeroSerie));
 
@@ -218,7 +237,6 @@ public class AlquilerController : ControllerBase
 
     // ---------- Documentos técnicos de la repetidora (CARR-012) ----------
     [HttpGet("repetidoras/{numeroSerie}/documentos")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<DocumentoRepetidoraDto>>> Documentos(string numeroSerie) =>
         Ok(await _flujo.ListarDocumentosAsync(numeroSerie));
 
@@ -246,7 +264,6 @@ public class AlquilerController : ControllerBase
     }
 
     [HttpGet("repetidoras/documentos/{idDocumento:int}/archivo")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<IActionResult> DescargarDocumento(int idDocumento, [FromQuery] bool descargar = true)
     {
         var documento = await _flujo.ObtenerDocumentoAsync(idDocumento);
@@ -258,7 +275,6 @@ public class AlquilerController : ControllerBase
 
     // ---------- Bitácora de mantenimiento de la repetidora (CARR-013) ----------
     [HttpGet("repetidoras/{numeroSerie}/bitacora")]
-    [RolesPermitidos(RolesLectura)]
     public async Task<ActionResult<List<BitacoraMantenimientoDto>>> BitacoraRepetidora(string numeroSerie) =>
         Ok(await _flujo.ObtenerBitacoraRepetidoraAsync(numeroSerie));
 }

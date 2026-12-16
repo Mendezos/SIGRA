@@ -15,29 +15,49 @@ node Sincronizar-BD.cjs --servidor "localhost\SQLEXPRESS" --base SIGRA --crear
 - `--sin-semillas`: no ejecuta los datos de prueba.
 - Requiere Node.js y `sqlcmd`.
 
-Cuentas de prueba (contraseña entre paréntesis):
+Cuentas iniciales (todas usan la misma contraseña inicial, que el equipo comparte por su canal interno y no se publica en el repositorio):
 
-| Rol | Correo | Contraseña |
-|---|---|---|
-| Administrador | admin@radifaxcr.com | Admin#2026 |
-| Gerente | adriana.mora@radifaxcr.com | Gerencia#2026 |
-| Coordinador técnico | maria.ceciliano@radifaxcr.com | Coord#2026 |
-| Técnico | ricardo.infante@radifaxcr.com | RadifaxCR2026 |
-| Vendedor | kimberly.sanchez@radifaxcr.com | Ventas#2026 |
-| Recepcionista | recepcion@radifaxcr.com | Ventas#2026 |
-| Técnico (segundo) | tomas.diaz@radifaxcr.com | RadifaxCR2026 |
+| Rol | Correo |
+|---|---|
+| Administrador del sistema | admin@radifaxcr.com |
+| Administrador del sistema (Adriana Mora, administración) | adriana.mora@radifaxcr.com |
+| Gerente (Jorge Luis Montero) | jorge.montero@radifaxcr.com |
+| Coordinador técnico | andres.vargas@radifaxcr.com |
+| Recepcionista (María Fernanda Ceciliano) | maria.ceciliano@radifaxcr.com |
+| Técnico (Ricardo Infante) | ricardo.infante@radifaxcr.com |
+| Técnico (Ignacio López) | ignacio.lopez@radifaxcr.com |
+| Vendedor (Kimberly Sánchez) | kimberly.sanchez@radifaxcr.com |
+| Vendedor (Alejandro Arias) | alejandro.arias@radifaxcr.com |
+| Vendedor (Henry Ortiz) | henry.ortiz@radifaxcr.com |
+| Vendedor inactivo (Paula Rojas) | paula.rojas@radifaxcr.com |
+
+Ya no hay cuentas de desarrollo con correos personales: la migración `Migraciones/Sprint4/2026-12-15_Depuracion_DatosPrueba.sql` las retira
+de las bases existentes. Para probar el envío de correos con SendGrid, cree una cuenta temporal desde Usuarios (ver `SIGRA-Backend/GUIA-SENDGRID.md`)
+y desactívela al terminar.
+
+### Borrar los datos y empezar de cero (solo ambientes de prueba)
+
+`Reiniciar-Datos.cjs` borra TODOS los datos de las tablas (clientes, boletas, giras, contratos, auditoría, etc.), pero deja la base, la
+estructura, los roles, permisos, catálogos y las cuentas de prueba de arriba. Las demás cuentas se eliminan. Pide confirmar escribiendo el
+nombre de la base. Al terminar vuelve a sembrar la base de ejemplo (clientes, equipos, prospectos, facturas), que es la que usa el cargador.
+
+```bash
+cd SIGRA-Backend/SIGRA.BD
+node Reiniciar-Datos.cjs --servidor "localhost\SQLEXPRESS" --base SIGRA --confirmar SIGRA
+node Cargar-DatosDemo.cjs --api https://<su-api>/api      # datos de prueba con todos los escenarios
+```
 
 ### Datos de demostración (opcional)
 
 Con la API corriendo, carga datos coherentes de los módulos de Inventario, Alquiler, Frecuencias y Tickets (equipos, contratos en
 todos los estados, baterías, repuestos, repetidoras con ficha y checklist, solicitudes de frecuencia, boletas y garantías) y, con la
-etapa `demo`, registros extra de CRM y facturación (vendedora, prospectos, cotizaciones y una encuesta con enlace conocido).
+etapa `demo`, registros extra de CRM y facturación (prospectos, cotizaciones y una encuesta con enlace conocido).
 Se puede ejecutar varias veces sin duplicar nada.
 
 ```bash
 cd SIGRA-Backend/SIGRA.BD
 node Cargar-DatosDemo.cjs                  # todo
-node Cargar-DatosDemo.cjs --solo tickets   # una etapa: inventario, contratos, baterias, repetidoras, contactos, frecuencias, tickets, stock, demo
+node Cargar-DatosDemo.cjs --solo tickets   # una etapa: inventario, contratos, baterias, repetidoras, contactos, frecuencias, tickets, giras, girasexpress, stock, demo
 ```
 
 Para preparar una presentación sin tocar su base de trabajo, `Preparar-Demo.cjs` recrea una base aparte (`SIGRA_demo`), la

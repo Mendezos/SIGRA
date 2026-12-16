@@ -11,31 +11,31 @@ BEGIN
 
     EXEC sp_CrmProspecto_Obtener @IdProspecto = @IdProspecto;
 
-    SELECT ce.IdContactoEmpresa, ce.Nombre, ce.Cargo, ce.Telefono, ce.Correo, ce.FechaCumpleanos, ce.PreferenciaContacto,
+    SELECT ce.IdContactoEmpresa, ce.Codigo, ce.Nombre, ce.Cargo, ce.Telefono, ce.Correo, ce.FechaCumpleanos, ce.PreferenciaContacto,
            ce.EsPrincipal, ce.Activo, ce.MotivoDesactivacion
     FROM ContactoEmpresa ce
     WHERE ce.IdProspecto = @IdProspecto
     ORDER BY ce.Activo DESC, ce.EsPrincipal DESC, ce.Nombre;
 
-    SELECT q.IdCotizacion, q.Fecha, q.Monto, q.Moneda, q.Estado, q.Version
+    SELECT q.IdCotizacion, q.Codigo, q.Fecha, q.Monto, q.Moneda, q.Estado, q.Version
     FROM Cotizacion q
     WHERE q.IdProspecto = @IdProspecto
     ORDER BY q.Fecha DESC, q.IdCotizacion DESC;
 
-    SELECT TOP (100) n.IdNota, n.Categoria, n.Texto, n.Visibilidad, u.Nombre AS Autor, TODATETIMEOFFSET(n.Fecha, '+00:00') AS Fecha
+    SELECT TOP (100) n.IdNota, n.Codigo, n.Categoria, n.Texto, n.Visibilidad, u.Nombre AS Autor, TODATETIMEOFFSET(n.Fecha, '+00:00') AS Fecha
     FROM NotaCRM n
     LEFT JOIN Usuario u ON u.IdUsuario = n.IdUsuario
     WHERE n.IdProspecto = @IdProspecto AND (n.Visibilidad <> 'Privada' OR n.IdUsuario = @IdUsuario)
     ORDER BY n.Fecha DESC, n.IdNota DESC;
 
-    SELECT TOP (100) i.IdInteraccion, i.Fecha, i.Tipo, i.Detalle, i.Resultado, i.ProximoPaso, u.Nombre AS Usuario, ce.Nombre AS Contacto
+    SELECT TOP (100) i.IdInteraccion, i.Codigo, i.Fecha, i.Tipo, i.Detalle, i.Resultado, i.ProximoPaso, u.Nombre AS Usuario, ce.Nombre AS Contacto
     FROM InteraccionCRM i
     LEFT JOIN Usuario u ON u.IdUsuario = i.IdUsuario
     LEFT JOIN ContactoEmpresa ce ON ce.IdContactoEmpresa = i.IdContactoEmpresa
     WHERE i.IdProspecto = @IdProspecto
     ORDER BY i.Fecha DESC, i.IdInteraccion DESC;
 
-    SELECT TOP (100) s.IdSeguimiento, s.Tipo, s.FechaHora, s.Motivo, s.Prioridad, u.Nombre AS Responsable,
+    SELECT TOP (100) s.IdSeguimiento, s.Codigo, s.Tipo, s.FechaHora, s.Motivo, s.Prioridad, u.Nombre AS Responsable,
            CASE WHEN s.Estado = 'Pendiente' AND s.FechaHora < dbo.fn_CrmAhora() THEN 'Atrasado' ELSE s.Estado END AS Estado,
            s.Origen, s.Resultado, s.MotivoCancelacion
     FROM SeguimientoCRM s

@@ -55,8 +55,8 @@ export default function ActivarContratoModal({ detalle, onClose, onSaved }) {
             open
             onClose={onClose}
             icon={FileCheck}
-            title={`Activar contrato ${api.codigoContrato(contrato.idContrato)}`}
-            subtitle={contrato.idContratoOrigen ? `Renueva el contrato ${api.codigoContrato(contrato.idContratoOrigen)}` : contrato.empresa}
+            title={`Activar contrato ${contrato.codigo}`}
+            subtitle={contrato.idContratoOrigen ? `Renueva el contrato ${contrato.codigoContratoOrigen}` : contrato.empresa}
             width="max-w-xl"
             footer={
                 <div className="flex justify-end gap-3">

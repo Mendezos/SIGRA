@@ -641,6 +641,11 @@ export default function RecordForm({
                                             style={conIcono ? { ...estiloCampo, paddingLeft: 38 } : estiloCampo}
                                         />
                                     )}
+                                    {f.hint && (
+                                        <p className="text-xs mt-1" style={{ color: COLORS.muted }}>
+                                            {f.hint}
+                                        </p>
+                                    )}
                                     {customErrors[f.key] && (
                                         <p className="text-xs mt-1" style={{ color: COLORS.red }}>
                                             {customErrors[f.key]}

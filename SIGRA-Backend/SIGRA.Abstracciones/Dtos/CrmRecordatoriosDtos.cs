@@ -20,7 +20,7 @@ public class BateriaModeloDto
 public class RecordatorioBateriaDto
 {
     public int IdRecordatorio { get; set; }
-    public string Codigo => $"BT-{IdRecordatorio:0000}";
+    public string Codigo { get; set; } = string.Empty;
     public int IdCliente { get; set; }
     public string Cliente { get; set; } = "";
     public int? IdContactoEmpresa { get; set; }
@@ -60,6 +60,8 @@ public class RecordatorioBateriaDto
 
     [JsonIgnore]
     public string? IdsReemplazados { get; set; }
+    public string? CodigoRecordatorioNuevo { get; set; }
+    public string? CodigosReemplazados { get; set; }
 
     /// <summary>Recordatorios anteriores que esta compra cerró por cambio anticipado.</summary>
     public List<int> Reemplaza => string.IsNullOrWhiteSpace(IdsReemplazados)

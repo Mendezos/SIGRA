@@ -79,7 +79,7 @@ BEGIN
     SELECT CONCAT('BOLETA:', v.IdTicket, CASE WHEN v.IdTecnicoAsignado IS NULL THEN ':sin' ELSE ':atrasada' END), 2,
            CASE WHEN v.IdTecnicoAsignado IS NULL THEN 'Sin técnico' ELSE 'Boleta atrasada' END,
            CASE WHEN d.Dias >= 10 THEN 3 ELSE 2 END,
-           CONCAT('Boleta #', v.NumeroBoleta, ' de ', v.Empresa),
+           CONCAT('Boleta ', v.NumeroBoleta, ' de ', v.Empresa),
            CASE WHEN v.IdTecnicoAsignado IS NULL THEN CONCAT(N'Lleva ', d.Dias, N' días esperando que un técnico la tome.')
                 ELSE CONCAT(N'Lleva ', d.Dias, N' días abierta (', v.TipoServicio, ').') END,
            v.IdTecnicoAsignado, d.Desde, 'boleta', v.IdTicket
@@ -92,7 +92,7 @@ BEGIN
     -- Boletas abiertas de giras cerradas: desaparecen al cerrarse la boleta.
     INSERT #A
     SELECT CONCAT('GIRA-PENDIENTE:',g.IdGira,':',t.IdTicket), 8, N'Gira pendiente', 2,
-           CONCAT(N'GIR-',g.IdGira,N' · Boleta #',tg.NumeroBoleta),
+           CONCAT(g.Codigo,N' · Boleta ',tg.NumeroBoleta),
            CONCAT(N'Cliente: ',c.Empresa,N'. Estado: ',t.Estado,N'.'),
            g.IdCoordinador, CONVERT(DATE,DATEADD(HOUR,-6,g.FechaRegresoReal)), 'boleta', t.IdTicket
     FROM Gira g JOIN GiraTicket gt ON gt.IdGira=g.IdGira

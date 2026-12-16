@@ -8,7 +8,9 @@ namespace SIGRA.Abstracciones.Dtos;
 public class CrmSeguimientoDto
 {
     public int IdSeguimiento { get; set; }
-    public string Codigo => $"SG-{IdSeguimiento:0000}";
+    public string Codigo { get; set; } = string.Empty;
+    public string? CodigoSerie { get; set; }
+    public string? CodigoInteraccion { get; set; }
     public string TipoEmpresa { get; set; } = "";          // "Prospecto" | "Cliente"
     public int IdEmpresa { get; set; }
     public string Empresa { get; set; } = "";
@@ -136,7 +138,7 @@ public class CancelarSeguimientoDto
 public class CrmSerieDto
 {
     public int IdSerie { get; set; }
-    public string Codigo => $"SC-{IdSerie:0000}";
+    public string Codigo { get; set; } = string.Empty;
     public string TipoEmpresa { get; set; } = "";
     public int IdEmpresa { get; set; }
     public string Empresa { get; set; } = "";

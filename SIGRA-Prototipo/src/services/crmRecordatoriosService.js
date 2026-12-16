@@ -11,7 +11,6 @@ function query(params) {
 }
 
 // ---------- Recordatorios de baterías (CRMGPSC-025) ----------
-export const codigoBateria = (id) => `BT-${String(id).padStart(4, "0")}`;
 
 export const ESTADOS_BATERIA = ["Pendiente", "Notificado", "Atendido", "Cerrado"];
 export const estaAbierto = (estado) => estado === "Pendiente" || estado === "Notificado";

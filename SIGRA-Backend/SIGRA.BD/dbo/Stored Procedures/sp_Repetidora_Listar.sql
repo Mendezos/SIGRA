@@ -7,7 +7,7 @@ BEGIN
 
     -- Repetidoras que están (o estuvieron) asignadas a un contrato, con el estado de su ficha técnica.
     SELECT e.IdEquipo, e.NumeroSerie, m.Marca, m.Modelo, cat.Nombre AS Categoria, e.Estado,
-           ce.IdContrato, cl.Empresa, ct.Estado AS EstadoContrato, ce.FechaAsignacion,
+           ce.IdContrato, ct.Codigo AS CodigoContrato, cl.Empresa, ct.Estado AS EstadoContrato, ce.FechaAsignacion,
            CAST(CASE WHEN rd.IdEquipo IS NULL THEN 0 ELSE 1 END AS BIT) AS TieneFicha,
            CAST(ISNULL(rd.Facturable, 0) AS BIT) AS Facturable,
            rd.Frecuencia, rd.FrecuenciaRecepcion, rd.Potencia, rd.Accesorios, rd.DireccionInstalacion, rd.CoordenadasGPS,

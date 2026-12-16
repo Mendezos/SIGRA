@@ -1,3 +1,5 @@
+import { rolPermitido } from "../../utils/roles";
+
 const quitarTildes = (texto = "") =>
     texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -11,7 +13,7 @@ const MODULO_ALQUILER = 3;
 
 // Cada función combina el rol que la historia permite con el permiso que el administrador dio a ese rol en el módulo.
 const permitido = (user, roles, accion) =>
-    tiene(user.role, roles) && tienePermiso(user, MODULO_ALQUILER, accion);
+    rolPermitido(user.role, roles) && tienePermiso(user, MODULO_ALQUILER, accion);
 
 export const puedeRegistrarContrato = (user) => permitido(user, [ADMIN, VENDEDOR], "escritura");
 export const puedeEditarContrato = (user) => permitido(user, [ADMIN, VENDEDOR], "edicion");

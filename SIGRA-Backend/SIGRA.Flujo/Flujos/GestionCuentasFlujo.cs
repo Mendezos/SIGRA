@@ -38,7 +38,18 @@ public class GestionCuentasFlujo : IGestionCuentasFlujo
         _hasher = hasher;
     }
 
-    public async Task<PaginaDto<CuentaDto>> ListarAsync(FiltroCuentasDto filtro)
+    public async Task<CuentaDto?> ObtenerAsync(int idUsuario)
+    {
+        if (idUsuario <= 0) return null;
+        var cuenta = await _cuentas.ObtenerAsync(idUsuario);
+        if (cuenta is null) return null;
+        cuenta.FechaCreacion = Utc(cuenta.FechaCreacion);
+        cuenta.UltimoAcceso = Utc(cuenta.UltimoAcceso);
+        cuenta.BloqueadoHasta = Utc(cuenta.BloqueadoHasta);
+        return cuenta;
+    }
+
+    public async Task<PaginaDto<CuentaListadoDto>> ListarAsync(FiltroCuentasDto filtro)
     {
         filtro.Texto = Opcional(filtro.Texto);
 
@@ -51,11 +62,7 @@ public class GestionCuentasFlujo : IGestionCuentasFlujo
         var pagina = await _cuentas.ListarAsync(filtro);
 
         foreach (var cuenta in pagina.Items)
-        {
-            cuenta.FechaCreacion = Utc(cuenta.FechaCreacion);
             cuenta.UltimoAcceso = Utc(cuenta.UltimoAcceso);
-            cuenta.BloqueadoHasta = Utc(cuenta.BloqueadoHasta);
-        }
 
         return pagina;
     }

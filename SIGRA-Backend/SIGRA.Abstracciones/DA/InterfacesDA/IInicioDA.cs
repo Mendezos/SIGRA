@@ -4,7 +4,7 @@ namespace SIGRA.Abstracciones.Interfaces.InterfacesDA;
 
 public interface IInicioDA
 {
-    Task<IndicadoresSistemaDto> ObtenerIndicadoresAsync();
+    Task<IndicadoresSistemaDto> ObtenerIndicadoresAsync(int? idTecnico = null);
 }
 
 public interface IInformesDA

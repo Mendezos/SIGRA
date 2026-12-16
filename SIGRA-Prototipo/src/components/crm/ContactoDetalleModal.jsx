@@ -30,7 +30,7 @@ export default function ContactoDetalleModal({ idContacto, version = 0, puedeEdi
             open
             onClose={onClose}
             icon={UserRound}
-            title={c ? `${api.codigoContacto(c.idContactoEmpresa)} · ${c.nombre}` : "Detalle del contacto"}
+            title={c ? `${c.codigo} · ${c.nombre}` : "Detalle del contacto"}
             subtitle={c ? `${c.empresa} · ${c.tipo}` : undefined}
             width="max-w-2xl"
             headerExtra={

@@ -56,7 +56,7 @@ export default function PlantillasTab({ canAdministrar }) {
     const filas = useMemo(
         () => plantillas.map((p) => ({
             id: p.id,
-            codigo: api.codigoPlantilla(p.id),
+            codigo: p.codigo,
             nombre: p.nombre,
             tipo: p.tipoEquipo,
             version: `Versión ${p.versionActual}`,

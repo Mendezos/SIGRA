@@ -13,7 +13,7 @@ public class CrmClientesFlujoPruebas
     private const int Admin = 1, Vendedor = 6, Otro = 7;
     private readonly ICrmClientesDA _da = Substitute.For<ICrmClientesDA>();
     private readonly ICrmProspectosDA _prospectos = Substitute.For<ICrmProspectosDA>();
-    private readonly ICrmCatalogosDA _catalogos = Substitute.For<ICrmCatalogosDA>();
+    private readonly ICrmCatalogosDA _catalogos = CatalogosDePrueba.Crear();
     private readonly IAuditoriaDA _auditoria = Substitute.For<IAuditoriaDA>();
     private readonly IUsuarioDA _usuarios = Substitute.For<IUsuarioDA>();
     private readonly IRolPermisoDA _permisos = Substitute.For<IRolPermisoDA>();

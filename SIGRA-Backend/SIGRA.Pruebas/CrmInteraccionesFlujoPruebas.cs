@@ -10,7 +10,7 @@ namespace SIGRA.Pruebas;
 public class CrmInteraccionesFlujoPruebas
 {
     private readonly ICrmInteraccionesDA _da = Substitute.For<ICrmInteraccionesDA>();
-    private readonly ICrmCatalogosDA _catalogos = Substitute.For<ICrmCatalogosDA>();
+    private readonly ICrmCatalogosDA _catalogos = CatalogosDePrueba.Crear();
     private readonly IAuditoriaDA _auditoria = Substitute.For<IAuditoriaDA>();
     private readonly CrmInteraccionesFlujo _flujo;
 
@@ -26,13 +26,13 @@ public class CrmInteraccionesFlujoPruebas
             new() { IdContactoEmpresa = 10, Nombre = "Laura Mora", Activo = true },
             new() { IdContactoEmpresa = 11, Nombre = "Pedro Solís", Activo = false }
         });
-        _da.ListarCotizacionesAsync("Prospecto", 5).Returns(new List<CrmCotizacionEmpresaDto> { new() { IdCotizacion = 7, Monto = 1000, Estado = "Enviada" } });
+        _da.ListarCotizacionesAsync("Prospecto", 5).Returns(new List<CrmCotizacionEmpresaDto> { new() { IdCotizacion = 7, Codigo = "COT-0007", Monto = 1000, Estado = "Enviada" } });
 
         _da.RegistrarInteraccionAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<DateTime>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<int?>())
-            .Returns(new InteraccionRegistradaDto { IdInteraccion = 12, Tipo = "Llamada", Empresa = "Hotel Los Sueños" });
+            .Returns(new InteraccionRegistradaDto { IdInteraccion = 12, Codigo = "IN-0012", Tipo = "Llamada", Empresa = "Hotel Los Sueños" });
         _da.RegistrarNotaAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
-            .Returns(new NotaRegistradaDto { IdNota = 3, Empresa = "Hotel Los Sueños" });
+            .Returns(new NotaRegistradaDto { IdNota = 3, Codigo = "NT-0003", Empresa = "Hotel Los Sueños" });
         _da.ListarHistorialAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<DateTime?>(), Arg.Any<DateTime?>(), Arg.Any<int?>())
             .Returns(new HistorialComercialDto());
     }
@@ -456,7 +456,7 @@ public class CrmInteraccionesFlujoPruebas
         _da.ListarHistorialAsync("Prospecto", 5, 6, null, null, null, null).Returns(new HistorialComercialDto
         {
             TotalSinFiltros = 2,
-            Movimientos = new List<HistorialMovimientoDto> { new() { TipoMovimiento = "Nota", IdMovimiento = 1 }, new() { TipoMovimiento = "Interacción", IdMovimiento = 4 } }
+            Movimientos = new List<HistorialMovimientoDto> { new() { TipoMovimiento = "Nota", IdMovimiento = 1, Codigo = "NT-0001" }, new() { TipoMovimiento = "Interacción", IdMovimiento = 4, Codigo = "IN-0004" } }
         });
 
         var historial = await _flujo.ObtenerHistorialAsync("Prospecto", 5, null, null, null, null, 6);

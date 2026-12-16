@@ -35,7 +35,7 @@ export default function AlertaDetalleModal({ alerta: a, canAtender, onVerSolicit
         <Modal
             open
             onClose={onClose}
-            title={`Alerta de vencimiento · ${api.codigoSolicitud(a.idSolicitud)}`}
+            title={`Alerta de vencimiento · ${a.codigoSolicitud}`}
             subtitle={`${a.empresa} · ${a.frecuencia}`}
             icon={BellRing}
             tone={a.urgente && !a.atendida ? "danger" : "default"}
@@ -68,10 +68,10 @@ export default function AlertaDetalleModal({ alerta: a, canAtender, onVerSolicit
                 items={[
                     { icon: Building2, label: "Cliente", value: a.empresa },
                     { icon: Radio, label: "Repetidora", value: a.numeroSerie },
-                    { icon: Waves, label: "Frecuencia", value: `${a.frecuencia}${a.banda ? ` (${a.banda})` : ""}` },
+                    { icon: Waves, label: "Frecuencia", value: `${api.textoFrecuencia(a.frecuencia)}${a.banda ? ` · banda ${a.banda}` : ""}` },
                     { icon: Activity, label: "Estado de la frecuencia", value: a.estadoSolicitud },
                     { icon: CalendarClock, label: "Fecha de vencimiento", value: fechaCorta(a.fechaVencimiento) },
-                    { icon: Hourglass, label: "Días restantes", value: textoDias(a.diasRestantes) },
+                    { icon: Hourglass, label: "Días restantes", value: textoDias(a.diasRestantes, a.fechaVencimiento) },
                     { icon: BellRing, label: "Alerta generada el", value: fechaCorta(a.fechaAlerta) },
                     { icon: UserRound, label: "Vendedor responsable", value: a.vendedor },
                     {

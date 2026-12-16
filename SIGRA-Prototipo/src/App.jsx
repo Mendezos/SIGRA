@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import AvisoServidorLento from "./components/AvisoServidorLento";
 import RestablecerPassword from "./pages/RestablecerPassword";
 import ResponderEncuesta from "./pages/ResponderEncuesta";
 import { obtenerPerfil, logout as logoutApi } from "./services/authService";
@@ -27,6 +28,7 @@ export default function App() {
     const [user, setUser] = useState(null);
     const [cargando, setCargando] = useState(HAY_TOKEN_INICIAL);
     const [sesionExpirada, setSesionExpirada] = useState(false);
+    const cierreVoluntario = useRef(false);
     const [avisoPestanas, setAvisoPestanas] = useState(leerAviso);
 
     // La sesión se guarda en el navegador y es compartida por todas las pestañas. Si otra pestaña inicia, cierra o cambia
@@ -57,7 +59,7 @@ export default function App() {
     useEffect(() => {
         setOnSesionInvalida(() => {
             setUser(null);
-            setSesionExpirada(true);
+            if (!cierreVoluntario.current) setSesionExpirada(true);
         });
     }, []);
 
@@ -69,6 +71,41 @@ export default function App() {
             .catch(() => clearToken())
             .finally(() => setCargando(false));
     }, []);
+
+    // Los permisos de un rol pueden cambiar mientras la persona trabaja. Se vuelven a leer al volver a la pestaña y cada
+    // 30 segundos, para que el menú y los botones sigan lo que el administrador definió sin cerrar sesión.
+    const hayUsuario = !!user;
+    useEffect(() => {
+        if (!hayUsuario) return undefined;
+
+        let activo = true;
+        async function refrescarPerfil() {
+            try {
+                const perfil = await obtenerPerfil();
+                if (!activo) return;
+                setUser((actual) => {
+                    if (!actual) return actual;
+                    const nuevo = buildUser(perfil);
+                    const igual = nuevo.role === actual.role && JSON.stringify(nuevo.permisos) === JSON.stringify(actual.permisos);
+                    return igual ? actual : { ...actual, ...nuevo };
+                });
+            } catch {
+                // un fallo de red no cierra la sesión; si el token venció, el cliente HTTP ya lo maneja
+            }
+        }
+
+        const intervalo = setInterval(refrescarPerfil, 30000);
+        const alVolver = () => { if (document.visibilityState === "visible") refrescarPerfil(); };
+        document.addEventListener("visibilitychange", alVolver);
+        window.addEventListener("focus", alVolver);
+
+        return () => {
+            activo = false;
+            clearInterval(intervalo);
+            document.removeEventListener("visibilitychange", alVolver);
+            window.removeEventListener("focus", alVolver);
+        };
+    }, [hayUsuario]);
 
     if (ES_RESTABLECER_PASSWORD) {
         return <RestablecerPassword />;
@@ -83,12 +120,15 @@ export default function App() {
     }
 
     async function handleLogout() {
+        cierreVoluntario.current = true;
         try {
             await logoutApi();
         } catch {
             // Si ya expiró o falla la red, igual cerramos la sesión localmente.
         }
         setUser(null);
+        setSesionExpirada(false);
+        setAvisoPestanas("Cerró sesión correctamente.");
     }
 
     const banner = avisoPestanas ? (
@@ -105,9 +145,11 @@ export default function App() {
         return (
             <>
                 {banner}
+                <AvisoServidorLento />
                 <Auth
                     avisoSesionExpirada={sesionExpirada}
                     onAuthSuccess={(perfil) => {
+                        cierreVoluntario.current = false;
                         setSesionExpirada(false);
                         setUser(buildUser(perfil));
                     }}
@@ -119,6 +161,7 @@ export default function App() {
     return (
         <>
             {banner}
+            <AvisoServidorLento />
             <Dashboard
                 user={user}
                 onLogout={handleLogout}

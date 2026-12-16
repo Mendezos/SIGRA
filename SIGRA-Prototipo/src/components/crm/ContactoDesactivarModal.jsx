@@ -66,7 +66,7 @@ export default function ContactoDesactivarModal({ contacto, onClose, onHecho }) 
             onClose={onClose}
             icon={UserX}
             tone="danger"
-            title={`Desactivar contacto ${api.codigoContacto(contacto.idContactoEmpresa)}`}
+            title={`Desactivar contacto ${contacto.codigo}`}
             subtitle={`${contacto.nombre} · ${contacto.empresa}`}
             footer={
                 <div className="flex justify-end gap-3">

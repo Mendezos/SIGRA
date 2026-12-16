@@ -11,6 +11,7 @@ function query(params) {
 
 export const ESTADOS_CONTRATO = [
     { value: "Borrador", label: "Borrador" },
+    { value: "Programado", label: "Programado (aún no inicia)" },
     { value: "Activo", label: "Activo" },
     { value: "Por vencer (90 días)", label: "Por vencer (90 días)" },
     { value: "Por vencer (30 días)", label: "Por vencer (30 días)" },
@@ -19,7 +20,6 @@ export const ESTADOS_CONTRATO = [
     { value: "Cancelado", label: "Cancelado" },
 ];
 
-export const codigoContrato = (id) => `CT-${String(id).padStart(4, "0")}`;
 
 // Contactos iniciales
 export const listarVendedores = () => apiRequest("/alquiler/vendedores");

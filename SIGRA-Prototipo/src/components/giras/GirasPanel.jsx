@@ -11,11 +11,22 @@ import CalendarioGiras from "./CalendarioGiras";
 import ReportesGiras from "./ReportesGiras";
 import AuditoriaGiras from "./AuditoriaGiras";
 import ResumenEjecutivoGira from "./ResumenEjecutivoGira";
+import { rolPermitido } from "../../utils/roles";
 import SitioInstalacionForm from "./SitioInstalacionForm";
 import { sitioInstalacionInicial, sitioListoParaPlanificar } from "./sitioInstalacion";
+import { formatearFechaAgenda, formatearFechaHora } from "../../utils/format";
 
 const inicial = { nombre: "", tipo: "Programada", fechaInicio: "", objetivo: "", idVehiculo: "", tecnicos: [] };
-const cierreInicial = { observaciones: "", incidentes: "", atencionAdicional: "", excepcionRegreso: "", salidaManual: "", regresoManual: "" };
+const cierreInicial = { observaciones: "", incidentes: "", atencionAdicional: "", excepcionRegreso: "", motivoBoletasAbiertas: "", salidaManual: "", regresoManual: "" };
+const MIN_MOTIVO_BOLETAS = 10;
+
+// Duración real de la gira: de la salida al regreso registrados.
+function duracionReal(minutos) {
+    if (minutos == null) return "sin registrar";
+    if (minutos < 1) return "menos de 1 min";
+    const h = Math.floor(minutos / 60), m = minutos % 60;
+    return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
 
 function distancia(a, b) {
     const radianes = valor => valor * Math.PI / 180;
@@ -26,11 +37,8 @@ function distancia(a, b) {
     return 2 * Math.atan2(Math.sqrt(termino), Math.sqrt(Math.max(0, 1 - termino)));
 }
 
-function fechaCostaRica(fecha) {
-    if (!fecha) return "Sin registrar";
-    const utc = fecha.endsWith("Z") ? fecha : `${fecha}Z`;
-    return new Date(utc).toLocaleString("es-CR", { timeZone: "America/Costa_Rica", dateStyle: "short", timeStyle: "short" });
-}
+// Las horas reales (salida y regreso) se guardan en UTC y se muestran en hora de Costa Rica, dd/mm/aaaa.
+const fechaCostaRica = (fecha) => formatearFechaHora(fecha, "Sin registrar");
 
 export default function GirasPanel({ user, onNavigate }) {
     const [form, setForm] = useState(inicial);
@@ -84,10 +92,10 @@ export default function GirasPanel({ user, onNavigate }) {
     const [equiposChecklist, setEquiposChecklist] = useState({});
     const [conflictoChecklist, setConflictoChecklist] = useState(null);
     const esTecnico = user.role === "Técnico";
-    const puedeCrear = user.role === "Coordinador técnico" && user.permisos?.some(p => p.idModulo === 8 && p.escritura);
-    const puedeConsultarResumen = ["Coordinador técnico", "Administrador del sistema", "Gerente"].includes(user.role) &&
+    const puedeCrear = rolPermitido(user.role, ["Coordinador técnico"]) && user.permisos?.some(p => p.idModulo === 8 && p.escritura);
+    const puedeConsultarResumen = rolPermitido(user.role, ["Coordinador técnico", "Administrador del sistema", "Gerente"]) &&
         user.permisos?.some(p => p.idModulo === 8 && p.lectura);
-    const puedeCancelar = ["Coordinador técnico", "Administrador del sistema"].includes(user.role) && user.permisos?.some(p => p.idModulo === 8 && p.eliminacion);
+    const puedeCancelar = rolPermitido(user.role, ["Coordinador técnico", "Administrador del sistema"]) && user.permisos?.some(p => p.idModulo === 8 && p.eliminacion);
 
     useEffect(() => {
         Promise.all([listarGiras(historial), puedeCrear ? obtenerTecnicos() : Promise.resolve([]), puedeCrear ? obtenerVehiculos() : Promise.resolve([]), puedeCrear ? obtenerClientes() : Promise.resolve([]), puedeCrear || esTecnico ? obtenerEquipos() : Promise.resolve([]), obtenerConfiguracionGiras()])
@@ -127,9 +135,9 @@ export default function GirasPanel({ user, onNavigate }) {
             setSitioInstalacion(sitioInstalacionInicial);
             setCreacion(null);
             setConfirmacion(false);
-            setMensaje({ tone: "success", text: `La gira GIR-${resultado.idGira} se creó en estado ${resultado.estado}.` });
+            setMensaje({ tone: "success", text: `La gira ${resultado.codigo} se creó en estado ${resultado.estado}.` });
             listarGiras(historial).then(setGiras).catch(() => {
-                setMensaje({ tone: "warning", text: `La gira GIR-${resultado.idGira} se creó. Actualizá la página para consultar el listado.` });
+                setMensaje({ tone: "warning", text: `La gira ${resultado.codigo} se creó. Actualice la página para consultar el listado.` });
             });
         } catch (error) {
             setConfirmacion(error.codigo === "TECNICO_OCUPADO");
@@ -147,9 +155,9 @@ export default function GirasPanel({ user, onNavigate }) {
             const resultado = await crearGiraExpress({ idCliente: Number(express.idCliente), idTecnico: Number(express.idTecnico), motivo: express.motivo });
             setExpress({ idCliente: "", idTecnico: "", motivo: "" });
             setCreacion(null);
-            setMensaje({ tone: "success", text: `Se creó la gira express GIR-${resultado.idGira} y su boleta.` });
+            setMensaje({ tone: "success", text: `Se creó la gira express ${resultado.codigo} y su boleta.` });
             listarGiras(historial).then(setGiras).catch(() =>
-                setMensaje({ tone: "warning", text: "La gira express se creó. Actualizá el listado para consultarla." }));
+                setMensaje({ tone: "warning", text: "La gira express se creó. Actualice el listado para consultarla." }));
         } catch (error) {
             setMensaje({ tone: "error", text: error.message });
         } finally {
@@ -166,7 +174,7 @@ export default function GirasPanel({ user, onNavigate }) {
             setMotivo("");
             setMensaje({ tone: "success", text: "La gira fue cancelada." });
             listarGiras(historial).then(setGiras).catch(() => {
-                setMensaje({ tone: "warning", text: "La gira fue cancelada. Actualizá la página para consultar el listado." });
+                setMensaje({ tone: "warning", text: "La gira fue cancelada. Actualice la página para consultar el listado." });
             });
         } catch (error) {
             setMensaje({ tone: "error", text: error.message });
@@ -208,7 +216,7 @@ export default function GirasPanel({ user, onNavigate }) {
                 : actual);
         } catch (error) {
             if (cierreExitoso) {
-                setMensaje({ tone: "warning", text: "La gira se cerró. Actualizá la página para consultar el resumen completo." });
+                setMensaje({ tone: "warning", text: "La gira se cerró. Actualice la página para consultar el resumen completo." });
             } else if (["REGRESOS_PENDIENTES", "BOLETAS_PENDIENTES", "VENTAS_SIN_STOCK"].includes(error.codigo)) {
                 setAdvertenciaCierre(error.codigo);
                 setMensaje({ tone: "warning", text: error.message });
@@ -305,7 +313,7 @@ export default function GirasPanel({ user, onNavigate }) {
             listarGiras(historial).then(lista => {
                 setGiras(lista);
                 setGiraDetalle(lista.find(g => g.idGira === giraDetalle.idGira) ?? null);
-            }).catch(() => setMensaje({ tone: "warning", text: "La gira se formalizó. Actualizá la página para verla." }));
+            }).catch(() => setMensaje({ tone: "warning", text: "La gira se formalizó. Actualice la página para verla." }));
         } catch (error) {
             setConfirmarFormalizacion(error.codigo === "TECNICO_OCUPADO");
             setMensaje({ tone: error.codigo === "TECNICO_OCUPADO" ? "warning" : "error", text: error.message });
@@ -332,7 +340,7 @@ export default function GirasPanel({ user, onNavigate }) {
             setMensaje({ tone: "success", text: "Operación registrada." });
         } catch (error) {
             if (aplicada) {
-                setMensaje({ tone: "warning", text: "La operación quedó registrada. Volvé a abrir la gira para actualizar el detalle." });
+                setMensaje({ tone: "warning", text: "La operación quedó registrada. Vuelva a abrir la gira para actualizar el detalle." });
             } else if (error.codigo === "EQUIPO_NO_DISPONIBLE") {
                 setConflictoChecklist(operacion);
                 setMensaje({ tone: "warning", text: error.message });
@@ -510,12 +518,42 @@ export default function GirasPanel({ user, onNavigate }) {
                             <Plus size={16} /> Crear gira
                         </Button>
                     </div>}
+                    {!puedeCrear && vista === "lista" && <p className="ml-auto text-xs" style={{ color: COLORS.muted }}>
+                        Solo el Coordinador técnico, con permiso de escritura en Giras, puede crear y planificar giras.
+                    </p>}
                 </div>}
                 {vista === "calendario" && <CalendarioGiras giras={giras} tecnicos={tecnicos} onSeleccionar={abrirGira} />}
                 {vista === "reportes" && <ReportesGiras giras={giras} onSeleccionar={abrirGira} />}
                 {vista === "auditoria" && user.role === "Administrador del sistema" && <AuditoriaGiras />}
                 {vista === "lista" && <>
-                    <div className="overflow-x-auto rounded-xl border" style={{ borderColor: COLORS.border }}>
+                    {/* En el teléfono: una tarjeta por gira, sin desplazamiento lateral. */}
+                    <ul className="md:hidden flex flex-col gap-3">
+                        {giras.length === 0 && <li className="rounded-xl px-4 py-8 text-center text-sm" style={{ border: `1px dashed ${COLORS.border}`, color: COLORS.muted }}>No hay giras registradas.</li>}
+                        {giras.slice((paginaActual - 1) * tamano, paginaActual * tamano).map(gira => <li key={gira.idGira} className="rounded-xl bg-white p-4" style={{ border: `1px solid ${COLORS.border}`, color: COLORS.charcoal }}>
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="text-xs" style={{ color: COLORS.muted }}>{gira.codigo} · {gira.tipo === "Instalacion" ? "Instalación" : gira.tipo}</p>
+                                    <p className="text-sm font-semibold break-words">{gira.nombre}</p>
+                                </div>
+                                <div className="flex flex-col items-end gap-1">
+                                    <StatusBadge value={gira.estado} />
+                                    {gira.atrasada && <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: COLORS.red, background: COLORS.redTint }}>Atrasada</span>}
+                                </div>
+                            </div>
+                            <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
+                                <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Fecha</dt><dd>{formatearFechaAgenda(gira.fechaInicio)}</dd>
+                                <dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Técnicos</dt><dd className="break-words">{gira.tecnicos || "Sin asignar"}</dd>
+                                {gira.estado === "Cerrada" && <><dt className="text-xs pt-0.5" style={{ color: COLORS.muted }}>Duración</dt><dd>Real {duracionReal(gira.minutosReales)} · estimada {gira.minutosEstimadosCierre ?? "—"} min</dd></>}
+                            </dl>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <Button className="inline-flex items-center gap-1.5" onClick={() => abrirGira(gira)}><Eye size={15} /> Ver paradas</Button>
+                                {puedeConsultarResumen && gira.estado === "Cerrada" && <Button onClick={() => setGiraResumen(gira)}>Resumen</Button>}
+                                {puedeCancelar && gira.estado === "Planificada" && <Button variant="danger" onClick={() => { setMensaje(null); setGiraCancelar(gira.idGira); setMotivo(""); }}>Cancelar</Button>}
+                                {puedeCrear && gira.estado === "En curso" && <Button onClick={() => abrirCierre(gira)}>Cerrar gira</Button>}
+                            </div>
+                        </li>)}
+                    </ul>
+                    <div className="hidden md:block overflow-x-auto rounded-xl border" style={{ borderColor: COLORS.border }}>
                         <table className="w-full text-left text-sm" style={{ color: COLORS.charcoal }}>
                             <thead style={{ backgroundColor: COLORS.greenTint }}>
                                 <tr>{["Gira", "Tipo", "Fecha programada", "Técnicos", "Estado", "Acciones"].map(columna =>
@@ -527,19 +565,20 @@ export default function GirasPanel({ user, onNavigate }) {
                                 {giras.slice((paginaActual - 1) * tamano, paginaActual * tamano).map(gira => <tr key={gira.idGira} className="hover:bg-[#F6FAF5]">
                                     <td className="min-w-40 px-4 py-3">
                                         <div className="font-semibold">{gira.nombre}</div>
-                                        <div className="mt-0.5 text-xs" style={{ color: COLORS.muted }}>GIR-{gira.idGira}</div>
+                                        <div className="mt-0.5 text-xs" style={{ color: COLORS.muted }}>{gira.codigo}</div>
                                     </td>
                                     <td className="whitespace-nowrap px-4 py-3">
                                         {gira.tipo === "Express"
                                             ? <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ color: COLORS.red, background: COLORS.redTint }}><Zap size={12} /> Express</span>
                                             : gira.tipo === "Instalacion" ? "Instalación" : gira.tipo}
                                     </td>
-                                    <td className="whitespace-nowrap px-4 py-3">{gira.fechaInicio.replace("T", " ").slice(0, 16)}</td>
+                                    <td className="whitespace-nowrap px-4 py-3">{formatearFechaAgenda(gira.fechaInicio)}</td>
                                     <td className="min-w-32 px-4 py-3">{gira.tecnicos || "Sin asignar"}</td>
                                     <td className="min-w-32 px-4 py-3">
                                         <StatusBadge value={gira.estado} />
+                                        {gira.atrasada && <span className="ml-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: COLORS.red, background: COLORS.redTint }} title="La fecha programada ya pasó y la gira no ha iniciado">Atrasada</span>}
                                         {gira.estado === "Cerrada" && <div className="mt-1 text-xs" style={{ color: COLORS.muted }}>
-                                            Real: {gira.minutosReales ?? "—"} min · Estimada: {gira.minutosEstimadosCierre ?? "—"} min
+                                            Real: {duracionReal(gira.minutosReales)} · Estimada: {gira.minutosEstimadosCierre ?? "—"} min
                                             {gira.minutosReales != null && gira.minutosEstimadosCierre != null && gira.minutosReales > gira.minutosEstimadosCierre && <div className="text-amber-700">Superó el tiempo estimado</div>}
                                             {gira.boletasPendientes > 0 && <div>{gira.boletasPendientes} boletas pendientes</div>}
                                         </div>}
@@ -561,7 +600,7 @@ export default function GirasPanel({ user, onNavigate }) {
                 </>}
             </section>
             {giraResumen && <ResumenEjecutivoGira key={giraResumen.idGira} gira={giraResumen} onClose={() => setGiraResumen(null)} />}
-            {giraCerrar && <Modal open title={"Cierre de GIR-" + giraCerrar.idGira} width="max-w-3xl" onClose={() => !guardando && setGiraCerrar(null)}><form className="space-y-4" onSubmit={guardarCierre}>
+            {giraCerrar && <Modal open title={"Cierre de " + giraCerrar.codigo} width="max-w-3xl" onClose={() => !guardando && setGiraCerrar(null)}><form className="space-y-4" onSubmit={guardarCierre}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
                 {[["observaciones", "Observaciones generales"], ["incidentes", "Incidentes"], ["atencionAdicional", "Atención adicional"]].map(([campo, etiqueta]) =>
                     <label className="block" key={campo}>{etiqueta}
@@ -595,6 +634,11 @@ export default function GirasPanel({ user, onNavigate }) {
                     </div>)}
                     <Button onClick={() => { setVentasCierre(actual => [...actual, { idCliente: "", idEquipo: "", cantidad: "1", monto: "" }]); setConfirmarCierre({ regresos: false, boletas: false, stock: false }); setAdvertenciaCierre(""); }}>Agregar venta</Button>
                 </fieldset>
+                {(advertenciaCierre === "BOLETAS_PENDIENTES" || confirmarCierre.boletas) && <FieldLabel label="Motivo para cerrar con boletas abiertas (obligatorio)">
+                    <textarea className={inputClass} style={inputStyle} required minLength={MIN_MOTIVO_BOLETAS} maxLength={500}
+                        placeholder="Ej.: el repuesto no llegó; la boleta queda en seguimiento en el taller."
+                        value={cierre.motivoBoletasAbiertas} onChange={e => setCierre(v => ({ ...v, motivoBoletasAbiertas: e.target.value }))} />
+                </FieldLabel>}
                 {advertenciaCierre === "REGRESOS_PENDIENTES" && <FieldLabel label="Constancia de la excepción">
                     <textarea className={inputClass} style={inputStyle} required maxLength={500} value={cierre.excepcionRegreso} onChange={e => setCierre(v => ({ ...v, excepcionRegreso: e.target.value }))} />
                 </FieldLabel>}
@@ -602,7 +646,8 @@ export default function GirasPanel({ user, onNavigate }) {
                     {!advertenciaCierre && <Button type="submit" variant="primary" disabled={guardando}>
                         {guardando ? "Procesando cierre…" : "Confirmar cierre"}
                     </Button>}
-                    {advertenciaCierre && <Button type="button" variant="primary" disabled={guardando || (advertenciaCierre === "REGRESOS_PENDIENTES" && !cierre.excepcionRegreso.trim())}
+                    {advertenciaCierre && <Button type="button" variant="primary" disabled={guardando || (advertenciaCierre === "REGRESOS_PENDIENTES" && !cierre.excepcionRegreso.trim())
+                        || (advertenciaCierre === "BOLETAS_PENDIENTES" && cierre.motivoBoletasAbiertas.trim().length < MIN_MOTIVO_BOLETAS)}
                         onClick={() => {
                             const clave = advertenciaCierre === "REGRESOS_PENDIENTES" ? "regresos" : advertenciaCierre === "VENTAS_SIN_STOCK" ? "stock" : "boletas";
                             const confirmaciones = { ...confirmarCierre, [clave]: true };
@@ -614,7 +659,7 @@ export default function GirasPanel({ user, onNavigate }) {
                 </div>
             </form></Modal>}
             {giraDetalle && <Modal open title={giraDetalle.nombre}
-                subtitle={["GIR-" + giraDetalle.idGira, giraDetalle.tipo === "Instalacion" ? "Instalación" : giraDetalle.tipo].join(" · ")}
+                subtitle={[giraDetalle.codigo, giraDetalle.tipo === "Instalacion" ? "Instalación" : giraDetalle.tipo].join(" · ")}
                 icon={Route} headerExtra={<StatusBadge value={giraDetalle.estado} />}
                 tabs={tabsDetalle} activeTab={tabDetalleActiva} onTabChange={setTabDetalle}
                 width="max-w-5xl" onClose={() => !guardando && setGiraDetalle(null)}>
@@ -624,14 +669,15 @@ export default function GirasPanel({ user, onNavigate }) {
                     <p>Latitud {giraDetalle.latitudSitioInstalacion} · Longitud {giraDetalle.longitudSitioInstalacion}
                         {" · "}{giraDetalle.propiedadRadifaxSitio ? "Terreno de Radifax" : "Terreno de un tercero"}</p>
                     {giraDetalle.referenciaAnalisisSitio && <p className="break-words">Análisis favorable · {giraDetalle.referenciaAnalisisSitio}</p>}
-                    {giraDetalle.idGiraPreviaSitio && <p>Instalación previa · GIR-{giraDetalle.idGiraPreviaSitio}</p>}
+                    {giraDetalle.idGiraPreviaSitio && <p>Instalación previa · {giraDetalle.codigoGiraPreviaSitio}</p>}
                     {giraDetalle.idEquipoPrevioSitio && <p>Instalación previa · Ficha de repetidora {giraDetalle.idEquipoPrevioSitio}</p>}
                 </section>}
                 {tabDetalleActiva === "cierre" && giraDetalle.estado === "Cerrada" && <div className="space-y-2 rounded-xl border border-gray-200 p-4 text-sm">
                     <h3 className="font-medium">Resumen de cierre</h3>
                     <p>Salida: {fechaCostaRica(giraDetalle.fechaSalidaReal)} {giraDetalle.salidaIngresadaManual && "(registrada manualmente)"}</p>
                     <p>Regreso: {fechaCostaRica(giraDetalle.fechaRegresoReal)} {giraDetalle.regresoIngresadoManual && "(registrado manualmente)"}</p>
-                    <p>Duración real: {giraDetalle.minutosReales ?? "—"} min · Estimada: {giraDetalle.minutosEstimadosCierre ?? "—"} min</p>
+                    <p>Duración real: {duracionReal(giraDetalle.minutosReales)} · Estimada: {giraDetalle.minutosEstimadosCierre ?? "—"} min</p>
+                    {giraDetalle.motivoBoletasAbiertas && <p>Cerrada con boletas pendientes. Motivo: {giraDetalle.motivoBoletasAbiertas}</p>}
                     {giraDetalle.observacionesCierre && <p>Observaciones: {giraDetalle.observacionesCierre}</p>}
                     {giraDetalle.incidentesCierre && <p>Incidentes: {giraDetalle.incidentesCierre}</p>}
                     {giraDetalle.atencionAdicional && <p>Atención adicional: {giraDetalle.atencionAdicional}</p>}
@@ -783,7 +829,7 @@ export default function GirasPanel({ user, onNavigate }) {
                         <Button disabled={guardando} onClick={() => editarCoordenadas(parada)}>Coordenadas</Button>
                     </div></div></details>}
                     {paradaEquipo === parada.idGiraCliente && <form className="flex flex-wrap items-end gap-2 rounded-lg bg-[#F6FAF5] p-3" onSubmit={e => guardarEquipos(e, parada.idGiraCliente, Number(equipoManual))}>
-                        <select className={inputClass} style={inputStyle} required value={equipoManual} onChange={e => setEquipoManual(e.target.value)}>
+                        <select aria-label="Equipo que se agregará a la parada" className={inputClass} style={inputStyle} required value={equipoManual} onChange={e => setEquipoManual(e.target.value)}>
                             <option value="">Seleccionar equipo</option>
                             {equiposDisponibles.map(equipo => <option key={equipo.id} value={equipo.id}>{equipo.nombre}</option>)}
                         </select>
@@ -846,10 +892,10 @@ export default function GirasPanel({ user, onNavigate }) {
                     })
                     .catch(() => setMensaje({
                         tone: "warning",
-                        text: "La boleta se guardó. Volvé a abrir la gira para actualizar sus datos.",
+                        text: "La boleta se guardó. Vuelva a abrir la gira para actualizar sus datos.",
                     }));
             }} />}
-            {giraCancelar && <Modal open title={"Cancelar GIR-" + giraCancelar} tone="danger" onClose={() => !guardando && setGiraCancelar(null)}><form className="space-y-4" onSubmit={cancelar}>
+            {giraCancelar && <Modal open title={"Cancelar " + (giras.find((g) => g.idGira === giraCancelar)?.codigo ?? "la gira")} tone="danger" onClose={() => !guardando && setGiraCancelar(null)}><form className="space-y-4" onSubmit={cancelar}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
                 <FieldLabel label="Motivo">
                     <textarea className={inputClass} style={inputStyle} required maxLength={500} value={motivo} onChange={e => setMotivo(e.target.value)} />
@@ -887,10 +933,10 @@ export default function GirasPanel({ user, onNavigate }) {
             </Modal>}
             {puedeCrear && creacion === "programada" && <Modal open onClose={() => !guardando && setCreacion(null)} title="Crear gira" subtitle="Planifique una salida del equipo técnico" icon={Plus} width="max-w-3xl"><form className="space-y-4" onSubmit={e => { e.preventDefault(); guardar(); }}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
-                <FieldLabel label="Nombre o código">
+                <FieldLabel label="Nombre o código *">
                     <input className={inputClass} style={inputStyle} required maxLength={150} value={form.nombre} onChange={e => cambiar("nombre", e.target.value)} />
                 </FieldLabel>
-                <FieldLabel label="Tipo de gira">
+                <FieldLabel label="Tipo de gira *">
                     <select className={inputClass} style={inputStyle} value={form.tipo} onChange={e => cambiar("tipo", e.target.value)}>
                         <option value="Programada">Mantenimiento programado</option>
                         <option value="Instalacion">Instalación de repetidora</option>
@@ -898,24 +944,24 @@ export default function GirasPanel({ user, onNavigate }) {
                 </FieldLabel>
                 {form.tipo === "Instalacion" && <SitioInstalacionForm sitio={sitioInstalacion} guardando={guardando}
                     onChange={sitio => { setSitioInstalacion(sitio); setConfirmacion(false); setMensaje(null); }} />}
-                <FieldLabel label="Fecha y hora programadas">
+                <FieldLabel label="Fecha y hora programadas *">
                     <input className={inputClass} style={inputStyle} type="datetime-local" required value={form.fechaInicio} onChange={e => cambiar("fechaInicio", e.target.value)} />
                 </FieldLabel>
                 <fieldset>
-                    <legend className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: COLORS.muted }}>Técnicos asignados</legend>
+                    <legend className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: COLORS.muted }}>Técnicos asignados *</legend>
                     {tecnicos.length === 0 && <p className="text-sm text-gray-500">No hay técnicos disponibles en el catálogo.</p>}
                     {tecnicos.map(t => <label key={t.id} className="flex gap-2 mt-2">
                         <input type="checkbox" className="accent-[#5EB453]" checked={form.tecnicos.includes(t.id)} onChange={e => cambiar("tecnicos", e.target.checked ? [...form.tecnicos, t.id] : form.tecnicos.filter(id => id !== t.id))} />
                         {t.nombre}
                     </label>)}
                 </fieldset>
-                <FieldLabel label="Vehículo opcional">
+                <FieldLabel label="Vehículo (opcional)">
                     <select className={inputClass} style={inputStyle} value={form.idVehiculo} onChange={e => cambiar("idVehiculo", e.target.value)}>
                         <option value="">Sin vehículo</option>
                         {vehiculos.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
                     </select>
                 </FieldLabel>
-                <FieldLabel label="Objetivo">
+                <FieldLabel label="Objetivo *">
                     <textarea className={inputClass} style={inputStyle} required maxLength={1000} value={form.objetivo} onChange={e => cambiar("objetivo", e.target.value)} />
                 </FieldLabel>
                 <div className="flex gap-3">
@@ -925,19 +971,19 @@ export default function GirasPanel({ user, onNavigate }) {
             </form></Modal>}
             {puedeCrear && creacion === "express" && <Modal open onClose={() => !guardando && setCreacion(null)} title="Registrar gira express" subtitle="Atención de una emergencia" icon={Plus} width="max-w-3xl"><form className="space-y-4" onSubmit={guardarExpress}>
                 {mensaje && <Notice tone={mensaje.tone}>{mensaje.text}</Notice>}
-                <FieldLabel label="Cliente">
+                <FieldLabel label="Cliente *">
                     <select className={inputClass} style={inputStyle} required value={express.idCliente} onChange={e => setExpress(v => ({ ...v, idCliente: e.target.value }))}>
                         <option value="">Seleccionar cliente</option>
                         {clientes.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                     </select>
                 </FieldLabel>
-                <FieldLabel label="Técnico asignado">
+                <FieldLabel label="Técnico asignado *">
                     <select className={inputClass} style={inputStyle} required value={express.idTecnico} onChange={e => setExpress(v => ({ ...v, idTecnico: e.target.value }))}>
                         <option value="">Seleccionar técnico</option>
                         {tecnicos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                     </select>
                 </FieldLabel>
-                <FieldLabel label="Motivo de la emergencia">
+                <FieldLabel label="Motivo de la emergencia *">
                     <textarea className={inputClass} style={inputStyle} required maxLength={500} value={express.motivo} onChange={e => setExpress(v => ({ ...v, motivo: e.target.value }))} />
                 </FieldLabel>
                 <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4"><Button disabled={guardando} onClick={() => setCreacion(null)}>Volver</Button><Button type="submit" variant="primary" disabled={guardando}>Crear gira express</Button></div>

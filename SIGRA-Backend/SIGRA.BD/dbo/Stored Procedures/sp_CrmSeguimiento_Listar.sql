@@ -23,17 +23,17 @@ BEGIN
     DECLARE @HastaExclusivo DATETIME2(0) = CASE WHEN @Hasta IS NULL THEN NULL ELSE DATEADD(DAY, 1, CAST(@Hasta AS DATETIME2(0))) END;
     DECLARE @TextoBuscado NVARCHAR(150) = NULLIF(LTRIM(RTRIM(@Texto)), N'');
 
-    SELECT s.IdSeguimiento,
+    SELECT s.IdSeguimiento, s.Codigo,
            CASE WHEN s.IdProspecto IS NOT NULL THEN 'Prospecto' ELSE 'Cliente' END AS TipoEmpresa,
            COALESCE(s.IdProspecto, s.IdCliente) AS IdEmpresa,
            COALESCE(p.Empresa, c.Empresa) AS Empresa,
            s.IdContactoEmpresa, ce.Nombre AS Contacto,
            s.Tipo, s.FechaHora, s.FechaHoraOriginal, s.Motivo, s.Prioridad,
            s.IdResponsable, ur.Nombre AS Responsable,
-           s.Estado, s.Origen, s.IdSerie,
+           s.Estado, s.Origen, s.IdSerie, (SELECT sc.Codigo FROM SerieContactoCRM sc WHERE sc.IdSerie = s.IdSerie) AS CodigoSerie,
            s.FechaReal, s.Resultado, s.Observaciones, s.ProximoPaso, s.MotivoCancelacion,
            TODATETIMEOFFSET(s.FechaCierre, '+00:00') AS FechaCierre, s.IdUsuarioCierre, ucie.Nombre AS UsuarioCierre,
-           s.IdInteraccion,
+           s.IdInteraccion, (SELECT i.Codigo FROM InteraccionCRM i WHERE i.IdInteraccion = s.IdInteraccion) AS CodigoInteraccion,
            CASE WHEN s.Estado = 'Atrasado' THEN DATEDIFF(MINUTE, s.FechaHora, @Ahora) END AS MinutosAtraso,
            TODATETIMEOFFSET(s.FechaCreacion, '+00:00') AS FechaCreacion, ucre.Nombre AS CreadoPor
     FROM SeguimientoCRM s

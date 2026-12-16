@@ -9,7 +9,7 @@
     [Fecha]             DATETIME NOT NULL
         CONSTRAINT [DF_Auditoria_Fecha] DEFAULT GETUTCDATE(),
 
-    [Detalle]           VARCHAR(MAX) NULL,
+    [Detalle]           NVARCHAR(MAX) NULL,
     [IdUsuarioAfectado]  INT NULL,
 
     CONSTRAINT [PK_Auditoria]

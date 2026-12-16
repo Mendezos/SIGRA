@@ -33,7 +33,7 @@ public class CrmRecordatoriosFlujo(ICrmRecordatoriosDA da, ICrmCatalogosDA catal
 
     private static string? Normalizar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
-    private static string Codigo(int id) => $"BT-{id:0000}";
+    private Task<string> Codigo(int id) => catalogos.CodigoAsync("RecordatorioBateria", id);
 
     private static string Fecha(DateTime fecha) => fecha.ToString("dd/MM/yyyy");
 
@@ -133,29 +133,29 @@ public class CrmRecordatoriosFlujo(ICrmRecordatoriosDA da, ICrmCatalogosDA catal
         var recordatorio = await ObtenerAsync(id);
 
         await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, EntidadAuditoria, id, "BATERIA_REGISTRADA",
-            $"{Codigo(id)}: {recordatorio.Cliente}, {recordatorio.Cantidad} × {recordatorio.ModeloBateria}, compra {Fecha(recordatorio.FechaCompra)}, " +
+            $"{await Codigo(id)}: {recordatorio.Cliente}, {recordatorio.Cantidad} × {recordatorio.ModeloBateria}, compra {Fecha(recordatorio.FechaCompra)}, " +
             $"recordatorio {Fecha(recordatorio.FechaRecordatorio)}, vendedor {recordatorio.Vendedor}");
         foreach (var anterior in cerrados)
             await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, EntidadAuditoria, anterior, "BATERIA_CERRADA",
-                $"{Codigo(anterior)}: Estado: «Abierto» -> «Cerrado»; reemplazada por la compra nueva {Codigo(id)} del {Fecha(recordatorio.FechaCompra)}");
+                $"{await Codigo(anterior)}: Estado: «Abierto» -> «Cerrado»; reemplazada por la compra nueva {await Codigo(id)} del {Fecha(recordatorio.FechaCompra)}");
 
         return new BateriaRegistroResultadoDto
         {
             Recordatorio = recordatorio,
             Cerrados = cerrados,
-            Mensaje = ConstruirMensajeRegistro(recordatorio, cerrados)
+            Mensaje = await ConstruirMensajeRegistro(recordatorio, cerrados)
         };
     }
 
-    private static string ConstruirMensajeRegistro(RecordatorioBateriaDto r, List<int> cerrados)
+    private async Task<string> ConstruirMensajeRegistro(RecordatorioBateriaDto r, List<int> cerrados)
     {
         var mensaje = $"Se registró la compra de batería {r.Codigo}. ";
         if (r.Estado == "Cerrado")
-            return mensaje + $"Ya existía una compra más reciente de esa batería ({Codigo(r.IdRecordatorioNuevo ?? 0)}), por lo que este recordatorio quedó cerrado y solo se conserva en el historial.";
+            return mensaje + $"Ya existía una compra más reciente de esa batería ({await Codigo(r.IdRecordatorioNuevo ?? 0)}), por lo que este recordatorio quedó cerrado y solo se conserva en el historial.";
 
         mensaje += $"El recordatorio de reemplazo quedó programado para el {Fecha(r.FechaRecordatorio)} ({CrmCatalogos.MesesRecordatorioBateria} meses después de la compra) y se avisará a {r.Vendedor}.";
         if (cerrados.Count > 0)
-            mensaje += $" Se cerró el recordatorio anterior de la misma batería ({string.Join(", ", cerrados.Select(Codigo))}) porque el cliente la reemplazó antes del plazo.";
+            mensaje += $" Se cerró el recordatorio anterior de la misma batería ({string.Join(", ", await Task.WhenAll(cerrados.Select(Codigo)))}) porque el cliente la reemplazó antes del plazo.";
         return mensaje;
     }
 
@@ -219,7 +219,7 @@ public class CrmRecordatoriosFlujo(ICrmRecordatoriosDA da, ICrmCatalogosDA catal
 
         foreach (var creado in resultados.Where(r => r is { Resultado: "Creado", IdRecordatorio: not null }))
             await auditoria.RegistrarAsync(idUsuario, ModuloAuditoria, EntidadAuditoria, creado.IdRecordatorio, "BATERIA_REGISTRADA",
-                $"{Codigo(creado.IdRecordatorio!.Value)}: generado desde la factura {creado.NumeroFactura}, {creado.Cantidad:0.##} × {creado.ModeloBateria}");
+                $"{await Codigo(creado.IdRecordatorio!.Value)}: generado desde la factura {creado.NumeroFactura}, {creado.Cantidad:0.##} × {creado.ModeloBateria}");
 
         return resultados;
     }

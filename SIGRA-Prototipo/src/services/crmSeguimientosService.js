@@ -10,8 +10,6 @@ function query(params) {
 }
 
 // ---------- Códigos que se muestran al usuario ----------
-export const codigoSeguimiento = (id) => `SG-${String(id).padStart(4, "0")}`;
-export const codigoSerie = (id) => `SC-${String(id).padStart(4, "0")}`;
 
 // ---------- Mensajes (los mismos que devuelve el servidor, para avisar antes de enviar) ----------
 export const MENSAJE_SIN_SEGUIMIENTOS = "No hay seguimientos programados en el período seleccionado";

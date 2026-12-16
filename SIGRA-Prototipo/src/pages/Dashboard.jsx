@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
     Home,
     Menu,
@@ -27,6 +27,19 @@ import {
 import ModuleView from "../components/ModuleView";
 import IndicadoresInicio from "../components/inicio/IndicadoresInicio";
 import InicioResumen from "../components/inicio/InicioResumen";
+import PaginaNoEncontrada from "../components/PaginaNoEncontrada";
+import AccesoDenegado from "../components/AccesoDenegado";
+import LimiteErrores from "../components/LimiteErrores";
+
+// Mientras se descarga el código de un módulo que se abre por primera vez.
+function CargandoModulo() {
+    return (
+        <div role="status" className="flex items-center justify-center py-24 text-sm" style={{ color: "#6B7280" }}>
+            <span className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+            Cargando módulo...
+        </div>
+    );
+}
 import NotificationsBell from "../components/NotificationsBell";
 import IAChatPanel from "../components/IAChatPanel";
 import BrandLogo from "../components/BrandLogo";
@@ -35,6 +48,7 @@ import DesbloquearCuentaModal from "../components/DesbloquearCuentaModal";
 import PerfilModal from "../components/PerfilModal";
 import ConfirmModal from "../components/ConfirmModal";
 import SeguimientoTickets from "../components/tickets/SeguimientoTickets";
+import { obtener as obtenerBoleta } from "../services/ticketsService";
 
 const COLORS = {
     green: "#2F7D28",
@@ -107,7 +121,7 @@ function Sidebar({
                 backgroundColor: COLORS.white,
             }}
         >
-            <div className="mb-7 px-2">
+            <div className="mb-5 px-2 [@media(max-height:800px)]:mb-3">
                 <button type="button" aria-label="Cerrar menú" className="md:hidden absolute top-4 right-4" onClick={onCloseMobile}><X size={20} /></button>
             <BrandLogo compact />
 
@@ -120,7 +134,7 @@ function Sidebar({
             </div>
 
             <div
-                className="flex items-center gap-3 px-3 py-3 mb-6 rounded-lg"
+                className="flex items-center gap-3 px-3 py-3 mb-6 [@media(max-height:800px)]:mb-3 [@media(max-height:800px)]:py-2 rounded-lg"
                 style={{
                     backgroundColor: COLORS.greenTint,
                 }}
@@ -152,7 +166,7 @@ function Sidebar({
                 </div>
             </div>
 
-            <nav className="flex-1 overflow-y-auto">
+            <nav className="flex-1 min-h-0 overflow-y-auto">
                 <button
                     type="button"
                     onClick={() => onSelect(null)}
@@ -298,14 +312,18 @@ function Welcome({ user, notice, onGenerateTicket, onNavegar }) {
 
                 <InicioResumen
                     user={user}
-                    puedeRegistrarBoleta={canGenerateTicket(user.role)}
+                    puedeRegistrarBoleta={canGenerateTicket(user)}
                     onRegistrarBoleta={() => setTicketModalOpen(true)}
                     onNavegar={onNavegar}
                 />
 
-                <IndicadoresInicio user={user} onOpenModule={(moduleId) => onNavegar({ moduleId })} />
+                <SeguimientoTickets
+                    onVerBoleta={canAccessModule(user.permisos, "tickets")
+                        ? (texto) => onNavegar({ moduleId: "tickets", filtro: { texto } })
+                        : undefined}
+                />
 
-                <SeguimientoTickets />
+                <IndicadoresInicio user={user} onOpenModule={(moduleId) => onNavegar({ moduleId })} />
             </div>
 
             <GenerateTicketModal
@@ -326,10 +344,14 @@ export default function Dashboard({
     // El módulo abierto sale de la dirección del navegador.
     const [segmento] = useRuta();
     const active = MODULES.some((module) => module.id === segmento) ? segmento : null;
+    // Una dirección que no corresponde a ningún módulo no abre el inicio en silencio: muestra "Página no encontrada".
+    const rutaInexistente = !!segmento && !active;
+    // Escribir la dirección de un módulo sin permiso muestra "Acceso denegado" (el servidor también lo rechaza).
+    const sinPermiso = !!active && !canAccessModule(user.permisos, active);
     const setActive = (moduleId) => irA(moduleId ? `/${moduleId}` : "/");
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notice, setNotice] = useState("");
-    useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(""), 3000); return () => clearTimeout(t); }, [notice]);
+    useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(""), 8000); return () => clearTimeout(t); }, [notice]);
     const [moduleData, setModuleData] = useState(
         createInitialModuleData
     );
@@ -345,7 +367,11 @@ export default function Dashboard({
 
     function handleNavigate(target) {
         if (!target?.moduleId) return;
-        irA(target.moduleId === "tickets" && target.id ? `/tickets/${target.id}` : `/${target.moduleId}`);
+        irA(`/${target.moduleId}`);
+        // La dirección de una boleta usa su número, nunca el identificador interno.
+        if (target.moduleId === "tickets" && target.id) {
+            obtenerBoleta(target.id).then((b) => irA(`/tickets/${b.numeroBoleta}`)).catch(() => {});
+        }
         setNavTarget({ ...target, nonce: Date.now() });
         setMobileMenuOpen(false);
         setNotice("");
@@ -353,7 +379,7 @@ export default function Dashboard({
 
     const currentModule =
         MODULES.find(
-            (module) => module.id === active
+            (module) => module.id === active && !sinPermiso
         ) ?? null;
 
     function updateModuleData(moduleId, updater) {
@@ -371,9 +397,9 @@ export default function Dashboard({
         });
     }
 
-    function handleGenerateTicket(ticket) {
-        setNotice(`La boleta ${ticket.numeroBoleta} fue registrada correctamente y quedó en estado ${ticket.estado}.`);
-        setActive("tickets");
+    function handleGenerateTicket(boleta) {
+        setNotice(`La boleta ${boleta.numeroBoleta} fue registrada correctamente y quedó en estado ${boleta.estado}.${boleta.codigoCorto || boleta.codigoSeguimiento ? ` Código de seguimiento para el cliente: ${boleta.codigoCorto || boleta.codigoSeguimiento}.` : ""}`);
+        irA(boleta.numeroBoleta ? `/tickets/${boleta.numeroBoleta}` : "/tickets");
     }
 
     return (
@@ -400,24 +426,32 @@ export default function Dashboard({
             />
 
             {currentModule ? (
-                <ModuleView
-                    key={currentModule.id}
-                    module={currentModule}
-                    Icon={ICONS[currentModule.id]}
-                    user={user}
-                    allModuleData={moduleData}
-                    moduleData={
-                        moduleData[currentModule.id]
-                    }
-                    onModuleDataChange={(updater) =>
-                        updateModuleData(
-                            currentModule.id,
-                            updater
-                        )
-                    }
-                    navTarget={navTarget?.moduleId === currentModule.id ? navTarget : null}
-                    onNavigate={handleNavigate}
-                />
+                <LimiteErrores clave={active}>
+                <Suspense fallback={<CargandoModulo />}>
+                    <ModuleView
+                        key={currentModule.id}
+                        module={currentModule}
+                        Icon={ICONS[currentModule.id]}
+                        user={user}
+                        allModuleData={moduleData}
+                        moduleData={
+                            moduleData[currentModule.id]
+                        }
+                        onModuleDataChange={(updater) =>
+                            updateModuleData(
+                                currentModule.id,
+                                updater
+                            )
+                        }
+                        navTarget={navTarget?.moduleId === currentModule.id ? navTarget : null}
+                        onNavigate={handleNavigate}
+                    />
+                </Suspense>
+                </LimiteErrores>
+            ) : sinPermiso ? (
+                <AccesoDenegado modulo={MODULES.find((m) => m.id === active)?.label} onVolver={() => setActive(null)} />
+            ) : rutaInexistente ? (
+                <PaginaNoEncontrada ruta={window.location.pathname} onVolver={() => setActive(null)} />
             ) : (
                 <Welcome
                     user={user}
@@ -427,8 +461,18 @@ export default function Dashboard({
                 />
             )}
 
+            {currentModule && notice && (
+                <div
+                    role="status"
+                    className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-xl w-[calc(100%-2rem)] rounded-xl px-4 py-3 text-sm shadow-lg"
+                    style={{ backgroundColor: COLORS.greenTint, color: COLORS.charcoal, border: `1px solid ${COLORS.green}` }}
+                >
+                    {notice}
+                </div>
+            )}
+
             <NotificationsBell role={user.role} onNavigate={handleNavigate} />
-            <IAChatPanel />
+            <IAChatPanel user={user} />
 
             <DesbloquearCuentaModal
                 open={desbloqueoModalOpen}

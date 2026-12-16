@@ -45,7 +45,7 @@ export default function OtorgamientoFormModal({ solicitud: s, onClose, onSaved }
             open
             onClose={onClose}
             icon={BadgeCheck}
-            title={`Registrar otorgamiento · ${api.codigoSolicitud(s.idSolicitud)}`}
+            title={`Registrar otorgamiento · ${s.codigo}`}
             subtitle={`${s.empresa} · ${s.frecuencia} · repetidora ${s.numeroSerie}`}
             width="max-w-xl"
             footer={

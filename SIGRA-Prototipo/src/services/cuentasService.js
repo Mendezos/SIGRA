@@ -14,6 +14,8 @@ function aQuery(filtros) {
 
 // Devuelve { items, total, pagina, tamanoPagina }.
 export const listarCuentas = (filtros = {}) => apiRequest(`/cuentas?${aQuery(filtros)}`);
+// Datos personales de una sola cuenta (el listado no los trae).
+export const obtenerCuenta = (idUsuario) => apiRequest(`/cuentas/${idUsuario}`);
 export const listarRoles = () => apiRequest("/cuentas/roles");
 export const obtenerResumen = () => apiRequest("/cuentas/resumen");
 export const listarOpcionesCuentas = () => apiRequest("/cuentas/opciones");
@@ -33,3 +35,10 @@ export const cambiarRol = (id, body) =>
 // Devuelve { items, total, pagina, tamanoPagina }.
 export const listarAuditoria = (filtros = {}) =>
     apiRequest(`/cuentas/auditoria?${aQuery(filtros)}`);
+
+// Directorio sin datos personales: lo usa la gerencia (el administrador usa listarCuentas).
+export const listarDirectorio = (filtros = {}) => apiRequest(`/cuentas/directorio?${aQuery(filtros)}`);
+
+// Cambia la contraseña de otra persona (administrador o gerencia). Cuerpo: { nuevaPassword }.
+export const cambiarPasswordCuenta = (id, body) =>
+    apiRequest(`/cuentas/${id}/password`, { method: "POST", body });

@@ -2,6 +2,7 @@ CREATE VIEW [dbo].[vw_TicketDetalle]
 AS
 SELECT t.IdTicket, g.NumeroBoleta, t.CodigoSeguimiento, t.CodigoCorto, t.IdCliente,
        (SELECT TOP (1) gt.IdGira FROM GiraTicket gt WHERE gt.IdTicket=t.IdTicket ORDER BY gt.IdGira) AS IdGiraOrigen,
+       (SELECT TOP (1) g.Codigo FROM GiraTicket gt INNER JOIN Gira g ON g.IdGira=gt.IdGira WHERE gt.IdTicket=t.IdTicket ORDER BY gt.IdGira) AS CodigoGiraOrigen,
        g.Empresa, g.Contacto, g.Telefono, g.Cargo, g.Correo, t.TipoServicio,
        t.Estado, t.Activo, g.IdUsuarioRegistro, registro.Nombre AS RegistradoPor,
        t.TecnicoReceptor, receptor.Nombre AS RecibidoPor, g.IdTecnicoAsignado,

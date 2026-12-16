@@ -52,6 +52,15 @@ public class CuentasController : ControllerBase
     public async Task<IActionResult> Listar([FromQuery] FiltroCuentasDto filtro) =>
         Ok(await _gestion.ListarAsync(filtro));
 
+    // Detalle con datos personales: una cuenta a la vez y solo con permiso de lectura.
+    [HttpGet("{idUsuario:int}")]
+    [PermisoCuentas("Lectura")]
+    public async Task<IActionResult> Obtener(int idUsuario)
+    {
+        var cuenta = await _gestion.ObtenerAsync(idUsuario);
+        return cuenta is null ? NotFound(new { mensaje = "La cuenta no existe." }) : Ok(cuenta);
+    }
+
     [HttpPost]
     [PermisoCuentas("Escritura")]
     public async Task<IActionResult> Crear([FromBody] CrearCuentaDto dto)

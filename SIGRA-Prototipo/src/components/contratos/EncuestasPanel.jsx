@@ -108,6 +108,7 @@ return (estado === "Todos" || encuesta.estado === estado) &&
 
             <div className="flex flex-wrap gap-3 mb-4">
                 <input
+                    aria-label="Buscar encuesta por factura o cliente"
                     value={busqueda}
                     onChange={(event) => setBusqueda(event.target.value)}
                     placeholder="Buscar por factura o cliente"
@@ -115,6 +116,7 @@ return (estado === "Todos" || encuesta.estado === estado) &&
                     style={{ border: `1px solid ${COLORS.border}` }}
                 />
                 <select
+                    aria-label="Filtrar encuestas por estado"
                     value={estado}
                     onChange={(event) => setEstado(event.target.value)}
                     className="px-3 py-2.5 rounded-lg text-sm"

@@ -7,7 +7,7 @@ import { COLORS, inputClass, inputStyle } from "../uiTheme";
 import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/frecuenciasService";
 import HistorialRenovaciones from "./HistorialRenovaciones";
-import { extensionDe, fechaCorta, fechaHora, tamano } from "./helpers";
+import { aniosYMeses, extensionDe, fechaCorta, fechaHora, hoyISO, tamano } from "./helpers";
 
 function validar(archivo) {
     if (!api.EXTENSIONES_DOCUMENTO.includes(extensionDe(archivo.name))) return api.MENSAJE_FORMATO_DOCUMENTO;
@@ -15,11 +15,12 @@ function validar(archivo) {
     return "";
 }
 
-function textoDias(dias, estado) {
+function textoDias(dias, estado, vence) {
     if (dias === null || dias === undefined) return "";
     if (estado === "Renovada") return "Frecuencia renovada";
     if (dias < 0) return `Venció hace ${-dias} día(s)`;
     if (dias === 0) return "Vence hoy";
+    if (dias > 60 && vence) return `${aniosYMeses(hoyISO(), String(vence).slice(0, 10))} restantes`;
     return `${dias} día(s) restantes`;
 }
 
@@ -130,7 +131,7 @@ export default function SolicitudDetalleModal({ solicitud: s, canAdjuntar, onOto
         <Modal
             open
             onClose={onClose}
-            title={`Solicitud ${api.codigoSolicitud(s.idSolicitud)}`}
+            title={`Solicitud ${s.codigo}`}
             subtitle={`${s.empresa} · repetidora ${s.numeroSerie}`}
             icon={Antenna}
             width="max-w-3xl"
@@ -191,14 +192,14 @@ export default function SolicitudDetalleModal({ solicitud: s, canAdjuntar, onOto
                               { icon: FileText, label: "Resolución o expediente", value: s.numeroResolucion },
                               { icon: CalendarCheck, label: "Fecha de otorgamiento", value: fechaCorta(s.fechaOtorgamiento) },
                               { icon: CalendarClock, label: "Fecha de vencimiento", value: fechaCorta(s.fechaVencimiento) },
-                              { icon: CalendarClock, label: "Tiempo para el vencimiento", value: textoDias(s.diasParaVencer, s.estado) },
+                              { icon: CalendarClock, label: "Tiempo para el vencimiento", value: textoDias(s.diasParaVencer, s.estado, s.fechaVencimiento) },
                           ]
                         : []),
                     ...(s.idSolicitudOrigen
-                        ? [{ icon: RefreshCw, label: "Renovación de", value: api.codigoSolicitud(s.idSolicitudOrigen), wide: true }]
+                        ? [{ icon: RefreshCw, label: "Renovación de", value: s.codigoSolicitudOrigen, wide: true }]
                         : []),
                     ...(s.idSolicitudRenovacion
-                        ? [{ icon: RefreshCw, label: "Renovación iniciada", value: `${api.codigoSolicitud(s.idSolicitudRenovacion)} · ${s.estadoRenovacion}`, wide: true }]
+                        ? [{ icon: RefreshCw, label: "Renovación iniciada", value: `${s.codigoSolicitudRenovacion} · ${s.estadoRenovacion}`, wide: true }]
                         : []),
                 ]}
             />

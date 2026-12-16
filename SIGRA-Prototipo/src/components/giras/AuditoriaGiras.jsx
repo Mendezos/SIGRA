@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, FieldLabel, Notice } from "../ui";
 import { exportarAuditoriaGiras, listarAuditoriaGiras } from "../../services/girasService";
+import { formatearFechaAgenda } from "../../utils/format";
 
 import { COLORS, inputClass, inputStyle } from "../uiTheme";
 
@@ -47,10 +48,31 @@ export default function AuditoriaGiras() {
             </div>
         </form>
         {consultado && eventos.length === 0 && <p className="mt-3">No hay eventos para los filtros seleccionados.</p>}
-        {eventos.map(evento => <article key={evento.idAuditoria} className="mt-3 rounded-xl border bg-white p-4" style={{ borderColor: COLORS.border }}>
-            <p className="font-medium">{evento.idGira == null ? "Configuración general" : `GIR-${evento.idGira}`} · {evento.accion}</p>
-            <p className="text-sm">{evento.usuario} · {evento.fecha.replace("T", " ").slice(0, 19)} hora de Costa Rica</p>
-            {evento.detalle && <pre className="text-xs whitespace-pre-wrap break-words mt-2">{(() => { try { return JSON.stringify(JSON.parse(evento.detalle), null, 2); } catch { return evento.detalle; } })()}</pre>}
-        </article>)}
+        {eventos.map(evento => <DetalleEvento key={evento.idAuditoria} evento={evento} />)}
     </section>;
+}
+
+function DetalleEvento({ evento }) {
+    // El servidor ya entrega el texto traducido (nombres, placas, empresas); aquí solo se muestra.
+    const lineas = evento.lineas ?? [];
+    const cambios = lineas.filter(l => l.antes != null);
+    const datos = lineas.filter(l => l.antes == null);
+    return <article className="mt-3 rounded-xl border bg-white p-4" style={{ borderColor: COLORS.border }}>
+        <p className="font-medium">{evento.idGira == null ? "Configuración general" : evento.codigoGira} · {evento.accionTexto || evento.accion}</p>
+        <p className="text-sm">{evento.usuario} · {formatearFechaAgenda(evento.fecha)} (hora de Costa Rica)</p>
+        {datos.length > 0 && <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm mt-3">
+            {datos.map(({ etiqueta, valor }, i) => <div key={`${etiqueta}-${i}`} className="flex gap-2">
+                <dt className="font-medium shrink-0">{etiqueta}:</dt>
+                <dd className="break-words">{valor}</dd>
+            </div>)}
+        </dl>}
+        {cambios.length > 0 && <div className="mt-3 text-sm">
+            <p className="font-medium">Qué cambió</p>
+            <ul className="mt-1 space-y-1">
+                {cambios.map(({ etiqueta, antes, valor }, i) => <li key={`${etiqueta}-${i}`}>
+                    <span className="font-medium">{etiqueta}:</span> {antes} <span aria-hidden="true">→</span><span className="sr-only"> cambió a </span> {valor}
+                </li>)}
+            </ul>
+        </div>}
+    </article>;
 }
