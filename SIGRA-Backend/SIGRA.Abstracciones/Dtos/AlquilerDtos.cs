@@ -120,6 +120,8 @@ public class RegistrarContratoDto
 
 public class ContratoDto
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<ContratoEquipoDto> EquiposAsignados { get; } = new();
     public int IdContrato { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Empresa { get; set; } = string.Empty;
