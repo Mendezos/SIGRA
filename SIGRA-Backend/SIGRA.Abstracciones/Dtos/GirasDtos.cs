@@ -280,3 +280,15 @@ public class LineaAuditoriaDto
     public string Valor { get; set; } = "";
     public string? Antes { get; set; }
 }
+
+// Datos para los avisos de la campana y para tomar la hora de regreso que registraron los técnicos.
+public class AvisoGiraDto
+{
+    public int IdGira { get; set; }
+    public string Codigo { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public DateTime FechaInicio { get; set; }
+    public int? IdCoordinador { get; set; }
+    public int SinRegreso { get; set; }
+    public DateTime? UltimoRegreso { get; set; }
+}

@@ -45,8 +45,6 @@ public class CuentaDirectorioDto
     public string Correo { get; set; } = "";
     public string Rol { get; set; } = "";
     public bool Activo { get; set; }
-    public bool Bloqueada { get; set; }
-    public DateTime? UltimoAcceso { get; set; }
 }
 
 public class FiltroCuentasDto
@@ -54,7 +52,6 @@ public class FiltroCuentasDto
     public string? Texto { get; set; }
     public int? IdRol { get; set; }
     public bool? Activo { get; set; }
-    public bool? Bloqueada { get; set; }
     public int Pagina { get; set; } = 1;
     public int TamanoPagina { get; set; } = 10;
 }
@@ -87,15 +84,13 @@ public class OpcionCuentaDto
 // (cédula, salario, dirección, etc.) se consultan en el detalle de cada cuenta.
 public class CuentaListadoDto
 {
+    // Solo se usa internamente para el cambio de contraseña en el directorio de gerencia.
+    [System.Text.Json.Serialization.JsonIgnore]
     public int IdUsuario { get; set; }
     public string Nombre { get; set; } = "";
     public string Correo { get; set; } = "";
-    public int IdRol { get; set; }
     public string Rol { get; set; } = "";
     public bool Activo { get; set; }
-    public bool Bloqueada { get; set; }
-    public DateTime? UltimoAcceso { get; set; }
-    public string? PosibleDuplicado { get; set; }
 }
 
 public class CuentaDto

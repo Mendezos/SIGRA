@@ -68,6 +68,13 @@ public class GestionCuentasDA : IGestionCuentasDA
             "dbo.sp_Cuenta_Obtener", new { IdUsuario = idUsuario }, commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<CuentaDto?> ObtenerPorCorreoAsync(string correo)
+    {
+        using var cn = _conexion.CrearConexion();
+        return await cn.QuerySingleOrDefaultAsync<CuentaDto>(
+            "dbo.sp_Cuenta_Obtener", new { Correo = correo }, commandType: CommandType.StoredProcedure);
+    }
+
     public Task<List<RolCuentaDto>> RolesAsync() =>
         Consultar<RolCuentaDto>("dbo.sp_Cuenta_Roles");
 

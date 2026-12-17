@@ -52,9 +52,21 @@ public class CuentasController : ControllerBase
     public async Task<IActionResult> Listar([FromQuery] FiltroCuentasDto filtro) =>
         Ok(await _gestion.ListarAsync(filtro));
 
+    // Evitar el correo en la URL y en los registros de acceso.
+    [HttpGet("detalle")]
+    [PermisoCuentas("Lectura")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Detalle([FromHeader(Name = "X-Cuenta-Correo")] string correo)
+    {
+        if (string.IsNullOrWhiteSpace(correo) || correo.Length > 1350) return BadRequest();
+        var cuenta = await _gestion.ObtenerPorCorreoAsync(Uri.UnescapeDataString(correo));
+        return cuenta is null ? NotFound(new { mensaje = "La cuenta no existe." }) : Ok(cuenta);
+    }
+
     // Detalle con datos personales: una cuenta a la vez y solo con permiso de lectura.
     [HttpGet("{idUsuario:int}")]
     [PermisoCuentas("Lectura")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Obtener(int idUsuario)
     {
         var cuenta = await _gestion.ObtenerAsync(idUsuario);

@@ -154,8 +154,9 @@ public class AlquilerDA : IAlquilerDA
     public Task<ArchivoContratoDto?> ObtenerDocumentoDeContratoAsync(int idContrato, int idDocumento) =>
         PrimeroAsync<ArchivoContratoDto>("sp_Contrato_DocumentoContenido", new { IdContrato = idContrato, IdDocumento = idDocumento });
 
-    public Task<List<ContratoDto>> ListarContratosAsync(FiltroContratosDto filtro) =>
-        ConsultarAsync<ContratoDto>("sp_Contrato_Listar", new
+    public async Task<List<ContratoDto>> ListarContratosAsync(FiltroContratosDto filtro)
+    {
+        var parametros = new
         {
             filtro.Texto,
             filtro.Estado,
@@ -165,7 +166,27 @@ public class AlquilerDA : IAlquilerDA
             filtro.VenceHasta,
             filtro.IdVendedor,
             filtro.IdTecnico
-        });
+        };
+        if (filtro.IdTecnico is null)
+            return await ConsultarAsync<ContratoDto>("sp_Contrato_Listar", parametros);
+
+        using var conexion = _conexionFactory.CrearConexion();
+        var contratos = new Dictionary<int, ContratoDto>();
+        await conexion.QueryAsync<ContratoDto, ContratoEquipoDto, ContratoDto>("sp_Contrato_Listar",
+            (contrato, equipo) =>
+            {
+                contratos.TryAdd(contrato.IdContrato, contrato);
+                var actual = contratos[contrato.IdContrato];
+                actual.EquiposAsignados.Add(equipo);
+                return actual;
+            }, parametros, splitOn: "IdEquipo", commandType: CommandType.StoredProcedure);
+        foreach (var contrato in contratos.Values)
+        {
+            contrato.CantidadEquipos = contrato.EquiposAsignados.Count;
+            contrato.Series = string.Join(", ", contrato.EquiposAsignados.Select(e => e.NumeroSerie));
+        }
+        return contratos.Values.ToList();
+    }
 
     private static readonly System.Text.Json.JsonSerializerOptions JsonCamel = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
 

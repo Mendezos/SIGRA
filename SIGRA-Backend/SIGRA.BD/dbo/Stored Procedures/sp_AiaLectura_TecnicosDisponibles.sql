@@ -22,8 +22,8 @@ BEGIN
     INNER JOIN Rol r ON r.IdRol = u.IdRol
     OUTER APPLY (SELECT TOP 1 g.Nombre FROM GiraTecnico gt INNER JOIN Gira g ON g.IdGira = gt.IdGira
                  WHERE gt.IdUsuario = u.IdUsuario AND g.Estado <> N'Cancelada'
-                   AND @Fecha BETWEEN CONVERT(DATE, g.FechaInicio) AND CONVERT(DATE, ISNULL(g.FechaFin, g.FechaInicio))
-                 ORDER BY g.FechaInicio) gira
+                   AND @Fecha BETWEEN CONVERT(DATE, g.FechaInicioCR) AND CONVERT(DATE, ISNULL(g.FechaFin, g.FechaInicioCR))
+                 ORDER BY g.FechaInicioCR) gira
     WHERE u.Activo = 1 AND u.IdCliente IS NULL
       AND r.Nombre COLLATE Latin1_General_CI_AI = N'Tecnico'
       AND (@Especialidad IS NULL OR EXISTS (SELECT 1 FROM UsuarioEspecialidad ue WHERE ue.IdUsuario = u.IdUsuario AND ue.Especialidad = @Especialidad))

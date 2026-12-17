@@ -6,10 +6,46 @@ CREATE PROCEDURE sp_Contrato_Listar
     @VenceDesde  DATE = NULL,
     @VenceHasta  DATE = NULL,
     @IdVendedor  INT = NULL,
-    @IdTecnico   INT = NULL           -- técnico: solo contratos de clientes que atiende (boletas asignadas o paradas de sus giras)
+    @IdTecnico   INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- Una fila por equipo autorizado. El listado y la ficha se construyen con el mismo conjunto.
+    IF @IdTecnico IS NOT NULL
+    BEGIN
+        SELECT c.IdContrato,c.Codigo,cl.Empresa,est.Estado,CAST(1 AS BIT) AS Vigente,
+               c.FechaInicio,c.FechaVencimiento,c.CubreReparaciones,cl.Contacto,cl.Telefono,cl.Direccion,
+               e.IdEquipo,e.NumeroSerie,m.Marca,m.Modelo,cat.Nombre AS Categoria,e.Estado,ce.FechaAsignacion
+        FROM Contrato c
+        JOIN Cliente cl ON cl.IdCliente=c.IdCliente
+        JOIN ContratoEquipo ce ON ce.IdContrato=c.IdContrato AND ce.FechaDevolucion IS NULL
+        JOIN Equipo e ON e.IdEquipo=ce.IdEquipo
+        JOIN ModeloEquipo m ON m.IdModelo=e.IdModelo
+        JOIN CategoriaEquipo cat ON cat.IdCategoria=m.IdCategoria
+        CROSS APPLY (SELECT dbo.fn_ContratoEstado(c.Estado,c.FechaInicio,c.FechaVencimiento,
+            CASE WHEN EXISTS (SELECT 1 FROM Contrato s WHERE s.IdContratoOrigen=c.IdContrato) THEN 1 ELSE 0 END) AS Estado) est
+        WHERE dbo.fn_ContratoVigente(c.Estado,c.FechaInicio,c.FechaVencimiento)=1
+          AND (@Estado IS NULL OR est.Estado=@Estado)
+          AND (@VenceDesde IS NULL OR c.FechaVencimiento>=@VenceDesde)
+          AND (@VenceHasta IS NULL OR c.FechaVencimiento<=@VenceHasta)
+          AND (@IdCategoria IS NULL OR m.IdCategoria=@IdCategoria)
+          AND (@Texto IS NULL OR cl.Empresa LIKE '%'+@Texto+'%' OR c.Codigo LIKE '%'+@Texto+'%' OR e.NumeroSerie LIKE '%'+@Texto+'%')
+          AND (EXISTS (
+              SELECT 1 FROM Ticket t JOIN TicketGestion tg ON tg.IdTicket=t.IdTicket
+              JOIN TicketEquipo te ON te.IdTicket=t.IdTicket
+              WHERE tg.IdTecnicoAsignado=@IdTecnico AND t.Activo=1 AND t.Estado IN ('Creada','Asignada','En proceso')
+                AND t.IdCliente=c.IdCliente AND te.IdEquipo=e.IdEquipo AND (te.IdContrato IS NULL OR te.IdContrato=c.IdContrato)
+          ) OR EXISTS (
+              SELECT 1 FROM Gira g JOIN GiraCliente gc ON gc.IdGira=g.IdGira
+              JOIN GiraTecnico gt ON gt.IdGira=g.IdGira AND gt.IdUsuario=@IdTecnico
+              JOIN GiraClienteEquipo ge ON ge.IdGiraCliente=gc.IdGiraCliente
+              WHERE g.Estado IN ('Planificada','En curso') AND gc.IdTecnicoResponsable=@IdTecnico
+                AND gc.IdCliente=c.IdCliente AND ge.IdEquipo=e.IdEquipo
+          ))
+        ORDER BY c.IdContrato DESC,e.NumeroSerie;
+        RETURN;
+    END;
 
     SELECT x.*
     FROM (
@@ -40,10 +76,6 @@ BEGIN
     WHERE (@Estado IS NULL OR x.Estado = @Estado)
       AND (@Moneda IS NULL OR x.Moneda = @Moneda)
       AND (@IdVendedor IS NULL OR x.IdVendedor = @IdVendedor)
-      AND (@IdTecnico IS NULL
-           OR EXISTS (SELECT 1 FROM vw_TicketDetalle t WHERE t.IdCliente = x.IdCliente AND t.IdTecnicoAsignado = @IdTecnico AND t.Activo = 1)
-           OR EXISTS (SELECT 1 FROM GiraCliente gc INNER JOIN GiraTecnico gt ON gt.IdGira = gc.IdGira
-                      WHERE gc.IdCliente = x.IdCliente AND gt.IdUsuario = @IdTecnico))
       AND (@VenceDesde IS NULL OR x.FechaVencimiento >= @VenceDesde)
       AND (@VenceHasta IS NULL OR x.FechaVencimiento <= @VenceHasta)
       AND (@IdCategoria IS NULL OR EXISTS (

@@ -6,6 +6,8 @@
     [FechaFin]    DATETIME      NULL,
     [Estado]      VARCHAR (30)  CONSTRAINT [DF_Gira_Estado] DEFAULT ('Planificada') NOT NULL,
     [Tipo]          VARCHAR (20)    CONSTRAINT [DF_Gira_Tipo] DEFAULT ('Programada') NOT NULL,
+    -- Express registra un instante UTC. La agenda ordinaria ya viene en hora de Costa Rica.
+    [FechaInicioCR] AS (CASE WHEN Tipo='Express' THEN CONVERT(DATETIME,FechaInicio AT TIME ZONE 'UTC' AT TIME ZONE 'Central America Standard Time') ELSE FechaInicio END),
     [Objetivo]      NVARCHAR (1000) NULL,
     [IdVehiculo]    INT             NULL,
     [IdCoordinador] INT             NULL,

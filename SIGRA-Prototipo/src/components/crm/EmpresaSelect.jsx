@@ -4,7 +4,7 @@ import { COLORS, inputClass, inputStyle } from "../uiTheme";
 import * as catalogos from "../../services/crmCatalogosService";
 
 // Selector de empresa del CRM (prospecto o cliente). Devuelve { tipo, idEmpresa, empresa, ... } o null.
-// - soloActivas: oculta prospectos convertidos/descartados y clientes inactivos (por defecto, sí).
+// - soloActivas: oculta prospectos descartados y clientes inactivos (por defecto, sí). Los prospectos convertidos no aparecen nunca.
 // - tipo: limita a "Prospecto" o "Cliente".
 export default function EmpresaSelect({ value, onChange, label = "Empresa *", soloActivas = true, tipo, disabled = false, placeholder = "Seleccione una empresa", id }) {
     const [empresas, setEmpresas] = useState([]);
@@ -23,7 +23,8 @@ export default function EmpresaSelect({ value, onChange, label = "Empresa *", so
         };
     }, [tipo, soloActivas]);
 
-    const prospectos = useMemo(() => empresas.filter((e) => e.tipo === catalogos.TIPO_PROSPECTO), [empresas]);
+    // Un prospecto convertido ya es cliente (su historial pasó al cliente): nunca se ofrece como prospecto.
+    const prospectos = useMemo(() => empresas.filter((e) => e.tipo === catalogos.TIPO_PROSPECTO && e.estado !== "Convertido"), [empresas]);
     const clientes = useMemo(() => empresas.filter((e) => e.tipo === catalogos.TIPO_CLIENTE), [empresas]);
     const seleccionada = value ? catalogos.claveEmpresa(value.tipo, value.idEmpresa) : "";
 

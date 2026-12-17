@@ -31,6 +31,7 @@ public interface IGirasDA
     Task<List<VentaGiraDto>> VentasAsync(int? idGira);
     Task<List<BoletaPendienteGiraDto>> BoletasPendientesAsync(int idUsuario, bool soloAsignadas);
     Task<List<AuditoriaGiraDto>> AuditoriaAsync(FiltroAuditoriaGirasDto filtro);
+    Task<AvisoGiraDto?> DatosAvisoAsync(int idGira);
     Task<ConfiguracionGirasDto> ConfiguracionAsync();
     Task GuardarConfiguracionAsync(int minutos, int idUsuario);
     Task GuardarCoordenadasAsync(int idGira, int idGiraCliente, int idUsuario, CoordenadasGiraDto dto);

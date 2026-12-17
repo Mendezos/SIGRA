@@ -31,8 +31,19 @@ const ETIQUETAS_ACCION = {
 const ESTADOS_RENOVABLES = ["Por vencer (90 días)", "Por vencer (30 días)", "Vencido"];
 const ESTADOS_CANCELABLES = ["Programado", "Activo", "Por vencer (90 días)", "Por vencer (30 días)"];
 
-function Resumen({ detalle }) {
+function Resumen({ detalle, esTecnico }) {
     const { contrato, equipos } = detalle;
+    if (esTecnico) return (
+        <DetailGrid title="Servicio técnico" items={[
+            { icon: UserRound, label: "Contacto", value: contrato.contacto },
+            { icon: Phone, label: "Teléfono", value: contrato.telefono },
+            { icon: MapPin, label: "Dirección", value: contrato.direccion },
+            { icon: CalendarPlus, label: "Inicio", value: fechaCorta(contrato.fechaInicio) },
+            { icon: CalendarClock, label: "Vencimiento", value: fechaCorta(contrato.fechaVencimiento) },
+            { icon: Radio, label: "Mis equipos", value: String(equipos.length) },
+            { icon: FileText, label: "Cubre reparaciones", value: contrato.cubreReparaciones ? "Sí" : "No" },
+        ]} />
+    );
     const cancelado = contrato.estado === "Cancelado";
 
     return (
@@ -89,7 +100,7 @@ function EquiposAccesorios({ detalle, onAsignarRadio, canAsignarRadio, canEditar
                     <h3 className="text-xs uppercase tracking-wide" style={{ color: COLORS.muted, fontWeight: 600 }}>
                         Equipos del contrato
                     </h3>
-                    {canAsignarRadio && contrato.estadoRegistrado === "Activo" && (
+                    {canAsignarRadio && (contrato.estadoRegistrado === "Activo" || (!contrato.estadoRegistrado && contrato.vigente)) && (
                         <Button onClick={onAsignarRadio}>Asignar radio</Button>
                     )}
                 </div>
@@ -121,7 +132,7 @@ function EquiposAccesorios({ detalle, onAsignarRadio, canAsignarRadio, canEditar
                 </div>
             </section>
 
-            <section className="mt-6">
+            {accesorios && <section className="mt-6">
                 <div className="flex items-center justify-between mb-3">
                     <h3 className="text-xs uppercase tracking-wide" style={{ color: COLORS.muted, fontWeight: 600 }}>
                         Accesorios entregados
@@ -143,7 +154,7 @@ function EquiposAccesorios({ detalle, onAsignarRadio, canAsignarRadio, canEditar
                         ))}
                     </ul>
                 )}
-            </section>
+            </section>}
         </>
     );
 }
@@ -300,6 +311,7 @@ function Auditoria({ idContrato }) {
 }
 
 export default function ContratoDetalleModal({
+    esTecnico,
     detalle,
     mensaje,
     esAdmin,
@@ -336,8 +348,8 @@ export default function ContratoDetalleModal({
 
     const tabs = [
         { key: "resumen", label: "Resumen" },
-        { key: "equipos", label: "Equipos y accesorios" },
-        { key: "documentos", label: "Documentos y versiones" },
+        { key: "equipos", label: esTecnico ? "Mis equipos" : "Equipos y accesorios" },
+        ...(!esTecnico ? [{ key: "documentos", label: "Documentos y versiones" }] : []),
         ...((canRenovar || canVerAuditoria) && !esBorrador ? [{ key: "renovaciones", label: "Renovaciones" }] : []),
         ...(canVerAuditoria ? [{ key: "auditoria", label: "Auditoría" }] : []),
     ];
@@ -380,7 +392,7 @@ export default function ContratoDetalleModal({
         >
             {(mensaje || aviso) && <Notice>{aviso || mensaje}</Notice>}
 
-            {tab === "resumen" && <Resumen detalle={detalle} />}
+            {tab === "resumen" && <Resumen detalle={detalle} esTecnico={esTecnico} />}
             {tab === "equipos" && (
                 <EquiposAccesorios
                     detalle={detalle}
@@ -413,7 +425,7 @@ export default function ContratoDetalleModal({
                 <AsignarRadioModal
                     idContratoInicial={contrato.idContrato}
                     onClose={() => setAccion(null)}
-                    onSaved={(nuevo, serie) => terminar(nuevo, `El radio ${serie} se asignó correctamente al contrato.`)}
+                    onSaved={(nuevo, serie) => terminar(esTecnico ? detalle : nuevo, `El radio ${serie} se asignó correctamente al contrato.`)}
                 />
             )}
             {accion === "accesorios" && (

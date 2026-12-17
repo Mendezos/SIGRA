@@ -337,7 +337,11 @@ export default function GirasPanel({ user, onNavigate }) {
             setGiraDetalle(listaGiras.find(g => g.idGira === giraDetalle.idGira) ?? giraDetalle);
             setParadas(listaParadas);
             setChecklist(listaChecklist);
-            setMensaje({ tone: "success", text: "Operación registrada." });
+            setMensaje({ tone: "success", text: {
+                Iniciar: "Gira iniciada: la hora de salida quedó registrada.",
+                Llegada: "Llegada registrada.",
+                Regreso: "Regreso registrado. Cuando todo el equipo marque su regreso, el coordinador técnico recibirá el aviso para cerrar la gira.",
+            }[operacion.operacion] ?? "Operación registrada." });
         } catch (error) {
             if (aplicada) {
                 setMensaje({ tone: "warning", text: "La operación quedó registrada. Vuelva a abrir la gira para actualizar el detalle." });
@@ -606,12 +610,14 @@ export default function GirasPanel({ user, onNavigate }) {
                     <label className="block" key={campo}>{etiqueta}
                         <textarea className={inputClass} style={inputStyle} maxLength={2000} value={cierre[campo]} onChange={e => setCierre(v => ({ ...v, [campo]: e.target.value }))} />
                     </label>)}
-                <FieldLabel label="Salida manual, hora de Costa Rica">
-                    <input className={inputClass} style={inputStyle} type="datetime-local" value={cierre.salidaManual} onChange={e => setCierre(v => ({ ...v, salidaManual: e.target.value }))} />
-                </FieldLabel>
-                <FieldLabel label="Regreso manual, hora de Costa Rica">
+                <Notice>
+                    La salida y el regreso se toman de las horas que registraron los técnicos desde la gira
+                    {giraCerrar.fechaSalidaReal ? ` (salida: ${fechaCostaRica(giraCerrar.fechaSalidaReal)})` : ""}; no hace falta volver a ingresarlas.
+                    Solo si algún técnico no marcó su regreso, el sistema le pedirá la hora como excepción.
+                </Notice>
+                {advertenciaCierre === "REGRESOS_PENDIENTES" && <FieldLabel label="Hora de regreso del equipo, hora de Costa Rica (si la deja vacía, se usa la hora del cierre)">
                     <input className={inputClass} style={inputStyle} type="datetime-local" value={cierre.regresoManual} onChange={e => setCierre(v => ({ ...v, regresoManual: e.target.value }))} />
-                </FieldLabel>
+                </FieldLabel>}
                 <fieldset className="space-y-3"><legend className="font-medium">Ventas realizadas durante la gira</legend>
                     {ventasCierre.map((venta, indice) => <div key={indice} className="rounded-lg border border-gray-200 p-3 space-y-2">
                         <FieldLabel label="Cliente">
