@@ -50,8 +50,6 @@ public class PasswordCuentasFlujo : IPasswordCuentasFlujo
                 Correo = c.Correo,
                 Rol = c.Rol,
                 Activo = c.Activo,
-                Bloqueada = c.Bloqueada,
-                UltimoAcceso = c.UltimoAcceso,
             }).ToList(),
         };
     }

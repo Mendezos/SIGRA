@@ -59,9 +59,9 @@ export function setOnSesionInvalida(callback) {
     onSesionInvalida = callback;
 }
 
-export async function apiRequest(path, { method = "GET", body, auth = true } = {}) {
+export async function apiRequest(path, { method = "GET", body, auth = true, headers: extraHeaders } = {}) {
     const esFormulario = typeof FormData !== "undefined" && body instanceof FormData;
-    const headers = esFormulario ? {} : { "Content-Type": "application/json" };
+    const headers = { ...(esFormulario ? {} : { "Content-Type": "application/json" }), ...extraHeaders };
     if (auth) {
         const token = getToken();
         if (token) headers.Authorization = `Bearer ${token}`;

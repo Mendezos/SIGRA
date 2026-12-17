@@ -126,6 +126,6 @@ public class PasswordCuentasFlujoPruebas
 
         var fila = Assert.Single(pagina.Items);
         Assert.Equal("Kim", fila.Nombre);
-        Assert.DoesNotContain(typeof(CuentaDirectorioDto).GetProperties(), p => p.Name is "Cedula" or "Salario" or "Direccion");
+        Assert.DoesNotContain(typeof(CuentaDirectorioDto).GetProperties(), p => p.Name is "Cedula" or "Salario" or "Direccion" or "Bloqueada" or "UltimoAcceso");
     }
 }

@@ -5,7 +5,6 @@ import CambiarPasswordModal from "./CambiarPasswordModal";
 import { Button, FieldLabel, Notice, Pill } from "./ui";
 import { COLORS, inputClass, inputStyle } from "./uiTheme";
 import { listarDirectorio } from "../services/cuentasService";
-import { formatearFechaHora } from "../utils/format";
 
 /**
  * Vista de la gerencia en "Usuarios y accesos": directorio de cuentas (sin datos personales ni salario)
@@ -51,7 +50,6 @@ export default function CuentasGerenciaPanel() {
     const filas = datos.items.map((c) => ({
         ...c,
         id: c.idUsuario,
-        ultimoAccesoTexto: formatearFechaHora(c.ultimoAcceso, "Sin registro"),
     }));
 
     const columnas = [
@@ -62,12 +60,11 @@ export default function CuentasGerenciaPanel() {
             key: "estado",
             label: "Estado",
             render: (c) => (
-                <Pill tone={!c.activo ? "negative" : c.bloqueada ? "warning" : "positive"}>
-                    {!c.activo ? "Inactivo" : c.bloqueada ? "Bloqueada" : "Activo"}
+                <Pill tone={c.activo ? "positive" : "negative"}>
+                    {c.activo ? "Activo" : "Inactivo"}
                 </Pill>
             ),
         },
-        { key: "ultimoAccesoTexto", label: "Último acceso" },
         {
             key: "acciones",
             label: "Acciones",
