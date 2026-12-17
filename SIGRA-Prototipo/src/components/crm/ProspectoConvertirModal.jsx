@@ -5,7 +5,6 @@ import { Button, FieldLabel, Notice } from "../ui";
 import { COLORS, inputClass, inputStyle } from "../uiTheme";
 import { ApiError } from "../../services/apiClient";
 import * as api from "../../services/crmClientesService";
-import * as prospectos from "../../services/crmProspectosService";
 import { listarCotizaciones, obtenerCotizacion } from "../../services/cotizacionesService";
 import { hoyISO } from "./helpers";
 
@@ -73,7 +72,7 @@ export default function ProspectoConvertirModal({ prospecto, onClose, onHecho })
             onClose={onClose}
             icon={UserCheck}
             title="Convertir en cliente"
-            subtitle={`${prospectos.prospecto.codigo} · ${prospecto.empresa}`}
+            subtitle={`${prospecto.codigo} · ${prospecto.empresa}`}
             width="max-w-xl"
             footer={
                 <div className="flex justify-end gap-3">
