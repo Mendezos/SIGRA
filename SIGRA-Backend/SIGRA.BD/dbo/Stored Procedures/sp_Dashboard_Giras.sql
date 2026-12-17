@@ -15,7 +15,7 @@ BEGIN
     DECLARE @H DATE = ISNULL(@Hasta, EOMONTH(@Hoy));
     DECLARE @D DATE = ISNULL(@Desde, DATEADD(MONTH, -5, DATEFROMPARTS(YEAR(@Hoy), MONTH(@Hoy), 1)));
 
-    SELECT g.IdGira, g.Codigo, g.Nombre, g.Tipo, g.Estado, CAST(g.FechaInicio AS DATE) AS Dia, g.FechaInicio,
+    SELECT g.IdGira, g.Codigo, g.Nombre, g.Tipo, g.Estado, CAST(g.FechaInicioCR AS DATE) AS Dia, g.FechaInicioCR AS FechaInicio,
            g.MinutosEstimadosCierre,
            CASE WHEN g.FechaSalidaReal IS NOT NULL AND g.FechaRegresoReal IS NOT NULL THEN DATEDIFF(MINUTE, g.FechaSalidaReal, g.FechaRegresoReal) END AS MinutosReales,
            ISNULL((SELECT STRING_AGG(u.Nombre, ', ') FROM GiraTecnico gt INNER JOIN Usuario u ON u.IdUsuario = gt.IdUsuario WHERE gt.IdGira = g.IdGira), N'') AS Tecnicos,

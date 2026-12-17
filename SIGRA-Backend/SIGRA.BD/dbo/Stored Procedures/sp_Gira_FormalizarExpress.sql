@@ -14,7 +14,7 @@ BEGIN
         DECLARE @Bloqueo INT,@Fecha DATE,@Estado VARCHAR(30),@Tipo VARCHAR(20),@Formalizada BIT,@Antes NVARCHAR(MAX);
         EXEC @Bloqueo=sp_getapplock @Resource='SIGRA_Gira_Crear',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
         IF @Bloqueo<0 THROW 50002, 'No se pudo reservar la planificación. Intente nuevamente.', 1;
-        SELECT @Fecha=CONVERT(DATE,FechaInicio),@Estado=Estado,@Tipo=Tipo,@Formalizada=ExpressFormalizada
+        SELECT @Fecha=CONVERT(DATE,FechaInicioCR),@Estado=Estado,@Tipo=Tipo,@Formalizada=ExpressFormalizada
         FROM Gira WITH(UPDLOCK,HOLDLOCK) WHERE IdGira=@IdGira;
         IF @Estado IS NULL THROW 50001, 'La gira no existe.', 1;
         SELECT @Antes=(SELECT g.Nombre AS nombre,g.Objetivo AS objetivo,g.IdVehiculo AS idVehiculo,
@@ -34,10 +34,10 @@ BEGIN
             THROW 50001, 'Seleccione técnicos activos válidos.', 1;
         IF @IdVehiculo IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Vehiculo WHERE IdVehiculo=@IdVehiculo AND Activo=1)
             THROW 50001, 'El vehículo seleccionado no está disponible.', 1;
-        IF @IdVehiculo IS NOT NULL AND EXISTS(SELECT 1 FROM Gira WHERE IdGira<>@IdGira AND IdVehiculo=@IdVehiculo AND CONVERT(DATE,FechaInicio)=@Fecha AND Estado NOT IN ('Cancelada','Cerrada'))
+        IF @IdVehiculo IS NOT NULL AND EXISTS(SELECT 1 FROM Gira WHERE IdGira<>@IdGira AND IdVehiculo=@IdVehiculo AND CONVERT(DATE,FechaInicioCR)=@Fecha AND Estado NOT IN ('Cancelada','Cerrada'))
             THROW 50001, 'Este vehículo ya está asignado a otra gira en esta fecha', 1;
         IF @ConfirmarTecnicosOcupados=0 AND EXISTS(SELECT 1 FROM GiraTecnico gt JOIN Gira g ON g.IdGira=gt.IdGira JOIN @Ids i ON i.IdUsuario=gt.IdUsuario
-            WHERE g.IdGira<>@IdGira AND CONVERT(DATE,g.FechaInicio)=@Fecha AND g.Estado NOT IN ('Cancelada','Cerrada'))
+            WHERE g.IdGira<>@IdGira AND CONVERT(DATE,g.FechaInicioCR)=@Fecha AND g.Estado NOT IN ('Cancelada','Cerrada'))
             THROW 50003, 'Este técnico ya tiene una gira asignada en esta fecha', 1;
         UPDATE Gira SET Nombre=@Nombre,Objetivo=@Objetivo,IdVehiculo=@IdVehiculo,ExpressFormalizada=1 WHERE IdGira=@IdGira;
         INSERT GiraTecnico(IdGira,IdUsuario)
