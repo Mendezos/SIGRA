@@ -545,11 +545,16 @@ export default function RolesPanel({ user, onChanged }) {
                             </span>
                         </label>
 
-                        {rolBase ? (
-                            <Notice tone="warning">
-                                Rol base de Radifax. Los permisos que sus historias de usuario no le dan (por ejemplo, un Técnico no crea
-                                giras) aparecen bloqueados con un candado y no se pueden activar. Entre los demás puede marcar o quitar
-                                lo que desee y el cambio se aplica de inmediato.
+                        {esRolAdmin ? (
+                            <Notice>
+                                El Administrador del sistema tiene siempre acceso completo a todos los módulos. Sus permisos no se pueden
+                                quitar; aquí solo puede cambiar la descripción del rol.
+                            </Notice>
+                        ) : rolBase ? (
+                            <Notice>
+                                Rol base de Radifax. Los permisos que no corresponden a sus funciones aparecen con un candado y no se pueden
+                                activar (por ejemplo, el Técnico no crea giras). Los demás puede marcarlos o quitarlos; los cambios se aplican
+                                al presionar Guardar.
                             </Notice>
                         ) : (
                             <Notice>
@@ -643,6 +648,11 @@ export default function RolesPanel({ user, onChanged }) {
                                                                 </span>
                                                             )}
                                                         </div>
+                                                        {modulo.idModulo === 6 && (
+                                                            <p className="mt-1 text-xs" style={{ color: COLORS.muted }}>
+                                                                Configuración del agente. El asistente de IA (botón verde de la esquina) lo pueden usar todos los roles.
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
 
