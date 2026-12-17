@@ -57,11 +57,11 @@ BEGIN
             THROW 50001, 'Seleccione técnicos activos válidos.', 1;
         IF @IdVehiculo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Vehiculo WHERE IdVehiculo = @IdVehiculo AND Activo = 1)
             THROW 50001, 'El vehículo seleccionado no está disponible.', 1;
-        IF @IdVehiculo IS NOT NULL AND EXISTS (SELECT 1 FROM Gira WHERE IdVehiculo = @IdVehiculo AND CONVERT(DATE, FechaInicio) = @Fecha AND Estado NOT IN ('Cancelada', 'Cerrada'))
+        IF @IdVehiculo IS NOT NULL AND EXISTS (SELECT 1 FROM Gira WHERE IdVehiculo = @IdVehiculo AND CONVERT(DATE, FechaInicioCR) = @Fecha AND Estado NOT IN ('Cancelada', 'Cerrada'))
             THROW 50001, 'Este vehículo ya está asignado a otra gira en esta fecha', 1;
         IF @ConfirmarTecnicosOcupados = 0 AND EXISTS (
             SELECT 1 FROM GiraTecnico gt JOIN Gira g ON g.IdGira = gt.IdGira JOIN @Ids i ON i.IdUsuario = gt.IdUsuario
-            WHERE CONVERT(DATE, g.FechaInicio) = @Fecha AND g.Estado NOT IN ('Cancelada', 'Cerrada'))
+            WHERE CONVERT(DATE, g.FechaInicioCR) = @Fecha AND g.Estado NOT IN ('Cancelada', 'Cerrada'))
             THROW 50003, 'Este técnico ya tiene una gira asignada en esta fecha', 1;
         INSERT INTO Gira (Nombre, FechaInicio, Estado, Tipo, Objetivo, IdVehiculo, IdCoordinador)
         VALUES (@Nombre, @FechaInicio, 'Planificada', @Tipo, @Objetivo, @IdVehiculo, @IdCoordinador);

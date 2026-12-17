@@ -20,7 +20,8 @@ public class GirasAuditoriaController(IGirasFlujo flujo, IExportacionService exp
     {
         var eventos = await flujo.AuditoriaAsync(filtro);
         var filas = eventos.Select(e => (IReadOnlyList<string>)new[] {
-            e.IdGira?.ToString() ?? "", e.Usuario, e.Accion, e.Fecha.ToString("dd/MM/yyyy HH:mm:ss"), e.Detalle ?? ""
+            e.CodigoGira ?? "General", e.Usuario, e.AccionTexto, e.Fecha.ToString("dd/MM/yyyy HH:mm:ss"),
+            string.Join("; ", e.Lineas.Select(l => l.Antes is null ? $"{l.Etiqueta}: {l.Valor}" : $"{l.Etiqueta}: {l.Antes} → {l.Valor}"))
         }).ToList();
         var periodo = $"Desde {filtro.Desde?.ToString("dd/MM/yyyy") ?? "inicio"} hasta {filtro.Hasta?.ToString("dd/MM/yyyy") ?? "hoy"}";
         var archivo = exportacion.Tabla("Auditoría de giras - " + periodo,

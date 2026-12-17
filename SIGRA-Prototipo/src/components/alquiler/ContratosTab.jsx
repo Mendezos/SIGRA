@@ -63,7 +63,7 @@ function Resumen({ todos }) {
 
 const filtrosVacios = { texto: "", estado: "", moneda: "", idCategoria: "", venceDesde: "", venceHasta: "", idVendedor: "" };
 
-export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar, canEditar, canCancelar, canVerAuditoria, esAdmin, abrirId, onAbierto }) {
+export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar, canEditar, canCancelar, canVerAuditoria, esAdmin, esTecnico, abrirId, onAbierto }) {
     const [contratos, setContratos] = useState([]);
     const [todos, setTodos] = useState([]);
     const [categorias, setCategorias] = useState([]);
@@ -78,14 +78,14 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
 
     useEffect(() => {
         listarCategorias().then(setCategorias).catch(() => setCategorias([]));
-        api.listarVendedores().then(setVendedores).catch(() => setVendedores([]));
-    }, []);
+        if (!esTecnico) api.listarVendedores().then(setVendedores).catch(() => setVendedores([]));
+    }, [esTecnico]);
 
     const cargar = useCallback(async () => {
         try {
             const [filtrados, completos] = await Promise.all([
                 api.listarContratos({ ...filtros, texto: filtros.texto.trim() }),
-                api.listarContratos(),
+                esTecnico ? [] : api.listarContratos(),
             ]);
             setContratos(filtrados);
             setTodos(completos);
@@ -95,7 +95,7 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
         } finally {
             setCargando(false);
         }
-    }, [filtros]);
+    }, [filtros, esTecnico]);
 
     useEffect(() => {
         let activo = true;
@@ -133,7 +133,7 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
                 equipos: c.cantidadEquipos === 1 ? c.series : `${c.cantidadEquipos} equipos`,
                 inicio: fechaCorta(c.fechaInicio),
                 vencimiento: fechaCorta(c.fechaVencimiento),
-                monto: dinero(c.montoMensual, c.moneda),
+                monto: c.montoMensual == null ? null : dinero(c.montoMensual, c.moneda),
                 vendedor: c.vendedor,
                 estado: c.estado,
             })),
@@ -164,7 +164,7 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
             {mensaje && <Notice>{mensaje}</Notice>}
             {error && <Notice tone="error">{error}</Notice>}
 
-            {!cargando && <Resumen todos={todos} />}
+            {!esTecnico && !cargando && <Resumen todos={todos} />}
 
             <div className="flex flex-wrap items-center gap-3 mb-4">
                 <div className="relative flex-1 min-w-[16rem] max-w-sm">
@@ -184,11 +184,11 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
                     {api.ESTADOS_CONTRATO.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
                 </select>
 
-                <select value={filtros.moneda} onChange={cambiar("moneda")} aria-label="Filtrar por moneda" className={selectClase} style={selectEstilo(filtros.moneda)}>
+                {!esTecnico && <select value={filtros.moneda} onChange={cambiar("moneda")} aria-label="Filtrar por moneda" className={selectClase} style={selectEstilo(filtros.moneda)}>
                     <option value="">Todas las monedas</option>
                     <option value="CRC">Colones</option>
                     <option value="USD">Dólares</option>
-                </select>
+                </select>}
 
                 <select value={filtros.idCategoria} onChange={cambiar("idCategoria")} aria-label="Filtrar por tipo de equipo" className={selectClase} style={selectEstilo(filtros.idCategoria)}>
                     <option value="">Todos los tipos de equipo</option>
@@ -225,7 +225,7 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
             ) : (
                 <DataTable
                     cardMax={6}
-                    columns={columnas}
+                    columns={esTecnico ? columnas.filter(c => !["monto", "vendedor"].includes(c.key)) : columnas}
                     rows={filas}
                     onRowClick={abrirDetalle}
                     showSearch={false}
@@ -242,6 +242,7 @@ export default function ContratosTab({ canRegister, canAsignarRadio, canRenovar,
                 detalle={detalle}
                 mensaje={mensajeDetalle}
                 esAdmin={esAdmin}
+                esTecnico={esTecnico}
                 canAsignarRadio={canAsignarRadio}
                 canRenovar={canRenovar}
                 canEditar={canEditar}

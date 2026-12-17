@@ -46,6 +46,7 @@ function tarjetas(d, esTecnico) {
 
 export default function InicioResumen({ user, puedeRegistrarBoleta, onRegistrarBoleta, onNavegar }) {
     const { datos, error } = useIndicadores();
+    const esTecnico = /^t[eé]cnico$/i.test(user.role ?? "");
     const hora = new Date().getHours();
     const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
     const actualizado = datos && new Date(datos.actualizado);
@@ -68,7 +69,7 @@ export default function InicioResumen({ user, puedeRegistrarBoleta, onRegistrarB
 
             {datos && (
                 <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                    {tarjetas(datos, /^t[eé]cnico$/i.test(user.role ?? "")).map((t) => (
+                    {tarjetas(datos, esTecnico).map((t) => (
                         <button key={t.titulo} type="button" onClick={() => onNavegar({ moduleId: t.modulo })} className="text-left rounded-2xl bg-white p-4" style={{ border: `1px solid ${COLORS.border}` }}>
                             <span className="block text-xs" style={{ color: COLORS.muted }}>{t.titulo}</span>
                             <span className="block text-3xl mt-2" style={{ color: COLORS.charcoal, fontWeight: 700 }}>{t.valor}</span>
@@ -100,13 +101,13 @@ export default function InicioResumen({ user, puedeRegistrarBoleta, onRegistrarB
                                     ))}
                                 </ul>
                             )}
-                    {datos && datos.totalPendientes > datos.pendientes.length && (
+                    {!esTecnico && datos && datos.totalPendientes > datos.pendientes.length && (
                         <button type="button" onClick={() => onNavegar({ moduleId: "dashboard" })} className="mt-3 text-sm underline" style={{ color: COLORS.greenDark }}>
                             Ver los {datos.totalPendientes} pendientes
                         </button>
                     )}
                 </section>
-                <Informes />
+                {!esTecnico && <Informes />}
             </div>
         </>
     );

@@ -57,6 +57,7 @@ export default function AlquilerPanel({ user, navTarget }) {
             )}
             {tab === "contratos" && (
                 <ContratosTab
+                    esTecnico={/^t[eé]cnico$/i.test(user.role)}
                     canRegister={puedeRegistrarContrato(user)}
                     canAsignarRadio={puedeAsignarRadio(user)}
                     canRenovar={puedeRegistrarContrato(user)}

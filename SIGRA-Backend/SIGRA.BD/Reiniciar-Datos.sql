@@ -5,7 +5,10 @@ Borra la INFORMACIÓN de las tablas (boletas, contratos, giras, clientes, invent
 sin borrar la base de datos ni su estructura, y deja las cuentas de usuario de prueba.
 
 SE CONSERVAN: Rol, Modulo, Permiso, RolPermiso, PoliticaSeguridad, configuraciones, reglas de la IA, catálogos de equipos
-(categorías, modelos, accesorios, proveedores, stock mínimo), repuestos y requisitos de instalación.
+(categorías, modelos, proveedores, stock mínimo) y requisitos de instalación.
+SE VACÍAN Y SE VUELVEN A CARGAR: los accesorios y repuestos de cada modelo (AccesorioModelo y Repuesto). Los contratos y las boletas
+descuentan de su stock, así que, si se conservaran, cada reinicio dejaría menos existencias (hasta que activar un contrato falle por falta de stock).
+Script.PostDeployment.sql los crea de nuevo con las cantidades iniciales.
 USUARIOS: no se borran a ciegas. Las cuentas de la lista de abajo se crean o se actualizan (rol, nombre, contraseña,
 datos personales, desbloqueo) y las demás cuentas se eliminan. Lo que en tablas conservadas apuntaba a una cuenta
 eliminada pasa a la cuenta admin@radifaxcr.com o a NULL.
@@ -19,8 +22,8 @@ SET XACT_ABORT ON;
 DECLARE @Conservar TABLE (Nombre SYSNAME PRIMARY KEY);
 INSERT @Conservar (Nombre) VALUES
     (N'Rol'), (N'Modulo'), (N'Permiso'), (N'RolPermiso'), (N'PoliticaSeguridad'), (N'ConfiguracionGiras'), (N'ConfiguracionTickets'),
-    (N'AiaRegla'), (N'AiaReglaVersion'), (N'RequisitoInstalacion'), (N'CategoriaEquipo'), (N'ModeloEquipo'), (N'AccesorioModelo'),
-    (N'Proveedor'), (N'StockMinimoCategoria'), (N'Repuesto'), (N'Usuario');
+    (N'AiaRegla'), (N'AiaReglaVersion'), (N'RequisitoInstalacion'), (N'CategoriaEquipo'), (N'ModeloEquipo'),
+    (N'Proveedor'), (N'StockMinimoCategoria'), (N'Usuario');
 
 CREATE TABLE #U (
     Correo VARCHAR(150) PRIMARY KEY, Nombre NVARCHAR(150), Rol NVARCHAR(100), Hash VARCHAR(255), Activo BIT,
@@ -82,6 +85,19 @@ BEGIN TRY
             SET @sql = N'DBCC CHECKIDENT (''' + QUOTENAME(@s) + N'.' + QUOTENAME(@t) + N''', RESEED, 0) WITH NO_INFOMSGS;';
             EXEC sp_executesql @sql;
         END
+        FETCH NEXT FROM c INTO @s, @t;
+    END
+    CLOSE c; DEALLOCATE c;
+
+    -- 2b) Los códigos propios (CT-0001, GIR-1, CL-0001...) también vuelven a empezar en 1 en las tablas que se vaciaron
+    DECLARE c CURSOR LOCAL FAST_FORWARD FOR
+        SELECT sc.name, sq.name FROM sys.sequences sq JOIN sys.schemas sc ON sc.schema_id = sq.schema_id
+        WHERE sq.name LIKE N'seq[_]Codigo[_]%' AND SUBSTRING(sq.name, 12, 200) NOT IN (SELECT Nombre FROM @Conservar);
+    OPEN c; FETCH NEXT FROM c INTO @s, @t;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        SET @sql = N'ALTER SEQUENCE ' + QUOTENAME(@s) + N'.' + QUOTENAME(@t) + N' RESTART WITH 1;';
+        EXEC sp_executesql @sql;
         FETCH NEXT FROM c INTO @s, @t;
     END
     CLOSE c; DEALLOCATE c;

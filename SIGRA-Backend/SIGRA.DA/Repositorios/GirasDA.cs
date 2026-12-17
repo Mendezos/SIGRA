@@ -80,7 +80,9 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
               AND (@Hasta IS NULL OR a.Fecha<DATEADD(DAY,1,DATEADD(HOUR,6,@Hasta)))
             ORDER BY a.Fecha DESC,a.IdAuditoria DESC
             """;
-        return (await c.QueryAsync<AuditoriaGiraDto>(sql, new { filtro.IdGira, filtro.IdUsuario, Desde = filtro.Desde?.Date, Hasta = filtro.Hasta?.Date })).ToList();
+        var eventos = (await c.QueryAsync<AuditoriaGiraDto>(sql, new { filtro.IdGira, filtro.IdUsuario, Desde = filtro.Desde?.Date, Hasta = filtro.Hasta?.Date })).ToList();
+        await DescripcionAuditoriaGiras.CompletarAsync(c, eventos);
+        return eventos;
     }
 
     public async Task<List<BoletaPendienteGiraDto>> BoletasPendientesAsync(int idUsuario, bool soloAsignadas)
@@ -393,10 +395,10 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
     {
         using var c = factory.CrearConexion();
         const string sql = """
-            SELECT g.IdGira, g.Codigo, g.Nombre, g.Tipo, g.FechaInicio, g.Estado, g.MinutosEstimadosCierre, g.ExpressFormalizada,
+            SELECT g.IdGira, g.Codigo, g.Nombre, g.Tipo, g.FechaInicioCR AS FechaInicio, g.Estado, g.MinutosEstimadosCierre, g.ExpressFormalizada,
                    g.FechaSalidaReal, g.FechaRegresoReal, g.SalidaIngresadaManual, g.RegresoIngresadoManual,
                    g.ObservacionesCierre, g.IncidentesCierre, g.AtencionAdicional, g.ExcepcionRegreso, g.MotivoBoletasAbiertas,
-                   CAST(CASE WHEN g.Estado = 'Planificada' AND CONVERT(DATE, g.FechaInicio) < dbo.fn_HoyCR() THEN 1 ELSE 0 END AS BIT) AS Atrasada,
+                   CAST(CASE WHEN g.Estado = 'Planificada' AND CONVERT(DATE, g.FechaInicioCR) < dbo.fn_HoyCR() THEN 1 ELSE 0 END AS BIT) AS Atrasada,
                    s.NombreSitio AS NombreSitioInstalacion, s.Latitud AS LatitudSitioInstalacion,
                    s.Longitud AS LongitudSitioInstalacion, s.PropiedadRadifax AS PropiedadRadifaxSitio,
                    s.ReferenciaAnalisis AS ReferenciaAnalisisSitio, s.IdGiraPrevia AS IdGiraPreviaSitio, dbo.fn_CodigoGira(s.IdGiraPrevia) AS CodigoGiraPreviaSitio,
@@ -422,7 +424,7 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
               AND (@SoloAsignadas = 0 OR EXISTS (
                   SELECT 1 FROM GiraTecnico asignacion
                   WHERE asignacion.IdGira = g.IdGira AND asignacion.IdUsuario = @IdUsuario))
-            ORDER BY g.FechaInicio DESC, g.IdGira DESC
+            ORDER BY g.FechaInicioCR DESC, g.IdGira DESC
             """;
         return (await c.QueryAsync<GiraListadoDto>(sql, new { IdUsuario = idUsuario, SoloAsignadas = soloAsignadas, Historial = historial })).ToList();
     }

@@ -16,7 +16,7 @@ const ORDEN_POR_ROL = {
     "administrador del sistema": ["tickets", "alquiler", "inventario", "frecuencias"],
     gerente: ["alquiler", "frecuencias", "inventario", "tickets"],
     "coordinador tecnico": ["tickets", "inventario"],
-    tecnico: ["tickets", "inventario"],
+    tecnico: ["tickets"],
     vendedor: ["alquiler", "frecuencias"],
     recepcionista: ["tickets"],
 };
@@ -25,7 +25,7 @@ const TITULO_POR_ROL = {
     "administrador del sistema": "Panorama general del sistema",
     gerente: "Indicadores de gestión",
     "coordinador tecnico": "Servicio técnico e inventario",
-    tecnico: "Su trabajo e inventario",
+    tecnico: "Mis boletas",
     vendedor: "Sus contratos y frecuencias",
     recepcionista: "Boletas de servicio técnico",
 };

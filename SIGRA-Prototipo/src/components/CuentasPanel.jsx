@@ -348,6 +348,7 @@ function DetalleGeneral({ cuenta, pestana }) {
                     { icon: KeyRound, label: "Intentos fallidos de acceso", value: String(cuenta.intentosFallidos ?? 0) },
                     { icon: CalendarPlus, label: "Fecha de creación", value: formatearFechaHora(cuenta.fechaCreacion, "") },
                     { icon: Clock, label: "Último acceso", value: formatearFechaHora(cuenta.ultimoAcceso, ""), wide: true },
+                    ...(cuenta.posibleDuplicado ? [{ icon: UserRound, label: "Posible duplicado", value: cuenta.posibleDuplicado, wide: true }] : []),
                 ]}
             />
         );
@@ -384,9 +385,9 @@ function DetalleCuentaModal({ cuenta, open, onClose, abrir }) {
             tabs={PESTANAS_CUENTA}
             activeTab={pestana}
             onTabChange={setPestana}
-            footer={(
+            footer={cuenta.detalleCargado && (
                 <>
-                    <Button disabled={!cuenta.detalleCargado} onClick={() => abrir("editar")}>Editar datos</Button>
+                    <Button onClick={() => abrir("editar")}>Editar datos</Button>
                     <Button disabled={!cuenta.activo} onClick={() => abrir("rol")}>
                         Cambiar rol
                     </Button>
@@ -415,17 +416,7 @@ const columnasCuentas = [
     {
         key: "nombre",
         label: "Nombre",
-        render: (c) => (
-            <>
-                <span style={{ fontWeight: 600 }}>{c.nombre}</span>
-                {c.posibleDuplicado && (
-                    <span className="block mt-1">
-                        <Pill tone="warning">Posible duplicado</Pill>
-                        <span className="block text-xs mt-0.5" style={{ color: COLORS.muted }}>{c.posibleDuplicado}</span>
-                    </span>
-                )}
-            </>
-        ),
+        render: (c) => <span style={{ fontWeight: 600 }}>{c.nombre}</span>,
     },
     { key: "correo", label: "Correo" },
     { key: "rol", label: "Rol" },
@@ -436,19 +427,9 @@ const columnasCuentas = [
             <Pill tone={c.activo ? "positive" : "negative"}>{c.activo ? "Activo" : "Inactivo"}</Pill>
         ),
     },
-    {
-        key: "bloqueoTexto",
-        label: "Bloqueo",
-        render: (c) => (
-            <Pill tone={c.bloqueada ? "warning" : "neutral"}>
-                {c.bloqueada ? "Bloqueada" : "Sin bloqueo"}
-            </Pill>
-        ),
-    },
-    { key: "ultimoAccesoTexto", label: "Último acceso" },
 ];
 
-const FILTROS_INICIALES = { texto: "", idRol: "", activo: "", bloqueada: "" };
+const FILTROS_INICIALES = { texto: "", idRol: "", activo: "" };
 
 const FILTROS_AUDITORIA_INICIALES = {
     accion: "", entidad: "", idAutor: "", idUsuarioAfectado: "", desde: "", hasta: "",
@@ -534,7 +515,6 @@ export default function CuentasPanel({ user, onChanged }) {
                     texto: textoAplicado,
                     idRol: filtros.idRol,
                     activo: filtros.activo,
-                    bloqueada: filtros.bloqueada,
                     pagina,
                     tamanoPagina: tamano,
                 });
@@ -555,7 +535,7 @@ export default function CuentasPanel({ user, onChanged }) {
         return () => {
             vigente = false;
         };
-    }, [administrador, tab, textoAplicado, filtros.idRol, filtros.activo, filtros.bloqueada, pagina, tamano, version]);
+    }, [administrador, tab, textoAplicado, filtros.idRol, filtros.activo, pagina, tamano, version]);
 
     // Opciones de personas para filtrar la bitácora por nombre
     useEffect(() => {
@@ -665,8 +645,7 @@ export default function CuentasPanel({ user, onChanged }) {
 
     const filas = datos.items.map((cuenta) => ({
         ...cuenta,
-        id: cuenta.idUsuario,
-        ultimoAccesoTexto: formatearFechaHora(cuenta.ultimoAcceso, "Sin registro"),
+        id: cuenta.correo,
     }));
 
     const filasAuditoria = datosAuditoria.items.map((a) => ({
@@ -683,11 +662,11 @@ export default function CuentasPanel({ user, onChanged }) {
     async function verCuenta(fila) {
         setSeleccionada({ ...fila, detalleCargado: false });
         try {
-            const detalle = await api.obtenerCuenta(fila.idUsuario);
-            setSeleccionada((actual) => (actual?.idUsuario === fila.idUsuario ? { ...actual, ...detalle, detalleCargado: true } : actual));
+            const detalle = await api.obtenerCuenta(fila.correo);
+            setSeleccionada((actual) => (actual?.correo === fila.correo ? { ...actual, ...detalle, detalleCargado: true } : actual));
         } catch (e) {
             const errorDetalle = e?.message || "No se pudieron cargar los datos de la cuenta.";
-            setSeleccionada((actual) => (actual?.idUsuario === fila.idUsuario ? { ...actual, errorDetalle } : actual));
+            setSeleccionada((actual) => (actual?.correo === fila.correo ? { ...actual, errorDetalle } : actual));
         }
     }
 
@@ -883,13 +862,13 @@ export default function CuentasPanel({ user, onChanged }) {
                 <>
                     {errorLista && <Notice tone="error">{errorLista}</Notice>}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
                         <FieldLabel label="Buscar">
                             <input
                                 type="search"
                                 className={inputClass}
                                 style={inputStyle}
-                                placeholder="Nombre, cédula, correo o teléfono"
+                                placeholder="Nombre o correo"
                                 value={filtros.texto}
                                 maxLength={150}
                                 onChange={(e) => cambiarFiltro("texto", e.target.value)}
@@ -897,7 +876,6 @@ export default function CuentasPanel({ user, onChanged }) {
                         </FieldLabel>
                         {filtroSelect("idRol", "Rol", roles.map((r) => [r.idRol, r.activo ? r.nombre : `${r.nombre} (inactivo)`]), filtros, cambiarFiltro)}
                         {filtroSelect("activo", "Estado", [["true", "Activas"], ["false", "Inactivas"]], filtros, cambiarFiltro)}
-                        {filtroSelect("bloqueada", "Bloqueo", [["true", "Bloqueadas"], ["false", "Sin bloqueo"]], filtros, cambiarFiltro)}
                     </div>
 
                     <div className="flex flex-wrap gap-2 mb-5">
@@ -1040,7 +1018,7 @@ export default function CuentasPanel({ user, onChanged }) {
 
             {seleccionada && (
                 <DetalleCuentaModal
-                    key={seleccionada.idUsuario}
+                    key={seleccionada.correo}
                     cuenta={seleccionada}
                     open={!modo}
                     onClose={() => setSeleccionada(null)}

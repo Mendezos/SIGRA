@@ -41,7 +41,17 @@ public class GestionCuentasFlujo : IGestionCuentasFlujo
     public async Task<CuentaDto?> ObtenerAsync(int idUsuario)
     {
         if (idUsuario <= 0) return null;
-        var cuenta = await _cuentas.ObtenerAsync(idUsuario);
+        return PrepararDetalle(await _cuentas.ObtenerAsync(idUsuario));
+    }
+
+    public async Task<CuentaDto?> ObtenerPorCorreoAsync(string correo)
+    {
+        if (string.IsNullOrWhiteSpace(correo) || correo.Length > 150) return null;
+        return PrepararDetalle(await _cuentas.ObtenerPorCorreoAsync(correo.Trim()));
+    }
+
+    private static CuentaDto? PrepararDetalle(CuentaDto? cuenta)
+    {
         if (cuenta is null) return null;
         cuenta.FechaCreacion = Utc(cuenta.FechaCreacion);
         cuenta.UltimoAcceso = Utc(cuenta.UltimoAcceso);
@@ -59,12 +69,7 @@ public class GestionCuentasFlujo : IGestionCuentasFlujo
         filtro.Pagina = Math.Max(1, filtro.Pagina);
         filtro.TamanoPagina = Math.Clamp(filtro.TamanoPagina, 1, 100);
 
-        var pagina = await _cuentas.ListarAsync(filtro);
-
-        foreach (var cuenta in pagina.Items)
-            cuenta.UltimoAcceso = Utc(cuenta.UltimoAcceso);
-
-        return pagina;
+        return await _cuentas.ListarAsync(filtro);
     }
 
     public async Task<int> CrearAsync(CrearCuentaDto dto, int idAutor)

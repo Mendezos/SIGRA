@@ -6,6 +6,7 @@ public interface IGestionCuentasFlujo
 {
     Task<PaginaDto<CuentaListadoDto>> ListarAsync(FiltroCuentasDto filtro);
     Task<CuentaDto?> ObtenerAsync(int idUsuario);
+    Task<CuentaDto?> ObtenerPorCorreoAsync(string correo);
 
     Task<int> CrearAsync(CrearCuentaDto cuenta, int idAutor);
 

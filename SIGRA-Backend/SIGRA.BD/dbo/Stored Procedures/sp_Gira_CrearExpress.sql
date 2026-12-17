@@ -19,7 +19,7 @@ BEGIN
             THROW 50001, 'Seleccione un técnico activo válido.', 1;
         IF NULLIF(LTRIM(RTRIM(@Motivo)),'') IS NULL THROW 50001, 'Ingrese el motivo de la emergencia.', 1;
         INSERT Gira (Nombre,FechaInicio,Estado,Tipo,Objetivo,MotivoExpress,IdCoordinador)
-        VALUES ('Gira express',DATEADD(HOUR,-6,SYSUTCDATETIME()),'Planificada','Express',@Motivo,@Motivo,@IdUsuario);
+        VALUES ('Gira express',SYSUTCDATETIME(),'Planificada','Express',@Motivo,@Motivo,@IdUsuario);
         SET @IdGira=SCOPE_IDENTITY();
         INSERT GiraTecnico (IdGira,IdUsuario) VALUES (@IdGira,@IdTecnico);
         SET @Datos=(SELECT @Solicitud AS solicitud,@IdCliente AS idCliente,@Empresa AS empresa,@Contacto AS contacto,

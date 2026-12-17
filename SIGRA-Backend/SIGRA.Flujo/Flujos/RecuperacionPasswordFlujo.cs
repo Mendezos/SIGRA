@@ -59,9 +59,11 @@ public class RecuperacionPasswordFlujo : IRecuperacionPasswordFlujo
             var cuerpo = $"<p>Hola {usuario.Nombre},</p><p>Recibimos una solicitud para restablecer su contraseña de SIGRA.</p><p><a href=\"{enlace}\">Haga clic aquí para crear una nueva contraseña</a></p><p>Este enlace vence en {politica.VigenciaEnlaceMinutos} minutos y solo puede usarse una vez.</p><p>Si no solicitaste esto, ignora este correo.</p>";
             await _email.EnviarAsync(usuario.Correo, usuario.Nombre, "Recuperación de contraseña - SIGRA", cuerpo);
         }
-        catch
+        catch (Exception ex)
         {
-            await _auditoriaDA.RegistrarAsync(usuario.IdUsuario, "Autenticacion", "Usuario", usuario.IdUsuario, "RECUPERACION_EMAIL_FALLIDO");
+            // Se guarda el motivo (sin datos del usuario) para poder saber por qué SendGrid o la configuración rechazó el envío.
+            var motivo = ex.Message.Length > 500 ? ex.Message[..500] : ex.Message;
+            await _auditoriaDA.RegistrarAsync(usuario.IdUsuario, "Autenticacion", "Usuario", usuario.IdUsuario, "RECUPERACION_EMAIL_FALLIDO", motivo);
         }
     }
 

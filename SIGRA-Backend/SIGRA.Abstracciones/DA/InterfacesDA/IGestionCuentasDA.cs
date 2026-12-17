@@ -6,6 +6,7 @@ public interface IGestionCuentasDA
 {
     Task<PaginaDto<CuentaListadoDto>> ListarAsync(FiltroCuentasDto filtro);
     Task<CuentaDto?> ObtenerAsync(int idUsuario);
+    Task<CuentaDto?> ObtenerPorCorreoAsync(string correo);
     Task<int> GuardarAsync(CambioCuenta cambio);
     Task<List<RolCuentaDto>> RolesAsync();
     Task<PaginaDto<RegistroAuditoriaDto>> AuditoriaAsync(FiltroAuditoriaDto filtro);
