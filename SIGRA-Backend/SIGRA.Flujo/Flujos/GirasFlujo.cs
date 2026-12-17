@@ -5,8 +5,10 @@ using SIGRA.Abstracciones.Interfaces.InterfacesDA;
 
 namespace SIGRA.Flujo.Flujos;
 
-public class GirasFlujo(IGirasDA da) : IGirasFlujo
+public class GirasFlujo(IGirasDA da, INotificacionesDA? avisos = null) : IGirasFlujo
 {
+    private const int ModuloGiras = 8;
+
     public Task<string?> CodigoAsync(int idGira) => da.CodigoAsync(idGira);
     public Task<List<OpcionGiraDto>> TecnicosAsync() => da.TecnicosAsync();
     public Task<List<OpcionGiraDto>> VehiculosAsync() => da.VehiculosAsync();
@@ -52,7 +54,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
         dto.Motivo = dto.Motivo?.Trim() ?? "";
         if (dto.IdCliente <= 0 || dto.IdTecnico <= 0 || dto.Motivo.Length is 0 or > 500)
             throw new ReglaNegocioException("Seleccione cliente, técnico e ingrese un motivo de hasta 500 caracteres.");
-        return da.CrearExpressAsync(dto, idUsuario);
+        return AvisarAsignacionAsync(da.CrearExpressAsync(dto, idUsuario), [dto.IdTecnico]);
     }
     public Task FormalizarExpressAsync(int idGira, FormalizarGiraExpressDto dto, int idUsuario)
     {
@@ -62,7 +64,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
             throw new ReglaNegocioException("Ingrese un nombre y un objetivo válidos.");
         if (dto.Tecnicos is null || dto.Tecnicos.Count == 0 || dto.Tecnicos.Any(id => id <= 0) || dto.Tecnicos.Distinct().Count() != dto.Tecnicos.Count)
             throw new ReglaNegocioException("Seleccione al menos un técnico válido.");
-        return da.FormalizarExpressAsync(idGira, dto, idUsuario);
+        return ConAvisoAsync(da.FormalizarExpressAsync(idGira, dto, idUsuario), () => AvisarTecnicosAsync(idGira, dto.Tecnicos));
     }
     public Task<List<OpcionGiraDto>> TecnicosGiraAsync(int idGira) => da.TecnicosGiraAsync(idGira);
     public Task<List<ParadaGiraDto>> ParadasAsync(int idGira, int idUsuario, bool soloAsignadas) => da.ParadasAsync(idGira, idUsuario, soloAsignadas);
@@ -72,7 +74,9 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
     {
         if (dto.Operacion is not ("Checklist" or "Iniciar" or "Llegada" or "Regreso"))
             throw new ReglaNegocioException("La operación de gira no es válida.");
-        return da.OperacionTecnicoAsync(idGira, idUsuario, dto);
+        return dto.Operacion == "Regreso"
+            ? ConAvisoAsync(da.OperacionTecnicoAsync(idGira, idUsuario, dto), () => AvisarRegresoAsync(idGira))
+            : da.OperacionTecnicoAsync(idGira, idUsuario, dto);
     }
     public Task CerrarAsync(int idGira, int idUsuario, CerrarGiraDto dto)
     {
@@ -84,7 +88,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
             throw new ReglaNegocioException("Revise el cliente, equipo, cantidad y monto de cada venta.");
         if (dto.SalidaManual.HasValue) dto.SalidaManual = DateTime.SpecifyKind(dto.SalidaManual.Value, DateTimeKind.Unspecified).AddHours(6);
         if (dto.RegresoManual.HasValue) dto.RegresoManual = DateTime.SpecifyKind(dto.RegresoManual.Value, DateTimeKind.Unspecified).AddHours(6);
-        return da.CerrarAsync(idGira, idUsuario, dto);
+        return ConAvisoAsync(da.CerrarAsync(idGira, idUsuario, dto), () => AvisarCierreAsync(idGira));
     }
     public Task AgregarClienteAsync(int idGira, AgregarClienteGiraDto dto, int idUsuario)
     {
@@ -123,7 +127,7 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
             ValidarSitioInstalacion(dto.SitioInstalacion);
         else
             dto.SitioInstalacion = null;
-        return da.CrearAsync(dto, idCoordinador);
+        return AvisarAsignacionAsync(da.CrearAsync(dto, idCoordinador), dto.Tecnicos);
     }
 
     public Task<List<InstalacionPreviaGiraDto>> HistorialInstalacionesAsync(decimal? latitud, decimal? longitud)
@@ -155,5 +159,48 @@ public class GirasFlujo(IGirasDA da) : IGirasFlujo
             throw new ReglaNegocioException("Ingrese una latitud y longitud válidas para el sitio.");
         return (decimal.Round(latitud.Value, 6, MidpointRounding.AwayFromZero),
             decimal.Round(longitud.Value, 6, MidpointRounding.AwayFromZero));
+    }
+
+    // Avisos de la campana. La operación ya quedó guardada: si el aviso falla, no se revierte.
+    private static async Task ConAvisoAsync(Task operacion, Func<Task> aviso)
+    {
+        await operacion;
+        try { await aviso(); } catch { /* el aviso es secundario */ }
+    }
+
+    private async Task<int> AvisarAsignacionAsync(Task<int> creacion, IEnumerable<int> tecnicos)
+    {
+        var idGira = await creacion;
+        try { await AvisarTecnicosAsync(idGira, tecnicos); } catch { /* el aviso es secundario */ }
+        return idGira;
+    }
+
+    // Al técnico asignado: sabe que tiene una gira y cuándo sale.
+    private async Task AvisarTecnicosAsync(int idGira, IEnumerable<int> tecnicos)
+    {
+        if (avisos is null || await da.DatosAvisoAsync(idGira) is not { } gira) return;
+        var mensaje = $"Se le asignó la gira {gira.Codigo} «{gira.Nombre}» para el {gira.FechaInicio:dd/MM/yyyy}. Revise las paradas antes de salir.";
+        foreach (var idTecnico in tecnicos.Distinct())
+            await avisos.RegistrarAsync(idTecnico, ModuloGiras, $"Nueva gira asignada: {gira.Codigo}", mensaje,
+                "Gira", idGira, "General", $"GIRA-ASIGNADA:{idGira}:{idTecnico}");
+    }
+
+    // Al coordinador, cuando el último técnico marca su regreso: la gira está lista para cerrarse.
+    private async Task AvisarRegresoAsync(int idGira)
+    {
+        if (avisos is null || await da.DatosAvisoAsync(idGira) is not { SinRegreso: 0, IdCoordinador: { } idCoordinador } gira) return;
+        await avisos.RegistrarAsync(idCoordinador, ModuloGiras, $"Gira {gira.Codigo}: el equipo regresó",
+            $"Todos los técnicos de la gira «{gira.Nombre}» registraron su regreso. La gira está lista para cerrarse.",
+            "Gira", idGira, "General", $"GIRA-REGRESO:{idGira}", enviarCorreo: false);
+    }
+
+    // A los técnicos, cuando el coordinador cierra la gira.
+    private async Task AvisarCierreAsync(int idGira)
+    {
+        if (avisos is null || await da.DatosAvisoAsync(idGira) is not { } gira) return;
+        foreach (var tecnico in await da.TecnicosGiraAsync(idGira))
+            await avisos.RegistrarAsync(tecnico.Id, ModuloGiras, $"Gira {gira.Codigo} cerrada",
+                $"El coordinador técnico cerró la gira «{gira.Nombre}».", "Gira", idGira, "General",
+                $"GIRA-CERRADA:{idGira}:{tecnico.Id}", enviarCorreo: false);
     }
 }

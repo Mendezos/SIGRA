@@ -17,6 +17,18 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
         return await c.ExecuteScalarAsync<string?>("SELECT dbo.fn_CodigoGira(@IdGira)", new { IdGira = idGira });
     }
 
+    public async Task<AvisoGiraDto?> DatosAvisoAsync(int idGira)
+    {
+        using var c = factory.CrearConexion();
+        const string sql = """
+            SELECT g.IdGira, dbo.fn_CodigoGira(g.IdGira) AS Codigo, g.Nombre, g.FechaInicio, g.IdCoordinador,
+                   (SELECT COUNT(*) FROM GiraTecnico t WHERE t.IdGira = g.IdGira AND t.FechaRegreso IS NULL) AS SinRegreso,
+                   (SELECT MAX(t.FechaRegreso) FROM GiraTecnico t WHERE t.IdGira = g.IdGira) AS UltimoRegreso
+            FROM Gira g WHERE g.IdGira = @IdGira
+            """;
+        return await c.QuerySingleOrDefaultAsync<AvisoGiraDto>(sql, new { IdGira = idGira });
+    }
+
     public async Task<ConfiguracionGirasDto> ConfiguracionAsync()
     {
         using var c = factory.CrearConexion();
@@ -154,6 +166,14 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
 
     public async Task CerrarAsync(int idGira, int idUsuario, CerrarGiraDto dto)
     {
+        // El regreso lo registra cada técnico desde la gira. Si todos lo marcaron, el cierre usa la última hora
+        // registrada y no la hora en que el coordinador confirma; la hora manual queda solo para excepciones.
+        var regresoDeTecnicos = false;
+        if (dto.RegresoManual is null && await DatosAvisoAsync(idGira) is { SinRegreso: 0, UltimoRegreso: { } ultimo })
+        {
+            dto.RegresoManual = ultimo;
+            regresoDeTecnicos = true;
+        }
         using var c = factory.CrearConexion();
         try
         {
@@ -162,6 +182,8 @@ public class GirasDA(IConexionFactory factory) : IGirasDA
                 dto.Observaciones, dto.Incidentes, dto.AtencionAdicional, dto.SalidaManual, dto.RegresoManual, dto.MotivoBoletasAbiertas,
                 Ventas = JsonSerializer.Serialize(dto.Ventas, new JsonSerializerOptions(JsonSerializerDefaults.Web)), dto.ConfirmarSinStock
             }, commandType: CommandType.StoredProcedure);
+            if (regresoDeTecnicos)
+                await c.ExecuteAsync("UPDATE Gira SET RegresoIngresadoManual = 0 WHERE IdGira = @IdGira AND Estado = 'Cerrada'", new { IdGira = idGira });
         }
         catch (SqlException ex) when (ex.Number == 50001) { throw new ReglaNegocioException(ex.Message); }
         catch (SqlException ex) when (ex.Number == 50003) { throw new ConfirmacionRequeridaException(ex.Message, "BOLETAS_PENDIENTES"); }
